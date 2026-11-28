@@ -94,18 +94,20 @@ const productUrl = (p) => p.page || `/products/${p.slug}/`;
 
 // Shipping rules for Google's Merchant listings structured data (Offer.shippingDetails), matching
 // /shipping-returns/: free to the US (import duties paid) and outside Europe, $15 per order to Europe
-// including the UK, Norway and Switzerland. Made in 1 to 3 days; transit 3 to 5 days to the US and
-// 5 to 7 business days to Europe. Google needs named countries, so "everywhere else" lists our main
-// non-European markets.
+// including the UK, Norway and Switzerland. Made in 1 to 3 days; transit 3 to 5 days to the US,
+// Puerto Rico and Canada, 1 to 3 within Colombia, and 5 to 7 business days to Europe and everywhere
+// else (same as the Etsy shop, 28 Nov 2026). Google needs named countries, so "everywhere else" lists
+// our main non-European markets.
 const EUROPE = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU',
   'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'GB', 'NO', 'CH'];
-const OTHER_FREE = ['CA', 'MX', 'AU', 'NZ', 'CO'];
+const OTHER_FREE = ['MX', 'AU', 'NZ'];
 const days = (min, max) => ({ '@type': 'QuantitativeValue', minValue: min, maxValue: max, unitCode: 'DAY' });
 const shippingRule = (countries, value, transit) => ({ '@type': 'OfferShippingDetails',
   shippingRate: { '@type': 'MonetaryAmount', value, currency: site.currency },
   shippingDestination: { '@type': 'DefinedRegion', addressCountry: countries.length === 1 ? countries[0] : countries },
   deliveryTime: { '@type': 'ShippingDeliveryTime', handlingTime: days(1, 3), ...(transit ? { transitTime: days(...transit) } : {}) } });
-const SHIPPING_DETAILS = [shippingRule(['US'], '0', [3, 5]), shippingRule(EUROPE, '15', [5, 7]), shippingRule(OTHER_FREE, '0')];
+const SHIPPING_DETAILS = [shippingRule(['US', 'PR', 'CA'], '0', [3, 5]), shippingRule(EUROPE, '15', [5, 7]),
+  shippingRule(OTHER_FREE, '0', [5, 7]), shippingRule(['CO'], '0', [1, 3])];
 // Pages with hand-written Product JSON-LD (knife roll, backpack, duffle) get the same rules.
 function addShipping(node) {
   if (Array.isArray(node)) return node.forEach(addShipping);
@@ -153,7 +155,7 @@ function productCards(group, not) {
       ? `<a class="btn btn-sm btn-ghost" href="/#design" data-style="${p.designer}" data-track="select_style">Design it</a>`
       : p.page ? `<a class="btn btn-sm btn-ghost" href="${p.page}#design" data-track="select_item" data-id="${p.id}" data-name="${esc(p.name)}" data-price="${p.price}">Design it</a>` : '';
     return `<article class="card product">
-  <a class="product-media" ${link} tabindex="-1">${img(p.image || `p-${p.id}`, p.name, '(min-width: 1000px) 300px, (min-width: 640px) 45vw, 90vw')}</a>
+  <a class="product-media" ${link} tabindex="-1">${img(p.image || `p-${p.id}`, p.imageAlt || p.name, '(min-width: 1000px) 300px, (min-width: 640px) 45vw, 90vw')}</a>
   <div class="product-body">
     <h3><a ${link}>${esc(p.name)}</a></h3>
     <p>${esc(p.summary)}</p>
@@ -366,7 +368,7 @@ function productCta(p) {
   return shop + wa;
 }
 
-const productPhotos = (p) => [[p.image || `p-${p.id}`, p.name],
+const productPhotos = (p) => [[p.image || `p-${p.id}`, p.imageAlt || p.name],
   ...((galleryData[p.gallery] || {}).photos || []).map(([, alt], i) => [`gal-${p.gallery}-${i}`, alt])];
 
 function productBody(p) {
@@ -618,7 +620,7 @@ Key facts:
 - Personalization: names, short phrases, dates, monograms and logos, laser engraved. A free online designer on the website shows a live preview; a design proof is sent by email or WhatsApp before production.
 - Fit: aprons are made to measure from the wearer's height and weight.
 - Leather: full-grain leather of the highest quality (natural marks and wrinkles kept) from ${site.madeIn}, 1.6 mm thick.
-- Timing: made in 1 to 3 days after the design proof is approved, then shipped from ${site.madeIn} by FedEx or DHL with tracking. Delivery usually takes 3 to 5 days to the US and 5 to 7 business days to Europe. Shipping is free to the US, and US import duties are paid by us, so US buyers pay nothing on delivery. Shipping to Europe (including the UK) is $15 per order; everywhere else it is free.
+- Timing: made in 1 to 3 days after the design proof is approved, then shipped from ${site.madeIn} by FedEx or DHL with tracking. Delivery usually takes 3 to 5 days to the US, Puerto Rico and Canada, and 5 to 7 business days to Europe and other countries. Shipping is free to the US, and US import duties are paid by us, so US buyers pay nothing on delivery. Shipping to Europe (including the UK) is $15 per order; everywhere else it is free.
 - Care: leave the leather untreated for a vintage look that develops quickly, or treat it every few months with the leather care grease to keep it moisturized and looking new.
 - Business and team orders: aprons with a company logo for restaurants, cafés, barbershops, breweries and teams; prices for several aprons are agreed directly (WhatsApp or email).
 - Gifts: popular for Father's Day, birthdays, Christmas, BBQ lovers, chefs, barbers, woodworkers and tattoo artists.${rating ? `\n- Reviews: ${rating} (${site.etsyUrl}).` : ''}
