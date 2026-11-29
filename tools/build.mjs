@@ -382,6 +382,26 @@ function productCta(p) {
 const productPhotos = (p) => [[p.image || `p-${p.id}`, p.imageAlt || p.name],
   ...((galleryData[p.gallery] || {}).photos || []).map(([, alt], i) => [`gal-${p.gallery}-${i}`, alt])];
 
+// Engraving ideas on apron pages: real engraved aprons, each opening the designer for this style.
+const ENGRAVING_IDEAS = [
+  ['work-grill-master', 'Tan leather apron engraved "Felipe Grill Master" with the beer circle', 'Grill Master + name'],
+  ['work-monogram', 'Dark brown leather apron with an engraved monogram and the name Edwin', 'Monogram and name'],
+  ['gal-bbq-7', 'Tan leather apron engraved with a name and the message "Happy Third Wedding Anniversary! Love, Wife"', 'A message for a date'],
+  ['work-crest', 'Tan leather apron engraved with a family crest', 'Family crest'],
+  ['work-tan-logo', 'Tan leather apron engraved with a business logo', 'Your business logo'],
+];
+function engravingIdeas(p) {
+  return `  <section class="product-ideas" aria-labelledby="ideas-title">
+    <p class="eyebrow">Engraving ideas</p>
+    <h2 id="ideas-title" class="subhead">What people put on theirs</h2>
+    <div class="scroller" tabindex="0" role="region" aria-label="Engraving ideas (scrolls sideways)">${ENGRAVING_IDEAS.map(([n, alt, cap]) => `
+      <figure><a href="/?style=${p.designer}#design" data-track="select_style" data-style="${p.designer}">${img(n, alt, '300px')}</a><figcaption>${esc(cap)}</figcaption></figure>`).join('')}
+    </div>
+    <p><a class="btn btn-ghost" href="/?style=${p.designer}#design" data-track="select_style" data-style="${p.designer}">Try your own engraving</a></p>
+  </section>
+`;
+}
+
 function productBody(p) {
   const photos = productPhotos(p);
   const about = (galleryData[p.gallery] || {}).about || p.summary;
@@ -408,7 +428,7 @@ ${photos.length > 1 ? `      <ul class="product-thumbs" role="list">${photos.sli
 ` : ''}      <p class="small muted">Questions about sizes, delivery or returns? See our <a href="/#faq">FAQ</a> and <a href="/shipping-returns/">shipping &amp; returns</a>.</p>
     </div>
   </div>
-${hasReviews ? `  <section class="product-reviews" id="reviews" aria-labelledby="reviews-title">
+${p.designer ? engravingIdeas(p) : ''}${hasReviews ? `  <section class="product-reviews" id="reviews" aria-labelledby="reviews-title">
     <p class="eyebrow">Reviews</p>
     <h2 id="reviews-title" class="subhead">What our customers say</h2>
     <p>{{reviewsSummary ${p.id}}}</p>
@@ -658,6 +678,8 @@ ${products.filter((p) => p.group === 'extras').map(line).join('\n')}
 - [BBQ apron gifts](${site.siteUrl}/bbq-apron-gifts/)
 - [Leather chef aprons](${site.siteUrl}/leather-chef-apron/)
 - [Leather gifts for men](${site.siteUrl}/leather-gifts-for-men/)
+- [Leather gift for a 3rd wedding anniversary](${site.siteUrl}/leather-anniversary-gift/)
+- [Christmas gifts for employees and clients](${site.siteUrl}/christmas-gifts-for-employees/)
 - [Leather apron size guide by height (cm and inches)](${site.siteUrl}/leather-apron-size-guide/)
 - [Full-grain vs top-grain leather aprons](${site.siteUrl}/full-grain-leather-aprons/)
 - [How to clean and care for a leather apron](${site.siteUrl}/leather-apron-care/)
