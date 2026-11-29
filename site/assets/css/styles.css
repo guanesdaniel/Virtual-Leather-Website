@@ -511,3 +511,8 @@ fieldset.panel { margin: 0; min-width: 0; }
 .prose-narrow { max-width: 780px; }
 .landing .breadcrumb { margin-bottom: 16px; }
 .lp-tight .split { align-items: start; }
+
+/* Christmas order-by bar (config christmasOrderBy) */
+.season-bar { margin: 0; padding: 8px 16px; background: var(--ink); color: var(--cream); font-size: .9rem; text-align: center; line-height: 1.4; }
+.season-bar strong { color: #fff; }
+.season-bar a { color: var(--tan-light); margin-left: 6px; text-underline-offset: 3px; }

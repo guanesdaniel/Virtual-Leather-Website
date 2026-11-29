@@ -310,11 +310,22 @@ async function render(tpl, page, depth = 0) {
       : ''))
     // Hero line under "Design your apron", linking to the reviews (only when they're on the page).
     .replace(/\{\{reviewsBadge\}\}/g, () => (rating && hasReviews
-      ? `<p class="hero-rating"><a href="#reviews"><span class="hero-stars" aria-hidden="true">${'★'.repeat(rating.stars)}<span class="off">${'★'.repeat(5 - rating.stars)}</span></span><strong>${esc(rating.score)} out of 5</strong> from ${esc(rating.count)} Etsy reviews</a></p>`
+      ? `<p class="hero-rating"><a href="#reviews"><span class="hero-stars" aria-hidden="true">${'★'.repeat(rating.stars)}<span class="off">${'★'.repeat(5 - rating.stars)}</span></span><strong>${esc(rating.score)} out of 5</strong> from ${esc(rating.count)} Etsy reviews${site.etsySales ? ` · ${esc(site.etsySales)} orders${site.foundingYear ? ` since ${esc(site.foundingYear)}` : ''}` : ''}</a></p>`
       : ''))
+    .replace(/\{\{seasonBar\}\}/g, () => seasonBar())
     .replace(/\{\{site\.(\w+)\}\}/g, (_, k) => esc(site[k]))
     .replace(/\{\{page\.(\w+)\}\}/g, (_, k) => esc(page[k]))
     .replace(/\{\{raw page\.(\w+)\}\}/g, (_, k) => page[k] ?? '');
+}
+
+// Christmas order-by bar (config christmasOrderBy). Left out of the build after that date, and the
+// inline script hides it in the browser once the date has passed, in case the site isn't rebuilt.
+function seasonBar() {
+  const until = site.christmasOrderBy;
+  if (!until || new Date() > new Date(`${until}T23:59:59-05:00`)) return '';
+  const day = new Date(`${until}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+  return `<p class="season-bar" data-until="${esc(until)}">Order by <strong>${esc(day)}</strong> for Christmas delivery in the US. <a href="/#design">Design yours</a></p>
+<script>(function(b){if(b&&new Date()>new Date(b.dataset.until+'T23:59:59-05:00'))b.remove()})(document.currentScript.previousElementSibling)</script>`;
 }
 
 const outDir = path.join(root, 'site');
@@ -393,7 +404,8 @@ ${photos.length > 1 ? `      <ul class="product-thumbs" role="list">${photos.sli
         <li>${tick}${esc(f)}</li>`).join('')}
       </ul>
       <div class="btn-row">${productCta(p)}</div>
-      <p class="small muted">Questions about sizes, delivery or returns? See our <a href="/#faq">FAQ</a> and <a href="/shipping-returns/">shipping &amp; returns</a>.</p>
+      ${site.paymentMethods ? `<p class="small muted">Pay securely by ${esc(site.paymentMethods)}.</p>
+` : ''}      <p class="small muted">Questions about sizes, delivery or returns? See our <a href="/#faq">FAQ</a> and <a href="/shipping-returns/">shipping &amp; returns</a>.</p>
     </div>
   </div>
 ${hasReviews ? `  <section class="product-reviews" id="reviews" aria-labelledby="reviews-title">
@@ -620,6 +632,7 @@ Key facts:
 - Personalization: names, short phrases, dates, monograms and logos, laser engraved. A free online designer on the website shows a live preview; a design proof is sent by email or WhatsApp before production.
 - Fit: aprons are made to measure from the wearer's height and weight.
 - Leather: full-grain leather of the highest quality (natural marks and wrinkles kept) from ${site.madeIn}, 1.6 mm thick.
+- Payment: ${site.paymentMethods}. Making leather aprons since ${site.foundingYear}.
 - Timing: made in 1 to 3 days after the design proof is approved, then shipped from ${site.madeIn} by FedEx or DHL with tracking. Delivery usually takes 3 to 5 days to the US, Puerto Rico and Canada, and 5 to 7 business days to Europe and other countries. Shipping is free to the US, and US import duties are paid by us, so US buyers pay nothing on delivery. Shipping to Europe (including the UK) is $15 per order; everywhere else it is free.
 - Care: leave the leather untreated for a vintage look that develops quickly, or treat it every few months with the leather care grease to keep it moisturized and looking new.
 - Business and team orders: aprons with a company logo for restaurants, cafés, barbershops, breweries and teams; prices for several aprons are agreed directly (WhatsApp or email).
