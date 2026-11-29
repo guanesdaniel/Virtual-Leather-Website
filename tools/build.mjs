@@ -310,11 +310,22 @@ async function render(tpl, page, depth = 0) {
       : ''))
     // Hero line under "Design your apron", linking to the reviews (only when they're on the page).
     .replace(/\{\{reviewsBadge\}\}/g, () => (rating && hasReviews
-      ? `<p class="hero-rating"><a href="#reviews"><span class="hero-stars" aria-hidden="true">${'★'.repeat(rating.stars)}<span class="off">${'★'.repeat(5 - rating.stars)}</span></span><strong>${esc(rating.score)} out of 5</strong> from ${esc(rating.count)} Etsy reviews</a></p>`
+      ? `<p class="hero-rating"><a href="#reviews"><span class="hero-stars" aria-hidden="true">${'★'.repeat(rating.stars)}<span class="off">${'★'.repeat(5 - rating.stars)}</span></span><strong>${esc(rating.score)} out of 5</strong> from ${esc(rating.count)} Etsy reviews${site.etsySales ? ` · ${esc(site.etsySales)} orders` : ''}</a></p>`
       : ''))
+    .replace(/\{\{seasonBar\}\}/g, () => seasonBar())
     .replace(/\{\{site\.(\w+)\}\}/g, (_, k) => esc(site[k]))
     .replace(/\{\{page\.(\w+)\}\}/g, (_, k) => esc(page[k]))
     .replace(/\{\{raw page\.(\w+)\}\}/g, (_, k) => page[k] ?? '');
+}
+
+// Christmas order-by bar (config christmasOrderBy). Left out of the build after that date, and the
+// inline script hides it in the browser once the date has passed, in case the site isn't rebuilt.
+function seasonBar() {
+  const until = site.christmasOrderBy;
+  if (!until || new Date() > new Date(`${until}T23:59:59-05:00`)) return '';
+  const day = new Date(`${until}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+  return `<p class="season-bar" data-until="${esc(until)}">Order by <strong>${esc(day)}</strong> for Christmas delivery in the US. <a href="/#design">Design yours</a></p>
+<script>(function(b){if(b&&new Date()>new Date(b.dataset.until+'T23:59:59-05:00'))b.remove()})(document.currentScript.previousElementSibling)</script>`;
 }
 
 const outDir = path.join(root, 'site');
