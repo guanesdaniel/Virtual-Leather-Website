@@ -43,13 +43,6 @@
    800
   ]
  },
- "work-acdc": {
-  "ratio": 0.7493,
-  "widths": [
-   480,
-   800
-  ]
- },
  "work-monogram": {
   "ratio": 0.7493,
   "widths": [
@@ -59,13 +52,6 @@
  },
  "work-barber-name": {
   "ratio": 0.7493,
-  "widths": [
-   480,
-   800
-  ]
- },
- "work-campari": {
-  "ratio": 0.75,
   "widths": [
    480,
    800
@@ -288,13 +274,6 @@
   ]
  },
  "gal-simple-6": {
-  "ratio": 0.75,
-  "widths": [
-   320,
-   1080
-  ]
- },
- "gal-simple-7": {
   "ratio": 0.75,
   "widths": [
    320,
