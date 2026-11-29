@@ -1,5 +1,8 @@
 // Downloads product photos from the Ecwid store (your own photos) and writes
 // optimised WebP versions into site/assets/img. Re-run after changing IMAGES.
+// A gallery photo can also be a local file in tools/photos/ (give its file name instead of an
+// Ecwid photo number in src/data/gallery.json). To redo only some images and keep the rest:
+//   ONLY=gal-bbq-8,gal-bbq-9 npm run images
 import fs from 'node:fs/promises';
 import sharp from 'sharp';
 
@@ -37,11 +40,18 @@ for (const p of products) IMAGES[`p-${p.id}`] = [p.id, 0, [480, 800]];
 
 const out = new URL('../site/assets/img/', import.meta.url);
 await fs.mkdir(out, { recursive: true });
-const meta = {};
+const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
+const metaFile = new URL('./images.json', import.meta.url);
+const meta = only ? JSON.parse(await fs.readFile(metaFile)) : {};
 for (const [name, [id, idx, widths]] of Object.entries(IMAGES)) {
-  const src = byId[id]?.images?.[idx]?.u1500;
-  if (!src) { console.warn('missing', name); continue; }
-  const buf = Buffer.from(await (await fetch(src)).arrayBuffer());
+  if (only && !only.has(name)) continue;
+  let buf;
+  if (typeof idx === 'string') buf = await fs.readFile(new URL(`./photos/${idx}`, import.meta.url));
+  else {
+    const src = byId[id]?.images?.[idx]?.u1500;
+    if (!src) { console.warn('missing', name); continue; }
+    buf = Buffer.from(await (await fetch(src)).arrayBuffer());
+  }
   const img = sharp(buf).rotate();
   const { width, height } = await img.metadata();
   meta[name] = { ratio: +(width / height).toFixed(4), widths };
@@ -51,4 +61,4 @@ for (const [name, [id, idx, widths]] of Object.entries(IMAGES)) {
   }
   console.log('ok', name);
 }
-await fs.writeFile(new URL('./images.json', import.meta.url), JSON.stringify(meta, null, 1));
+await fs.writeFile(metaFile, JSON.stringify(meta, null, 1));
