@@ -360,11 +360,11 @@ for (const file of pageFiles) {
 // Center feed links to these too). Copy comes from src/data/products.json, photos from gallery.json.
 const tick = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="2.4" d="m4 10 4 4 8-9"/></svg>';
 const GROUP_LABEL = { aprons: 'Leather aprons', more: 'Leather bags & cases', extras: 'Extras & leather care' };
-const engravingLine = FLAGS.extraEngraving ? 'Two engravings included (name, phrase or logo), extra spots $5 each' : 'Name, phrase or logo engraving included';
+const engravingLine = FLAGS.extraEngraving ? 'Two engravings included (name, phrase or logo), extra spots $5 each' : 'Name, phrase or logo engraving included, at no extra cost';
 
 function productFacts(p) {
   if (p.group === 'aprons') return ['Made to measure from the wearer\'s height and build', 'Full-grain Colombian leather, 1.6 mm thick, handmade', engravingLine,
-    'Design proof to approve before we start', 'Made in 1 to 3 days after you approve, then tracked shipping (3 to 5 days to the US)', 'Free shipping to the US with import duties paid (nothing to pay on delivery); $15 per order to Europe'];
+    'Tan, dark brown or black leather, with pockets and straps in a matching or contrasting color', 'Free live preview online, then a design proof to approve before we start', 'Made in 1 to 3 days after you approve, then tracked shipping (3 to 5 days to the US)', 'Free shipping to the US with import duties paid (nothing to pay on delivery); $15 per order to Europe'];
   if (p.group === 'more') return ['Full-grain Colombian leather, 1.6 mm thick, handmade', 'Personalized with your name, phrase or logo',
     'Design proof to approve before we start', 'Made in 1 to 3 days after you approve, then tracked shipping (3 to 5 days to the US)', 'Free shipping to the US with import duties paid (nothing to pay on delivery); $15 per order to Europe'];
   return ['Shipped from Colombia with tracking', 'Ships free with your order'];
@@ -651,6 +651,8 @@ Key facts:
 - Seller: ${site.legalName} (${site.siteName}), ${site.legalForm}; founder ${site.ownerName}. Products are handmade in ${site.madeIn}.
 - Personalization: names, short phrases, dates, monograms and logos, laser engraved. A free online designer on the website shows a live preview; a design proof is sent by email or WhatsApp before production.
 - Fit: aprons are made to measure from the wearer's height and weight.
+- Colors: tan, dark brown or black leather, with pockets and straps in any of the three (9 combinations). 10 engraving fonts.
+- Price includes: made-to-measure fit, engraving of a name, phrase or logo (no extra logo fee), a free design proof, and free US shipping with import duties paid.
 - Leather: full-grain leather of the highest quality (natural marks and wrinkles kept) from ${site.madeIn}, 1.6 mm thick.
 - Payment: ${site.paymentMethods}. Making leather aprons since ${site.foundingYear}.
 - Timing: made in 1 to 3 days after the design proof is approved, then shipped from ${site.madeIn} by FedEx or DHL with tracking. Delivery usually takes 3 to 5 days to the US, Puerto Rico and Canada, and 5 to 7 business days to Europe and other countries. Shipping is free to the US, and US import duties are paid by us, so US buyers pay nothing on delivery. Shipping to Europe (including the UK) is $15 per order; everywhere else it is free.
