@@ -445,14 +445,16 @@ ${productCards(p.group, p.id)}
 </div>`;
 }
 
-function productJsonld(p, url) {
+// mainJpeg: the JPEG copy of the main photo (og:image), listed first because not every crawler or AI
+// shopping tool reads WebP; the next photos follow as WebP.
+function productJsonld(p, url, mainJpeg) {
   const offer = { '@type': 'Offer', url, price: Number(p.price).toFixed(2), priceCurrency: site.currency,
     availability: 'https://schema.org/InStock', itemCondition: 'https://schema.org/NewCondition',
     seller: { '@type': 'Organization', name: site.siteName } };
   offer.shippingDetails = SHIPPING_DETAILS;
   return { '@context': 'https://schema.org', '@graph': [
     { '@type': 'Product', '@id': `${url}#product`, name: p.name, description: (galleryData[p.gallery] || {}).about || p.summary,
-      image: productPhotos(p).slice(0, 4).map(([n]) => imgUrl(n)), sku: p.id, productID: p.id,
+      image: [mainJpeg, ...productPhotos(p).slice(1, 4).map(([n]) => imgUrl(n))], sku: p.id, productID: p.id,
       brand: { '@type': 'Brand', name: site.siteName }, material: 'Full-grain leather', countryOfOrigin: { '@type': 'Country', name: site.madeIn }, offers: offer },
     { '@type': 'BreadcrumbList', itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: `${site.siteUrl}/` },
@@ -467,7 +469,7 @@ for (const p of products.filter((x) => !x.page)) {
     path: productUrl(p), robots: 'index, follow', ogType: 'product' };
   page.canonical = site.siteUrl + page.path;
   await setOgImage(page, productPhotos(p)[0][0], productPhotos(p)[0][1]);
-  page.jsonldTag = `<script type="application/ld+json">${JSON.stringify(productJsonld(p, page.canonical)).replace(/</g, '\\u003c')}</script>`;
+  page.jsonldTag = `<script type="application/ld+json">${JSON.stringify(productJsonld(p, page.canonical, page.ogImage)).replace(/</g, '\\u003c')}</script>`;
   page.body = await render(productBody(p), page);
   const dest = `products/${p.slug}/index.html`;
   await fs.mkdir(path.dirname(path.join(outDir, dest)), { recursive: true });
@@ -658,6 +660,7 @@ Key facts:
 - Timing: made in 1 to 3 days after the design proof is approved, then shipped from ${site.madeIn} by FedEx or DHL with tracking. Delivery usually takes 3 to 5 days to the US, Puerto Rico and Canada, and 5 to 7 business days to Europe and other countries. Shipping is free to the US, and US import duties are paid by us, so US buyers pay nothing on delivery. Shipping to Europe (including the UK) is $15 per order; everywhere else it is free.
 - Care: leave the leather untreated for a vintage look that develops quickly, or treat it every few months with the leather care grease to keep it moisturized and looking new.
 - Business and team orders: aprons with a company logo for restaurants, cafés, barbershops, breweries and teams; prices for several aprons are agreed directly (WhatsApp or email).
+- Also searched as: leather apron, grill or grilling apron, BBQ or barbecue apron, smoker or pitmaster apron, chef apron, kitchen or cooking apron, restaurant, bartender or barista apron, barber or hair stylist apron, work, shop or tool apron, woodworking or carpenter apron, blacksmith or welding apron, tattoo apron, personalized, custom, engraved or monogrammed apron, apron with a name or logo, men's or women's leather apron. Knife roll is also called a chef knife bag, knife case or knife carrier; the duffle bag a weekender, travel or gym bag; the backpack a laptop backpack.
 - Gifts: popular for Father's Day, birthdays, Christmas, BBQ lovers, chefs, barbers, woodworkers and tattoo artists.${rating ? `\n- Reviews: ${rating} (${site.etsyUrl}).` : ''}
 - Contact: WhatsApp ${site.whatsappDisplay}, email ${site.email}, Instagram ${site.instagramHandle} (${site.instagramUrl}).
 - Order online: ${site.siteUrl}/shop/ (secure checkout) or design an apron at ${site.siteUrl}/#design.
@@ -678,7 +681,8 @@ ${products.filter((p) => p.group === 'extras').map(line).join('\n')}
 
 - [Custom logo aprons for businesses and teams](${site.siteUrl}/custom-logo-aprons/)
 - [BBQ apron gifts](${site.siteUrl}/bbq-apron-gifts/)
-- [Leather chef aprons](${site.siteUrl}/leather-chef-apron/)
+- [Leather chef, kitchen and cooking aprons](${site.siteUrl}/leather-chef-apron/)
+- [Leather work and shop aprons for woodworkers, blacksmiths and tattoo artists](${site.siteUrl}/leather-work-apron/)
 - [Leather gifts for men](${site.siteUrl}/leather-gifts-for-men/)
 - [Leather gift for a 3rd wedding anniversary](${site.siteUrl}/leather-anniversary-gift/)
 - [Christmas gifts for employees and clients](${site.siteUrl}/christmas-gifts-for-employees/)
