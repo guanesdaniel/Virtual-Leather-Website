@@ -62,3 +62,18 @@ While `DRY_RUN = "1"` (in `wrangler.toml`), MarketCenter only checks each order 
 
 Later (when MarketCenter says it's ready): Etsy/WhatsApp orders from a private "Guanes mode" (`shop: "etsy"` or
 `"manual"`), and orders without the height yet. Not built.
+
+## Visitor count (no cookies)
+
+Google Analytics only sees visitors who allow cookies, so the site also counts every visitor here
+(`src/stats.js`). On each page view, and at each step towards an order (designed, added to cart, checkout, paid,
+contacted us), the page (`site/assets/js/analytics.js`, `count()`) sends `POST /hit` with the page, the site that
+sent the visitor (its name only), the `utm_source`/`utm_medium` tags and the step. Nothing is stored on the visitor's
+device, and no IP address or other identifier is kept. Robots and the owner's browser (`?me=on`) are left out.
+
+The counts are kept per day in a Durable Object with SQLite storage (binding `STATS`, free plan), not in KV, so
+they can never use up the KV writes that the orders need. Counts older than 400 days are dropped.
+
+See them at `https://vl-orders.<subdomain>.workers.dev/admin?key=<ADMIN_KEY>&stats=14` (up to `stats=90`). It shows
+visits, page views and each step per day, where visitors came from, their first page, the most viewed pages and
+the device type.
