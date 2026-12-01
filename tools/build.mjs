@@ -108,12 +108,66 @@ const shippingRule = (countries, value, transit) => ({ '@type': 'OfferShippingDe
   deliveryTime: { '@type': 'ShippingDeliveryTime', handlingTime: days(1, 3), ...(transit ? { transitTime: days(...transit) } : {}) } });
 const SHIPPING_DETAILS = [shippingRule(['US', 'PR', 'CA'], '0', [3, 5]), shippingRule(EUROPE, '15', [5, 7]),
   shippingRule(OTHER_FREE, '0', [5, 7]), shippingRule(['CO'], '0', [1, 3])];
-// Pages with hand-written Product JSON-LD (knife roll, backpack, duffle) get the same rules.
+// Returns, as in the shipping and returns policy (src/pages/shipping-returns.html): personalized and
+// made-to-measure items can't be returned for a change of mind (faulty items are still repaired, remade or
+// refunded); items that aren't personalized ("returnable": true in products.json, e.g. the leather grease)
+// can be returned by mail within 14 days, the buyer paying the return postage unless the item was faulty.
+const RETURN_COUNTRIES = ['US', 'PR', 'CA', ...EUROPE, ...OTHER_FREE];
+const RETURNS_NOT_PERMITTED = { '@type': 'MerchantReturnPolicy', applicableCountry: RETURN_COUNTRIES,
+  returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted', merchantReturnLink: `${site.siteUrl}/shipping-returns/` };
+const RETURNS_14_DAYS = { '@type': 'MerchantReturnPolicy', applicableCountry: RETURN_COUNTRIES,
+  returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow', merchantReturnDays: 14,
+  returnMethod: 'https://schema.org/ReturnByMail', returnFees: 'https://schema.org/ReturnShippingFees',
+  merchantReturnLink: `${site.siteUrl}/shipping-returns/` };
+// Pages with hand-written Product JSON-LD (knife roll, backpack, duffle: all personalized) get the same rules.
 function addShipping(node) {
   if (Array.isArray(node)) return node.forEach(addShipping);
   if (!node || typeof node !== 'object') return;
-  if (node['@type'] === 'Offer' || node['@type'] === 'AggregateOffer') node.shippingDetails = SHIPPING_DETAILS;
+  if (node['@type'] === 'Offer' || node['@type'] === 'AggregateOffer') {
+    node.shippingDetails = SHIPPING_DETAILS;
+    node.hasMerchantReturnPolicy ||= RETURNS_NOT_PERMITTED;
+  }
   Object.values(node).forEach(addShipping);
+}
+
+// Titles: the search words first. " | Virtual Leather" is kept only while the whole title fits in 60
+// characters; Google shows the site name separately (from the WebSite data in the layout), so a long title
+// spends its room on the words people search instead.
+function fitTitle(t) {
+  const suffix = ` | ${site.siteName}`;
+  return t.length > 60 && t.endsWith(suffix) ? t.slice(0, -suffix.length) : t;
+}
+
+// Breadcrumb data from the breadcrumb a page shows (<nav class="breadcrumb ...">), so the two always match.
+function breadcrumbJsonld(body, url) {
+  const nav = body.match(/<nav class="(?:breadcrumb|crumbs)[^"]*"[^>]*>([\s\S]*?)<\/nav>/);
+  if (!nav) return null;
+  const items = [...nav[1].matchAll(/<a href="([^"]+)">([^<]+)<\/a>|<(?:span|li) aria-current="page">([^<]+)<\/(?:span|li)>/g)]
+    .filter((m) => !(m[1] || '').includes('#')) // a link to a part of a page isn't a page of its own
+    .map((m, i) => ({ '@type': 'ListItem', position: i + 1, name: unesc(m[2] || m[3]),
+      item: m[1] ? new URL(m[1], site.siteUrl + '/').href : url }));
+  return items.length > 1 ? { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items } : null;
+}
+const unesc = (s) => s.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+
+// FAQ data must say what the page shows. A page whose header has FAQPage data gets those questions shown as
+// a "Questions" section at the end, unless the page already shows them itself.
+function visibleFaq(page, body) {
+  const j = page.jsonld;
+  if (!j || j['@type'] !== 'FAQPage') return '';
+  const text = unesc(body);
+  const missing = j.mainEntity.filter((q) => !text.includes(q.name));
+  if (!missing.length) return '';
+  return `
+<section class="section lp-tight" aria-labelledby="page-faq-title">
+  <div class="wrap">
+    <div class="section-head"><h2 id="page-faq-title">Questions, answered</h2></div>
+    <div class="faq">
+${missing.map((q) => `      <details><summary>${esc(q.name)}</summary><div><p>${esc(q.acceptedAnswer.text)}</p></div></details>`).join('\n')}
+    </div>
+  </div>
+</section>
+`;
 }
 
 
@@ -342,12 +396,14 @@ for (const file of pageFiles) {
   page.canonical = site.siteUrl + (page.path === '/404.html' ? '/' : page.path);
   page.robots = page.noindex ? 'noindex, follow' : 'index, follow';
   page.ogType ||= 'website';
+  page.title = fitTitle(page.title);
   await setOgImage(page, page.ogImage || 'hero-bbq', page.ogImageAlt || (page.ogImage ? '' : 'A man wearing a tan leather BBQ apron engraved "Paul Smith", with a beer bottle in the drink holder'));
   if (page.jsonld) addShipping(page.jsonld);
-  page.jsonldTag = page.jsonld
-    ? `<script type="application/ld+json">${JSON.stringify(page.jsonld).replace(/</g, '\\u003c')}</script>`
-    : '';
-  page.body = await render(src.slice(m[0].length), page);
+  const bodySrc = src.slice(m[0].length);
+  page.body = await render(bodySrc + visibleFaq(page, bodySrc), page);
+  const crumbs = breadcrumbJsonld(page.body, page.canonical);
+  page.jsonldTag = [page.jsonld, crumbs].filter(Boolean)
+    .map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('\n');
   const html = await render(await read('src/partials/layout.html'), page);
   const dest = slug === 'index' ? 'index.html' : slug === '404' ? '404.html' : `${slug}/index.html`;
   await fs.mkdir(path.dirname(path.join(outDir, dest)), { recursive: true });
@@ -452,6 +508,7 @@ function productJsonld(p, url, mainJpeg) {
     availability: 'https://schema.org/InStock', itemCondition: 'https://schema.org/NewCondition',
     seller: { '@type': 'Organization', name: site.siteName } };
   offer.shippingDetails = SHIPPING_DETAILS;
+  offer.hasMerchantReturnPolicy = p.returnable ? RETURNS_14_DAYS : RETURNS_NOT_PERMITTED;
   return { '@context': 'https://schema.org', '@graph': [
     { '@type': 'Product', '@id': `${url}#product`, name: p.name, description: (galleryData[p.gallery] || {}).about || p.summary,
       image: [mainJpeg, ...productPhotos(p).slice(1, 4).map(([n]) => imgUrl(n))], sku: p.id, productID: p.id,
@@ -465,7 +522,7 @@ function productJsonld(p, url, mainJpeg) {
 await fs.rm(path.join(outDir, 'products'), { recursive: true, force: true });
 for (const p of products.filter((x) => !x.page)) {
   if (!p.slug) throw new Error(`products.json: ${p.id} has no slug`);
-  const page = { title: `${p.title || p.name} | ${site.siteName}`, description: prices(p.description || p.summary), bodyClass: 'product-page-body',
+  const page = { title: fitTitle(`${p.title || p.name} | ${site.siteName}`), description: prices(p.description || p.summary), bodyClass: 'product-page-body',
     path: productUrl(p), robots: 'index, follow', ogType: 'product' };
   page.canonical = site.siteUrl + page.path;
   await setOgImage(page, productPhotos(p)[0][0], productPhotos(p)[0][1]);
@@ -551,7 +608,7 @@ const feedItems = products.filter((p) => FEED_TYPE[p.group]).map((p) => {
     ['g:title', us(p.title || p.name)],
     ['g:description', us(description)],
     ['g:link', `${site.siteUrl}${productUrl(p)}?utm_source=google&utm_medium=shopping&utm_campaign=free_listings`],
-    ['g:image_link', photos[0]],
+    ['g:image_link', ogMade.get(productPhotos(p)[0][0])?.url || photos[0]], // JPEG, the most widely accepted
     ...photos.slice(1, 11).map((u) => ['g:additional_image_link', u]),
     ['g:availability', 'in_stock'],
     ['g:price', `${Number(p.price).toFixed(2)} ${site.currency}`],
@@ -617,10 +674,34 @@ const chatgptItems = await Promise.all(products.filter((p) => FEED_TYPE[p.group]
 await fs.writeFile(path.join(outDir, 'feed/chatgpt.jsonl'), chatgptItems.join('\n') + '\n');
 console.log(`built feed/chatgpt.jsonl (${chatgptItems.length} products)`);
 
+// Sitemap dates that are true: a page's <lastmod> moves only when the text a visitor reads in its <main>
+// changed (scripts, styles, header and footer don't count). The fingerprints are kept in
+// assets/data/lastmod.json; deploy.yml starts from the published copy, like the prices. The URLs that changed
+// in this build are listed there too, so IndexNow is told about those only.
 const today = new Date().toISOString().slice(0, 10);
+const lastmodFile = path.join(outDir, 'assets/data/lastmod.json');
+const before = JSON.parse(await fs.readFile(lastmodFile, 'utf8').catch(() => '{}')).pages || {};
+const { createHash: hashOf } = await import('node:crypto');
+const pagesNow = {};
+const changed = [];
+for (const u of sitemap) {
+  const rel = new URL(u).pathname.replace(/^\//, '');
+  const html = await fs.readFile(path.join(outDir, rel, 'index.html'), 'utf8');
+  const main = (html.match(/<main[^>]*>([\s\S]*?)<\/main>/) || [, html])[1]
+    .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, ' ')
+    .replace(/<img[^>]*\balt="([^"]*)"[^>]*>/g, ' $1 ') // photo descriptions count as text
+    .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const hash = hashOf('sha256').update(main).digest('hex').slice(0, 16);
+  const keep = before[u] && before[u].hash === hash;
+  pagesNow[u] = keep ? before[u] : { hash, date: today };
+  if (!keep) changed.push(u);
+}
+await fs.mkdir(path.dirname(lastmodFile), { recursive: true });
+await fs.writeFile(lastmodFile, JSON.stringify({ changed, pages: pagesNow }, null, 1) + '\n');
+console.log(`sitemap: ${changed.length} of ${sitemap.length} pages changed`);
 await fs.writeFile(path.join(outDir, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap
-    .map((u) => `  <url><loc>${u}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+    .map((u) => `  <url><loc>${u}</loc><lastmod>${pagesNow[u].date}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 // Every crawler may read the whole site. The AI assistants' crawlers are also named one by one, so it's
 // plain to them (and to anyone checking) that they're welcome: being found through ChatGPT, Claude, Gemini,
 // Perplexity, Copilot and the like matters as much as Google search.

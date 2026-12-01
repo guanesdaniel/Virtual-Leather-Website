@@ -58,6 +58,15 @@ jobs:
           else
             echo "Using the prices in the repository."
           fi
+      # Start from the sitemap dates already on the site, so a page's date only moves when its text changes.
+      - name: Start from the published sitemap dates
+        if: github.event_name != 'pull_request'
+        run: |
+          if git fetch -q --depth=1 origin gh-pages && git show FETCH_HEAD:assets/data/lastmod.json > "$RUNNER_TEMP/lastmod.json"; then
+            mv "$RUNNER_TEMP/lastmod.json" site/assets/data/lastmod.json && echo "Starting from the published sitemap dates."
+          else
+            echo "Using the sitemap dates in the repository."
+          fi
       - name: Fetch Ecwid prices (public token; skipped without one)
         if: github.event_name != 'pull_request'
         run: npm run prices

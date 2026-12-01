@@ -9,9 +9,13 @@ const site = JSON.parse(await fs.readFile('src/config.json', 'utf8'));
 const key = String(site.indexNowKey || '').trim();
 if (!key) { console.log('No indexNowKey in src/config.json: skipping IndexNow.'); process.exit(0); }
 const host = new URL(site.siteUrl).hostname;
+// Only the pages whose text changed in this build (listed by the build in assets/data/lastmod.json). With
+// INDEXNOW_ALL=1, every page in the sitemap instead.
 const sitemap = await fs.readFile('site/sitemap.xml', 'utf8').catch(() => '');
-const urlList = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-if (!urlList.length) { console.log('No URLs in site/sitemap.xml: skipping IndexNow.'); process.exit(0); }
+const all = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+const lastmod = JSON.parse(await fs.readFile('site/assets/data/lastmod.json', 'utf8').catch(() => '{}'));
+const urlList = process.env.INDEXNOW_ALL === '1' || !Array.isArray(lastmod.changed) ? all : lastmod.changed;
+if (!urlList.length) { console.log('No changed pages: skipping IndexNow.'); process.exit(0); }
 try {
   const res = await fetch('https://api.indexnow.org/indexnow', {
     method: 'POST',
