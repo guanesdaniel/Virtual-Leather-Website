@@ -11,7 +11,8 @@
 //                   other is kept and logged ("held") for the owner to send from /admin.
 // 3. Every 15 min   Orders MarketCenter couldn't take yet (busy, rate limit) are sent again.
 // 4. GET /admin     For the shop owner (?key=ADMIN_KEY): the latest events, and ?send=<order id> to send (or with
-//                   DRY_RUN on, test) one order now and see MarketCenter's reply.
+//                   DRY_RUN on, test) one order now and see MarketCenter's reply. &stats=14: the visitor count.
+// 5. POST /hit      Our own visitor count, without cookies (stats.js), kept apart from the orders.
 //
 // Secrets (set in Cloudflare, never in this file): MC_STORE_KEY, ADMIN_KEY.
 // Settings (wrangler.toml [vars]): MC_URL, ALLOWED_ORIGINS, CLOUDINARY_PREFIX, DRY_RUN, V2_LIVE.
@@ -21,6 +22,9 @@
 // (aprons only, the rest entered by hand), and an order with items or loose extras is also checked as v2 (a dry run,
 // logged as "v2-check") so the owner can see what MarketCenter would make of it.
 // Storage: the DESIGNS KV namespace.
+
+import { hit, statsPage, Stats } from './stats.js';
+export { Stats };
 
 const DAY = 86400;
 const REF = /\bVL-[A-Z0-9]{4,8}\b/;
@@ -45,6 +49,7 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     try {
+      if (url.pathname === '/hit') return await hit(req, env, cors(req, env));
       if (url.pathname === '/design') return await saveDesign(req, env);
       if (url.pathname === '/order') return await placedOrder(req, env, ctx);
       if (url.pathname === '/admin') return await admin(req, env, url);
@@ -335,6 +340,7 @@ async function retryPending(env) {
 async function admin(req, env, url) {
   const key = url.searchParams.get('key') || (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   if (!env.ADMIN_KEY || !safeEqual(key, env.ADMIN_KEY)) return json({ error: 'key' }, 401);
+  if (url.searchParams.has('stats')) return await statsPage(env, parseInt(url.searchParams.get('stats'), 10) || 14);
   const send = url.searchParams.get('send');
   if (send) {
     // The owner's send includes knife rolls, bags and loose extras (v2) even before V2_LIVE, unless &v=1. An order

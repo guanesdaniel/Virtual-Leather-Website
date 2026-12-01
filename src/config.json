@@ -74,5 +74,7 @@
   "etsyUrl": "https://virtualleathershop.etsy.com/",
   "etsyReviewsUrl": "https://www.etsy.com/shop/virtualleathershop/reviews",
   "hiddenReviews": ["item felt very cheap, it was too short"],
-  "policiesUpdated": "16 November 2026"
+  "_etaHolidays": "Days the workshop in Colombia doesn't work (Colombian public holidays), skipped in the estimated arrival dates next to the order buttons. Add next year's in December.",
+  "etaHolidays": ["2026-12-08", "2026-12-25", "2027-01-01", "2027-01-11", "2027-03-22", "2027-03-25", "2027-03-26", "2027-05-01", "2027-05-10", "2027-05-31", "2027-06-07", "2027-07-05", "2027-07-20", "2027-08-07", "2027-08-16", "2027-10-18", "2027-11-01", "2027-11-15", "2027-12-08", "2027-12-25"],
+  "policiesUpdated": "1 December 2026"
 }
