@@ -1,13 +1,6 @@
 {
  "changed": [
-  "https://virtualleather.net/custom-logo-aprons/",
-  "https://virtualleather.net/leather-work-apron/",
-  "https://virtualleather.net/products/bbq-leather-apron-beer-holder/",
-  "https://virtualleather.net/products/patterned-bbq-leather-apron/",
-  "https://virtualleather.net/products/barber-leather-apron/",
-  "https://virtualleather.net/products/simple-leather-apron/",
-  "https://virtualleather.net/products/split-leg-leather-apron/",
-  "https://virtualleather.net/products/woodworking-leather-apron/"
+  "https://virtualleather.net/custom-logo-aprons/"
  ],
  "pages": {
   "https://virtualleather.net/about/": {
@@ -35,7 +28,7 @@
    "date": "2026-12-01"
   },
   "https://virtualleather.net/custom-logo-aprons/": {
-   "hash": "e6edfce648a9f122",
+   "hash": "f1e96a8207f5f39d",
    "date": "2026-12-02"
   },
   "https://virtualleather.net/duffle-bag/": {
