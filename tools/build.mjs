@@ -481,6 +481,7 @@ ${photos.length > 1 ? `      <ul class="product-thumbs" role="list">${photos.sli
       </ul>
       <div class="btn-row">${productCta(p)}</div>
       ${site.paymentMethods ? `<p class="small muted">Pay securely by ${esc(site.paymentMethods)}.</p>
+` : ''}${p.group === 'aprons' ? `      <p class="small muted">Ordering for a restaurant, shop or team? See <a href="/custom-logo-aprons/">logo aprons for business</a>, in any quantity.</p>
 ` : ''}      <p class="small muted">Questions about sizes, delivery or returns? See our <a href="/#faq">FAQ</a> and <a href="/shipping-returns/">shipping &amp; returns</a>.</p>
     </div>
   </div>
@@ -740,7 +741,7 @@ Key facts:
 - Payment: ${site.paymentMethods}. Making leather aprons since ${site.foundingYear}.
 - Timing: made in 1 to 3 days after the design proof is approved, then shipped from ${site.madeIn} by FedEx or DHL with tracking. Delivery usually takes 3 to 5 days to the US, Puerto Rico and Canada, and 5 to 7 business days to Europe and other countries. Shipping is free to the US, and US import duties are paid by us, so US buyers pay nothing on delivery. Shipping to Europe (including the UK) is $15 per order; everywhere else it is free.
 - Care: leave the leather untreated for a vintage look that develops quickly, or treat it every few months with the leather care grease to keep it moisturized and looking new.
-- Business and team orders: aprons with a company logo for restaurants, cafés, barbershops, breweries and teams; prices for several aprons are agreed directly (WhatsApp or email).
+- Business and team orders: aprons with a company logo for restaurants, cafés, barbershops, breweries, hotels and companies (staff uniforms and corporate gifts), from one apron to over a hundred, no minimum. Each apron is made to the wearer's measurements and can carry their name; one design proof covers the whole order. Send the logo, quantity and date needed by WhatsApp or email for a quote: ${site.siteUrl}/custom-logo-aprons/.
 - Also searched as: leather apron, grill or grilling apron, BBQ or barbecue apron, smoker or pitmaster apron, chef apron, kitchen or cooking apron, restaurant, bartender or barista apron, barber or hair stylist apron, work, shop or tool apron, woodworking or carpenter apron, blacksmith or welding apron, tattoo apron, personalized, custom, engraved or monogrammed apron, apron with a name or logo, men's or women's leather apron. Knife roll is also called a chef knife bag, knife case or knife carrier; the duffle bag a weekender, travel or gym bag; the backpack a laptop backpack.
 - Gifts: popular for Father's Day, birthdays, Christmas, BBQ lovers, chefs, barbers, woodworkers and tattoo artists.${rating ? `\n- Reviews: ${rating} (${site.etsyUrl}).` : ''}
 - Contact: WhatsApp ${site.whatsappDisplay}, email ${site.email}, Instagram ${site.instagramHandle} (${site.instagramUrl}).
@@ -760,7 +761,7 @@ ${products.filter((p) => p.group === 'extras').map(line).join('\n')}
 
 ## Guides
 
-- [Custom logo aprons for businesses and teams](${site.siteUrl}/custom-logo-aprons/)
+- [Custom logo aprons in bulk for businesses, restaurants and teams](${site.siteUrl}/custom-logo-aprons/)
 - [BBQ apron gifts](${site.siteUrl}/bbq-apron-gifts/)
 - [Leather chef, kitchen and cooking aprons](${site.siteUrl}/leather-chef-apron/)
 - [Leather work and shop aprons for woodworkers, blacksmiths and tattoo artists](${site.siteUrl}/leather-work-apron/)
