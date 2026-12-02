@@ -643,6 +643,16 @@ ${feedItems.join('\n')}
 `);
 console.log(`built feed/google.xml (${feedItems.length} products)`);
 
+// Pinterest catalog: the same products, read daily from https://virtualleather.net/feed/pinterest.xml.
+// Links say utm_source=pinterest so visits from product pins are counted as Pinterest, not Google, and only
+// the JPEG main photo is kept, because Pinterest catalogs take JPEG and PNG images.
+const pinterestXml = (await fs.readFile(path.join(outDir, 'feed/google.xml'), 'utf8'))
+  .replaceAll('utm_source=google&amp;utm_medium=shopping&amp;utm_campaign=free_listings', 'utm_source=pinterest&amp;utm_medium=social&amp;utm_campaign=catalog')
+  .replace(/\n\s*<g:additional_image_link>[^<]*\.webp<\/g:additional_image_link>/g, '')
+  .replace('products for Google Merchant Center', 'products for Pinterest');
+await fs.writeFile(path.join(outDir, 'feed/pinterest.xml'), pinterestXml);
+console.log(`built feed/pinterest.xml (${feedItems.length} products)`);
+
 // ChatGPT shopping product feed (OpenAI product feed spec, JSONL, discovery only: no checkout in ChatGPT).
 // Daniel adds https://virtualleather.net/feed/chatgpt.jsonl as a hosted feed URL in OpenAI's merchant portal,
 // so ChatGPT shows our own photos, prices and links. Same products as the Google feed.
