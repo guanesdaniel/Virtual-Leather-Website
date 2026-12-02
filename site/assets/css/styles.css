@@ -525,3 +525,16 @@ fieldset.panel { margin: 0; min-width: 0; }
 .eta-more { display: block; font-size: .85rem; }
 .summary .eta { margin: -6px 0 14px; color: #d9cfc2; }
 .summary .eta strong { color: #fff; }
+
+/* How it's made video, above the apron designer */
+.made { padding: clamp(28px, 4vw, 48px) 0 0; }
+.made-inner { display: flex; gap: clamp(16px, 3vw, 32px); align-items: center; }
+.made-copy { max-width: 560px; }
+.made-clip { flex: none; width: 210px; height: auto; aspect-ratio: 9 / 16; border-radius: 18px; background: #1c1714; object-fit: cover; box-shadow: 0 10px 30px rgba(28, 23, 20, .18); }
+.made-copy h2 { margin: 4px 0 10px; }
+.made-copy p:last-child { margin: 0; }
+@media (max-width: 600px) {
+  .made-clip { width: 128px; border-radius: 14px; }
+  .made-copy h2 { font-size: 1.3rem; }
+  .made-copy p:last-child { font-size: .95rem; }
+}
