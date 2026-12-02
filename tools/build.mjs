@@ -367,9 +367,17 @@ async function render(tpl, page, depth = 0) {
       ? `<p class="hero-rating"><a href="#reviews"><span class="hero-stars" aria-hidden="true">${'★'.repeat(rating.stars)}<span class="off">${'★'.repeat(5 - rating.stars)}</span></span><strong>${esc(rating.score)} out of 5</strong> from ${esc(rating.count)} Etsy reviews${site.etsySales ? ` · ${esc(site.etsySales)} orders${site.foundingYear ? ` since ${esc(site.foundingYear)}` : ''}` : ''}</a></p>`
       : ''))
     .replace(/\{\{seasonBar\}\}/g, () => seasonBar())
+    .replace(/\{\{eta\}\}/g, () => eta())
     .replace(/\{\{site\.(\w+)\}\}/g, (_, k) => esc(site[k]))
     .replace(/\{\{page\.(\w+)\}\}/g, (_, k) => esc(page[k]))
     .replace(/\{\{raw page\.(\w+)\}\}/g, (_, k) => page[k] ?? '');
+}
+
+// Estimated arrival, next to the order buttons. The text here is what search engines and visitors without
+// JavaScript see; main.js (fillEta) turns it into dates from today: a day for the design proof, 1 to 3 working
+// days to make it, then 3 to 5 working days to the US (weekends and Colombian holidays in etaHolidays skipped).
+function eta() {
+  return `<p class="eta" data-eta>Made in 1 to 3 days after you approve your design proof, then 3 to 5 days to the US.</p>`;
 }
 
 // Christmas order-by bar (config christmasOrderBy). Left out of the build after that date, and the
@@ -480,6 +488,7 @@ ${photos.length > 1 ? `      <ul class="product-thumbs" role="list">${photos.sli
         <li>${tick}${esc(f)}</li>`).join('')}
       </ul>
       <div class="btn-row">${productCta(p)}</div>
+      {{eta}}
       ${site.paymentMethods ? `<p class="small muted">Pay securely by ${esc(site.paymentMethods)}.</p>
 ` : ''}${p.group === 'aprons' ? `      <p class="small muted">Ordering for a restaurant, shop or team? See <a href="/custom-logo-aprons/">logo aprons for business</a>, in any quantity.</p>
 ` : ''}      <p class="small muted">Questions about sizes, delivery or returns? See our <a href="/#faq">FAQ</a> and <a href="/shipping-returns/">shipping &amp; returns</a>.</p>
@@ -543,6 +552,7 @@ const pub = {
   ga4MeasurementId: site.ga4MeasurementId, metaPixelId: site.metaPixelId,
   cloudinaryCloud: site.cloudinaryCloud || '', cloudinaryPreset: site.cloudinaryPreset || '',
   orderWorker: site.orderWorker || '',
+  etaHolidays: site.etaHolidays || [],
   extraEngravingPrice: priceOf('engraving'),
   products: Object.fromEntries(products.map((p) => [p.id, Object.assign({ name: p.name, price: p.price, group: p.group }, p.designer ? { designer: p.designer } : {}, p.page ? { page: p.page } : {},
     priceData.products?.[p.id]?.choices ? { choices: priceData.products[p.id].choices } : {})])),
@@ -643,6 +653,16 @@ ${feedItems.join('\n')}
 </rss>
 `);
 console.log(`built feed/google.xml (${feedItems.length} products)`);
+
+// Pinterest catalog: the same products, read daily from https://virtualleather.net/feed/pinterest.xml.
+// Links say utm_source=pinterest so visits from product pins are counted as Pinterest, not Google, and only
+// the JPEG main photo is kept, because Pinterest catalogs take JPEG and PNG images.
+const pinterestXml = (await fs.readFile(path.join(outDir, 'feed/google.xml'), 'utf8'))
+  .replaceAll('utm_source=google&amp;utm_medium=shopping&amp;utm_campaign=free_listings', 'utm_source=pinterest&amp;utm_medium=social&amp;utm_campaign=catalog')
+  .replace(/\n\s*<g:additional_image_link>[^<]*\.webp<\/g:additional_image_link>/g, '')
+  .replace('products for Google Merchant Center', 'products for Pinterest');
+await fs.writeFile(path.join(outDir, 'feed/pinterest.xml'), pinterestXml);
+console.log(`built feed/pinterest.xml (${feedItems.length} products)`);
 
 // ChatGPT shopping product feed (OpenAI product feed spec, JSONL, discovery only: no checkout in ChatGPT).
 // Daniel adds https://virtualleather.net/feed/chatgpt.jsonl as a hosted feed URL in OpenAI's merchant portal,

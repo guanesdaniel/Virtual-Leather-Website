@@ -565,3 +565,30 @@
     else setTimeout(warm, 4000);
   }
 })();
+
+/* Estimated arrival next to the order buttons ({{eta}} in the pages, tools/build.mjs eta()): counted from today, a
+ * working day for the design proof, 1 to 3 working days to make it and 3 to 5 working days to the US. Weekends and
+ * the workshop's holidays (etaHolidays in src/config.json) are skipped. Shown as an estimate, never a promise. */
+(function () {
+  'use strict';
+  var els = document.querySelectorAll('[data-eta]');
+  if (!els.length || !Date.prototype.toLocaleDateString) return;
+  var holidays = (window.VL_CONFIG || {}).etaHolidays || [];
+  function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function addWorkingDays(from, n) {
+    var d = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+    while (n > 0) {
+      d.setDate(d.getDate() + 1);
+      if (d.getDay() !== 0 && d.getDay() !== 6 && holidays.indexOf(iso(d)) < 0) n--;
+    }
+    return d;
+  }
+  var today = new Date();
+  var first = addWorkingDays(today, 1 + 1 + 3);
+  var last = addWorkingDays(today, 1 + 3 + 5);
+  var fmt = function (d) { return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); };
+  Array.prototype.forEach.call(els, function (el) {
+    el.innerHTML = 'Order today and it should reach the US between <strong>' + fmt(first) + '</strong> and <strong>' + fmt(last) +
+      '</strong>. <span class="eta-more">Europe and other countries: about 2 days later.</span>';
+  });
+})();

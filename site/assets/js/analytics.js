@@ -52,6 +52,32 @@
   var owner = false;
   try { owner = localStorage.getItem(OWNER_KEY) === '1'; } catch (e) { /* storage blocked */ }
 
+  /* ---------- Our own visitor count, without cookies ----------
+   * Google Analytics only sees visitors who allow cookies. To see everyone, each page view and each step towards
+   * an order (designed something, added to cart, started checkout, paid, contacted us) is also counted on the
+   * order Worker (orderWorker in config; worker/src/stats.js). Nothing is stored on the device and nothing
+   * identifies the visitor: only the page, the site that sent them (its name, not the full address), the
+   * campaign tag, and the step. Counted once per page load; the owner's browser (?me=on) and robots are left out. */
+  var COUNT_STEPS = { customize_product: 'design', add_to_cart: 'cart', begin_checkout: 'checkout', purchase: 'paid', generate_lead: 'contact' };
+  var counted = {};
+  function count(step) {
+    if (owner || counted[step] || !C.orderWorker || navigator.webdriver || !navigator.sendBeacon) return;
+    counted[step] = true;
+    var ref = '';
+    try { var r = document.referrer && new URL(document.referrer); if (r && r.host !== location.host) ref = r.host; } catch (e) { /* bad referrer */ }
+    var q = new URLSearchParams(location.search);
+    var body = { e: step, p: location.pathname, r: ref, s: q.get('utm_source') || '', m: q.get('utm_medium') || '',
+      n: step === 'view' && (!document.referrer || !!ref) ? 1 : 0 };
+    try {
+      navigator.sendBeacon(C.orderWorker.replace(/\/+$/, '') + '/hit', new Blob([JSON.stringify(body)], { type: 'text/plain' }));
+    } catch (e) { /* counting never gets in the way */ }
+  }
+  // The page view, once the page has loaded and the browser is idle.
+  window.addEventListener('load', function () {
+    var go = function () { count('view'); };
+    if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500);
+  });
+
   /* ---------- Where the visit came from ----------
    * Google Analytics only starts once the visitor allows it, which can be a page or two after they arrive
    * (from Instagram, an Etsy link, a tagged short link like /bio/ ...). The landing page's tags and the site
@@ -220,6 +246,7 @@
     delete params.from_store;
     var consent = state || {};
     if (debug) console.info('[VL track]', name, params, 'consent:', consent, fromStore ? '(shop event)' : '');
+    if (COUNT_STEPS[name]) count(COUNT_STEPS[name]);
 
     if (consent.analytics && gaLoaded) gtag('event', name, Object.assign({ page_location: cleanUrl() }, params));
 

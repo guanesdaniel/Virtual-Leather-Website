@@ -10,6 +10,16 @@ workers_dev = true
 binding = "DESIGNS"
 id = "a764c8eac0fa48e6b2f5ccf6adcb143f"
 
+# The visitor count (src/stats.js): a Durable Object with its own SQLite storage, available on the free plan.
+# Kept apart from the KV namespace so it can never use up the KV writes the orders need.
+[[durable_objects.bindings]]
+name = "STATS"
+class_name = "Stats"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Stats"]
+
 [triggers]
 crons = ["*/15 * * * *"]
 

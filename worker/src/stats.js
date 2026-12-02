@@ -1,0 +1,124 @@
+// Our own visitor count, without cookies (see worker/README.md, "Visitor count").
+//
+// POST /hit    The website (site/assets/js/analytics.js, count()) sends one small note per page view and per step
+//              towards an order: { e: step, p: page path, r: the site that sent the visitor (host only),
+//              s: utm_source, m: utm_medium, n: 1 when the visitor has just arrived }. Steps: view, design, cart,
+//              checkout, paid, contact. Nothing identifies the visitor: no cookie, no IP address, no device id is
+//              kept; robots are left out by their browser name.
+// /admin?key=ADMIN_KEY&stats=14  The owner's table: the last 14 days (up to 90).
+//
+// The counts live in a Durable Object with its own SQLite storage (free plan), not in the KV namespace, so a busy
+// day or a flood of fake hits can never use up the KV writes the orders need.
+
+import { DurableObject } from 'cloudflare:workers';
+
+const STEPS = ['view', 'design', 'cart', 'checkout', 'paid', 'contact'];
+const BOT = /bot|crawl|spider|slurp|scrap|headless|preview|lighthouse|pagespeed|python|curl|wget|httpclient|node-fetch|axios|go-http|java\//i;
+// Where a visitor came from, by the sending site's name.
+const SOURCES = [
+  [/(^|\.)google\./, 'google'], [/(^|\.)bing\.com$/, 'bing'], [/(^|\.)duckduckgo\.com$/, 'duckduckgo'],
+  [/(^|\.)yahoo\./, 'yahoo'], [/(^|\.)(chatgpt\.com|openai\.com)$/, 'chatgpt'], [/(^|\.)perplexity\.ai$/, 'perplexity'],
+  [/(^|\.)(copilot\.microsoft\.com|copilot\.com)$/, 'copilot'], [/(^|\.)gemini\.google\.com$/, 'gemini'],
+  [/(^|\.)claude\.ai$/, 'claude'], [/(^|\.)instagram\.com$/, 'instagram'], [/(^|\.)(facebook\.com|fb\.com|fb\.me)$/, 'facebook'],
+  [/(^|\.)etsy\.com$/, 'etsy'], [/(^|\.)reddit\.com$/, 'reddit'], [/(^|\.)(pinterest\.[a-z.]+|pin\.it)$/, 'pinterest'],
+  [/(^|\.)(t\.co|twitter\.com|x\.com)$/, 'x'], [/(^|\.)(whatsapp\.com|wa\.me)$/, 'whatsapp'], [/(^|\.)tiktok\.com$/, 'tiktok'],
+  [/(^|\.)youtube\.com$/, 'youtube']
+];
+
+const clean = (v, max) => String(v || '').toLowerCase().replace(/[^a-z0-9._\/-]/g, '').slice(0, max);
+
+function sourceOf(body) {
+  const s = clean(body.s, 30);
+  if (s) return s;
+  const host = clean(body.r, 60).replace(/^www\./, '');
+  if (!host) return 'direct';
+  for (const [re, name] of SOURCES) if (re.test(host)) return name;
+  return host;
+}
+function deviceOf(ua) {
+  if (/iPad|Tablet/i.test(ua)) return 'tablet';
+  return /Mobi|Android|iPhone/i.test(ua) ? 'mobile' : 'desktop';
+}
+
+export async function hit(req, env, allowed) {
+  // A beacon needs no answer; the headers only let the website read it if it ever wants to.
+  const headers = allowed || {};
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: Object.assign({ 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type' }, headers) });
+  if (req.method !== 'POST' || !allowed || !env.STATS) return new Response(null, { status: 204, headers });
+  const ua = req.headers.get('User-Agent') || '';
+  if (!ua || BOT.test(ua)) return new Response(null, { status: 204, headers });
+  try {
+    const text = await req.text();
+    if (text.length > 1000) return new Response(null, { status: 204, headers });
+    const body = JSON.parse(text);
+    const step = STEPS.includes(body.e) ? body.e : null;
+    if (!step) return new Response(null, { status: 204, headers });
+    const page = clean(body.p, 80) || '/';
+    const rows = [['step', step]];
+    if (step === 'view') {
+      rows.push(['page', page]);
+      if (body.n) {
+        rows.push(['step', 'visit'], ['source', sourceOf(body)], ['landing', page], ['device', deviceOf(ua)]);
+        const medium = clean(body.m, 20);
+        if (medium) rows.push(['medium', medium]);
+      }
+    }
+    const day = new Date().toISOString().slice(0, 10);
+    await env.STATS.get(env.STATS.idFromName('all')).add(day, rows);
+  } catch (e) {
+    // A bad or failed count is dropped quietly: it must never write to the order log.
+  }
+  return new Response(null, { status: 204, headers });
+}
+
+export async function statsPage(env, days) {
+  if (!env.STATS) return new Response('No STATS binding.', { status: 500 });
+  days = Math.max(1, Math.min(90, days || 14));
+  const since = new Date(Date.now() - (days - 1) * 86400000).toISOString().slice(0, 10);
+  const rows = await env.STATS.get(env.STATS.idFromName('all')).report(since);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const byDay = {};
+  const totals = {};
+  for (const r of rows) {
+    if (r.kind === 'step') (byDay[r.day] ||= {})[r.key] = r.n;
+    else ((totals[r.kind] ||= {})[r.key] = (totals[r.kind][r.key] || 0) + r.n);
+  }
+  const cols = ['visit', 'view', 'design', 'cart', 'checkout', 'paid', 'contact'];
+  const names = { visit: 'Visits', view: 'Page views', design: 'Designed', cart: 'Added to cart', checkout: 'Checkout', paid: 'Paid', contact: 'Contacted us' };
+  const dayList = Object.keys(byDay).sort().reverse();
+  const sum = (k) => dayList.reduce((t, d) => t + (byDay[d][k] || 0), 0);
+  const top = (kind, title) => {
+    const list = Object.entries(totals[kind] || {}).sort((a, b) => b[1] - a[1]).slice(0, 15);
+    return `<h2>${title}</h2>${list.length ? `<table>${list.map(([k, n]) => `<tr><td>${esc(k)}</td><td>${n}</td></tr>`).join('')}</table>` : '<p>None yet.</p>'}`;
+  };
+  const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visitors, last ${days} days</title>
+<style>body{font:15px/1.45 system-ui,sans-serif;margin:16px;color:#1c1714;background:#f6f0e7}table{border-collapse:collapse;margin:0 0 18px;background:#fff}
+td,th{border:1px solid #ddd;padding:5px 8px;text-align:right}td:first-child,th:first-child{text-align:left}h1{font-size:20px}h2{font-size:16px;margin:18px 0 6px}.wrap{overflow-x:auto}</style>
+<h1>Visitors, last ${days} days</h1>
+<p>Everyone who visited, whether or not they allowed cookies (robots and your own browser left out). Each step is counted once per page.</p>
+<div class="wrap"><table><tr><th>Day</th>${cols.map((c) => `<th>${names[c]}</th>`).join('')}</tr>
+${dayList.map((d) => `<tr><td>${d}</td>${cols.map((c) => `<td>${byDay[d][c] || 0}</td>`).join('')}</tr>`).join('\n')}
+<tr><th>Total</th>${cols.map((c) => `<th>${sum(c)}</th>`).join('')}</tr></table></div>
+${top('source', 'Where visitors came from')}${top('landing', 'First page they saw')}${top('page', 'Most viewed pages')}${top('device', 'Device')}${top('medium', 'Campaign medium (utm_medium)')}`;
+  return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
+}
+
+export class Stats extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec('CREATE TABLE IF NOT EXISTS counts (day TEXT NOT NULL, kind TEXT NOT NULL, key TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, kind, key))');
+  }
+  add(day, rows) {
+    for (const [kind, key] of rows) {
+      this.sql.exec('INSERT INTO counts (day, kind, key, n) VALUES (?, ?, ?, 1) ON CONFLICT (day, kind, key) DO UPDATE SET n = n + 1', day, kind, key);
+    }
+  }
+  report(since) {
+    // Counts older than 400 days are dropped; the owner's table looks back 90 days at most.
+    const cutoff = new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10);
+    this.sql.exec('DELETE FROM counts WHERE day < ?', cutoff);
+    return this.sql.exec('SELECT day, kind, key, n FROM counts WHERE day >= ? ORDER BY day', since).toArray();
+  }
+}
