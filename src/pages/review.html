@@ -1,0 +1,53 @@
+<!--{
+  "title": "Leave a review | Virtual Leather",
+  "description": "Tell other customers what you think of your Virtual Leather order.",
+  "noindex": true
+}-->
+<article class="wrap prose review-form-page">
+  <h1>Leave a review</h1>
+  <p data-review-loading>Loading your order…</p>
+  <noscript><p class="card panel">This page needs JavaScript. You can also reply to our email with your review, or write to <a href="mailto:{{site.email}}">{{site.email}}</a>.</p></noscript>
+  <div class="card panel" data-review-message hidden></div>
+
+  <form class="review-form" data-review-form hidden novalidate>
+    <p data-review-hello></p>
+
+    <div class="field" data-review-products hidden>
+      <span class="label" id="rv-product-label">Which item is your review about?</span>
+      <div role="radiogroup" aria-labelledby="rv-product-label" data-review-product-list></div>
+    </div>
+
+    <fieldset class="field rating-field">
+      <legend class="label">Your rating <span aria-hidden="true">*</span></legend>
+      <div class="rating-stars">
+        <input type="radio" name="rating" id="rv-5" value="5"><label for="rv-5" title="5 stars: love it">★<span class="visually-hidden">5 stars</span></label>
+        <input type="radio" name="rating" id="rv-4" value="4"><label for="rv-4" title="4 stars">★<span class="visually-hidden">4 stars</span></label>
+        <input type="radio" name="rating" id="rv-3" value="3"><label for="rv-3" title="3 stars">★<span class="visually-hidden">3 stars</span></label>
+        <input type="radio" name="rating" id="rv-2" value="2"><label for="rv-2" title="2 stars">★<span class="visually-hidden">2 stars</span></label>
+        <input type="radio" name="rating" id="rv-1" value="1"><label for="rv-1" title="1 star">★<span class="visually-hidden">1 star</span></label>
+      </div>
+      <p class="error" data-review-rating-error></p>
+    </fieldset>
+
+    <div class="field">
+      <label for="rv-text">Your review</label>
+      <textarea id="rv-text" name="text" maxlength="2000" rows="5" placeholder="How does it look and feel? Who is it for?"></textarea>
+    </div>
+
+    <div class="field">
+      <label for="rv-name">Name to show</label>
+      <input type="text" id="rv-name" name="name" maxlength="40" autocomplete="off">
+      <p class="hint">For example your first name and initial. Your email and order number are never shown.</p>
+    </div>
+
+    <div class="field">
+      <label for="rv-photo">Add a photo (optional)</label>
+      <input type="file" id="rv-photo" name="photo" accept="image/*">
+      <p class="hint">A photo of your piece in use helps other customers most.</p>
+    </div>
+
+    <button type="submit" class="btn btn-dark">Send my review</button>
+    <p class="small muted">We check each review comes from a real order before it goes on the website, and we publish genuine reviews whatever their rating.</p>
+  </form>
+</article>
+<script src="/assets/js/review.js?v=1" defer></script>
