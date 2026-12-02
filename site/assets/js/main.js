@@ -592,3 +592,20 @@
       '</strong>. <span class="eta-more">Europe and other countries: about 2 days later.</span>';
   });
 })();
+
+// How it's made video: plays muted while on screen, pauses when scrolled away. With reduced motion it waits
+// for a tap (controls shown). preload="none" keeps it from downloading until it is needed.
+(function () {
+  var vids = document.querySelectorAll('video[data-autoplay]');
+  if (!vids.length) return;
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  Array.prototype.forEach.call(vids, function (v) {
+    if (still || !('IntersectionObserver' in window)) { v.controls = true; return; }
+    new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { var p = v.play(); if (p && p.catch) p.catch(function () { v.controls = true; }); }
+        else v.pause();
+      });
+    }, { threshold: 0.4 }).observe(v);
+  });
+})();
