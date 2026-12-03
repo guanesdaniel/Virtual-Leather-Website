@@ -42,6 +42,17 @@ jobs:
           else
             echo "No published reviews yet."
           fi
+      - name: Start from the published website reviews
+        if: github.event_name != 'pull_request'
+        run: |
+          if git fetch -q --depth=1 origin gh-pages && git show FETCH_HEAD:assets/data/site-reviews.json > "$RUNNER_TEMP/site-reviews.json"; then
+            mv "$RUNNER_TEMP/site-reviews.json" src/data/site-reviews.json && echo "Starting from the website reviews on the site."
+          else
+            echo "No published website reviews yet."
+          fi
+      - name: Fetch approved website reviews (order Worker)
+        if: github.event_name != 'pull_request'
+        run: npm run site-reviews
       - name: Fetch Etsy reviews (official Etsy API; skipped without the ETSY_API_KEY secret)
         if: github.event_name != 'pull_request'
         run: npm run reviews

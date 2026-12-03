@@ -13,9 +13,13 @@
 // 4. GET /admin     For the shop owner (?key=ADMIN_KEY): the latest events, and ?send=<order id> to send (or with
 //                   DRY_RUN on, test) one order now and see MarketCenter's reply. &stats=14: the visitor count.
 // 5. POST /hit      Our own visitor count, without cookies (stats.js), kept apart from the orders.
+// 6. Reviews        Verified reviews from website buyers (reviews.js): /review (the review page), /review-admin
+//                   (the owner approves), /reviews.json (the approved ones, for the website build), and the
+//                   review emails, sent by the cron once an hour. &reviews=1 on the owner's page lists them.
 //
-// Secrets (set in Cloudflare, never in this file): MC_STORE_KEY, ADMIN_KEY.
-// Settings (wrangler.toml [vars]): MC_URL, ALLOWED_ORIGINS, CLOUDINARY_PREFIX, DRY_RUN, V2_LIVE.
+// Secrets (set in Cloudflare, never in this file): MC_STORE_KEY, ADMIN_KEY, SMTP2GO_API_KEY (review emails).
+// Settings (wrangler.toml [vars]): MC_URL, ALLOWED_ORIGINS, CLOUDINARY_PREFIX, DRY_RUN, V2_LIVE, REVIEW_DELAY_DAYS,
+// REVIEW_FROM, OWNER_EMAIL, WORKER_URL.
 //
 // Two formats (MarketCenter "pedido-web"): v1 has aprons only; v2 (MarketCenter, 19 Nov 2026) adds "items" (knife
 // roll, backpack, duffle bag) and loose "extras", all in one order. Until V2_LIVE is "1", orders still go as v1
@@ -24,6 +28,7 @@
 // Storage: the DESIGNS KV namespace.
 
 import { hit, statsPage, Stats } from './stats.js';
+import { fileInvite, markInvitePaid, sendDueInvites, reviewEndpoint, reviewAdmin, reviewsPage, approvedList } from './reviews.js';
 export { Stats };
 
 const DAY = 86400;
@@ -53,6 +58,16 @@ export default {
       if (url.pathname === '/design') return await saveDesign(req, env);
       if (url.pathname === '/order') return await placedOrder(req, env, ctx);
       if (url.pathname === '/admin') return await admin(req, env, url);
+      if (url.pathname === '/review') {
+        const h = cors(req, env);
+        if (!h) return json({ error: 'origin' }, 403);
+        return await reviewEndpoint(req, env, ctx, h, log);
+      }
+      if (url.pathname === '/review-admin') {
+        const key = url.searchParams.get('key');
+        return await reviewAdmin(req, env, url, log, !!(key && env.ADMIN_KEY && safeEqual(key, env.ADMIN_KEY)));
+      }
+      if (url.pathname === '/reviews.json') return await approvedList(env);
       return new Response('Virtual Leather orders', { status: 200 });
     } catch (e) {
       await log(env, 'error', { path: url.pathname, error: String(e && e.message || e) });
@@ -61,6 +76,8 @@ export default {
   },
   async scheduled(event, env, ctx) {
     ctx.waitUntil(retryPending(env));
+    // Review emails once an hour (the cron runs every 15 minutes), so the KV listing stays well inside the free plan.
+    if (new Date(event.scheduledTime).getUTCMinutes() < 15) ctx.waitUntil(sendDueInvites(env, log).catch((e) => log(env, 'error', { where: 'review emails', error: String(e.message || e) })));
   }
 };
 
@@ -160,6 +177,8 @@ async function placedOrder(req, env, ctx) {
   try { b = JSON.parse(text); } catch (e) { return json({ error: 'json' }, 400, h); }
   const orderId = String(b.orderId || '').slice(0, 40);
   if (!/^[A-Za-z0-9-]{1,40}$/.test(orderId)) return json({ error: 'orderId' }, 400, h);
+  // Every order with an email gets a review invite (reviews.js), whatever it has in it.
+  try { await fileInvite(env, orderId, b); } catch (e) { await log(env, 'error', { where: 'review invite', orderId, error: String(e.message || e) }); }
   if (await env.DESIGNS.get('order:' + orderId)) return json({ ok: true, duplicate: true }, 200, h);
   const s = (v, n) => String(v == null ? '' : v).slice(0, n);
   const items = [];
@@ -341,11 +360,13 @@ async function admin(req, env, url) {
   const key = url.searchParams.get('key') || (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   if (!env.ADMIN_KEY || !safeEqual(key, env.ADMIN_KEY)) return json({ error: 'key' }, 401);
   if (url.searchParams.has('stats')) return await statsPage(env, parseInt(url.searchParams.get('stats'), 10) || 14);
+  if (url.searchParams.has('reviews')) return await reviewsPage(env, url, key);
   const send = url.searchParams.get('send');
   if (send) {
     // The owner's send includes knife rolls, bags and loose extras (v2) even before V2_LIVE, unless &v=1. An order
     // already sent isn't sent again unless &again=1 (its aprons would be made twice).
     const live = url.searchParams.get('live') === '1';
+    if (live) await markInvitePaid(env, send);
     return json(await sendOrder(env, send, { live, dryRun: !live, again: url.searchParams.get('again') === '1', v2: url.searchParams.get('v') !== '1' }));
   }
   const ref = url.searchParams.get('ref');

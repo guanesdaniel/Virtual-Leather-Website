@@ -77,3 +77,39 @@ they can never use up the KV writes that the orders need. Counts older than 400 
 See them at `https://vl-orders.<subdomain>.workers.dev/admin?key=<ADMIN_KEY>&stats=14` (up to `stats=90`). It shows
 visits, page views and each step per day, where visitors came from, their first page, the most viewed pages and
 the device type.
+
+## Reviews from website buyers (`src/reviews.js`)
+
+Customers who order on the website are asked for a review, and approved reviews show on the product pages with
+Google's review stars (Product `aggregateRating` and `review` structured data, which Google allows for reviews
+collected on our own site, unlike the Etsy ones).
+
+1. **Invite.** Every order the shop page sends to `POST /order` that has an email (whatever is in it) files a review
+   invite: first name, email, country and the products bought. Only a paid order is invited (or a held one once the
+   owner sends it live, or marks it paid on the reviews page).
+2. **Check-in.** `CHECKIN_DAYS` (11) after the order, about when it arrives, every paid customer gets a short email
+   from `REVIEW_FROM`: "Has it arrived? If anything isn't right, reply and I'll sort it out." No review ask, so
+   problems reach the owner privately and get fixed before the review email.
+   **Review email.** `REVIEW_DELAY_DAYS` (18) after the order, about a week after it usually arrives, the cron (once an
+   hour) emails the customer from `REVIEW_FROM` through SMTP2GO, with a private link to
+   `virtualleather.net/review/?o=<order>&t=<token>`. The link works once, for 90 days. One email per customer (not
+   one per order), at most 20 a day. Replies go to the owner's inbox.
+3. **Review.** The page (`site/assets/js/review.js`) asks for stars (required), a few words, the name to show and an
+   optional photo (uploaded to Cloudinary). Nothing is published yet.
+4. **Approval.** The owner gets an email at `OWNER_EMAIL` with a private link to the review. Check the order is real
+   in Ecwid, then Approve or Reject. **Approve every genuine review, whatever its stars**: hiding honest bad reviews
+   breaks consumer law and Google's rules. Reject only fakes, abuse or personal details.
+5. **Website.** `GET /reviews.json` lists the approved reviews (no emails or order numbers). The deploy workflow reads
+   it before each build (`tools/site-reviews.mjs`), so an approved review appears with the next deploy (a change on
+   main, or the 6-hourly refresh).
+
+All reviews and invites: `https://vl-orders.<subdomain>.workers.dev/admin?key=<ADMIN_KEY>&reviews=1`. From there a
+review can be approved or rejected (or changed later), an unpaid order marked paid, or an order left out ("don't
+ask").
+
+**Setup (once):** SMTP2GO > Sending > API Keys > Add API Key (permission "Emails: send"), then add it in Cloudflare
+(Workers & Pages > vl-orders > Settings > Variables and Secrets) as the secret `SMTP2GO_API_KEY`. Until then, no
+email is sent: invites that are due show on the reviews page with their link, to send by hand.
+
+Not covered: an order whose customer closed the page before Ecwid's thank-you step never reaches the Worker, so it
+gets no invite. Etsy buyers are never asked (Etsy's own reviews show on the site already).
