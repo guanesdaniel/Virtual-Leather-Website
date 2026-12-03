@@ -26,6 +26,14 @@ const IMAGES = {
   'workshop': ['619501025', 4, [640, 1080]],
   'team-aprons': ['619498562', 20, [640, 1000]],
   'sketch': ['619498562', 2, [640]],
+  // Knife rolls made for customers (album photos in tools/photos), for the knife roll page.
+  'kr-chef-logo': [null, 'knife-roll-chef-logo-open.jpg', [480, 800]],
+  'kr-two-logos': [null, 'knife-roll-two-logos-open.jpg', [480, 800]],
+  'kr-names': [null, 'knife-roll-names-rolled.jpg', [480, 800]],
+  'kr-restaurant': [null, 'knife-roll-restaurant-set.jpg', [480, 800]],
+  'kr-three-tones': [null, 'knife-roll-three-tones.jpg', [480, 800]],
+  'kr-black-set': [null, 'knife-roll-black-set.jpg', [480, 800]],
+  'kr-team-order': [null, 'knife-roll-team-order.jpg', [480, 800]],
 };
 // Real photos for the designer, per apron style (src/data/gallery.json).
 const gallery = JSON.parse(await fs.readFile(new URL('../src/data/gallery.json', import.meta.url)));
