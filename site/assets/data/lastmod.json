@@ -1,5 +1,7 @@
 {
- "changed": [],
+ "changed": [
+  "https://virtualleather.net/privacy/"
+ ],
  "pages": {
   "https://virtualleather.net/about/": {
    "hash": "1e4ab6f51ebc045f",
@@ -70,8 +72,8 @@
    "date": "2026-12-02"
   },
   "https://virtualleather.net/privacy/": {
-   "hash": "188dd56d1e8c6515",
-   "date": "2026-12-02"
+   "hash": "9fcf352b88bd3f3d",
+   "date": "2026-12-03"
   },
   "https://virtualleather.net/shipping-returns/": {
    "hash": "f92f98e85f720de0",

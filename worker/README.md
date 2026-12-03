@@ -87,7 +87,10 @@ collected on our own site, unlike the Etsy ones).
 1. **Invite.** Every order the shop page sends to `POST /order` that has an email (whatever is in it) files a review
    invite: first name, email, country and the products bought. Only a paid order is invited (or a held one once the
    owner sends it live, or marks it paid on the reviews page).
-2. **Email.** `REVIEW_DELAY_DAYS` (18) after the order, about a week after it usually arrives, the cron (once an
+2. **Check-in.** `CHECKIN_DAYS` (11) after the order, about when it arrives, every paid customer gets a short email
+   from `REVIEW_FROM`: "Has it arrived? If anything isn't right, reply and I'll sort it out." No review ask, so
+   problems reach the owner privately and get fixed before the review email.
+   **Review email.** `REVIEW_DELAY_DAYS` (18) after the order, about a week after it usually arrives, the cron (once an
    hour) emails the customer from `REVIEW_FROM` through SMTP2GO, with a private link to
    `virtualleather.net/review/?o=<order>&t=<token>`. The link works once, for 90 days. One email per customer (not
    one per order), at most 20 a day. Replies go to the owner's inbox.
