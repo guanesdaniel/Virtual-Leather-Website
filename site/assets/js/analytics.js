@@ -60,7 +60,9 @@
    * campaign tag, and the step. Counted once per page load; the owner's browser (?me=on) and robots are left out. */
   var COUNT_STEPS = { customize_product: 'design', add_to_cart: 'cart', begin_checkout: 'checkout', purchase: 'paid', generate_lead: 'contact' };
   var counted = {};
-  function count(step) {
+  // order: for 'paid', the order number. It goes with where this visit came from (vl_landing, kept for the tab) so
+  // the owner's table can list each order with its source. Still nothing that identifies the buyer.
+  function count(step, order) {
     if (owner || counted[step] || !C.orderWorker || navigator.webdriver || !navigator.sendBeacon) return;
     counted[step] = true;
     var ref = '';
@@ -68,6 +70,16 @@
     var q = new URLSearchParams(location.search);
     var body = { e: step, p: location.pathname, r: ref, s: q.get('utm_source') || '', m: q.get('utm_medium') || '',
       n: step === 'view' && (!document.referrer || !!ref) ? 1 : 0 };
+    if (step === 'paid' && order) {
+      body.o = String(order).slice(0, 24);
+      var l = null;
+      try { l = JSON.parse(sessionStorage.getItem(LANDING_KEY)); } catch (e) { /* storage blocked */ }
+      if (l) {
+        var lr = '';
+        try { lr = l.ref ? new URL(l.ref).host : ''; } catch (e) { /* bad referrer */ }
+        body.vr = lr; body.vs = (l.utm && l.utm.utm_source) || ''; body.vm = (l.utm && l.utm.utm_medium) || ''; body.vp = l.page || '';
+      } else body.vu = 1;   // where this visit began isn't known (storage blocked, or opened from another tab)
+    }
     try {
       navigator.sendBeacon(C.orderWorker.replace(/\/+$/, '') + '/hit', new Blob([JSON.stringify(body)], { type: 'text/plain' }));
     } catch (e) { /* counting never gets in the way */ }
@@ -91,9 +103,16 @@
       CAMPAIGN.forEach(function (k) { var v = params.get(k); if (v) { utm[k] = v.slice(0, 100); has = true; } });
       var ref = document.referrer, external = false;
       try { external = !!ref && new URL(ref).hostname.replace(/^www\./, '') !== location.hostname.replace(/^www\./, ''); } catch (e) { /* bad referrer */ }
-      if (!has && !external) return;
-      // A tagged link always wins; a plain outside referrer only fills in when nothing is kept yet.
-      if (!has && sessionStorage.getItem(LANDING_KEY)) return;
+      var kept = JSON.parse(sessionStorage.getItem(LANDING_KEY) || 'null');
+      var keptDirect = kept && !kept.ref && !Object.keys(kept.utm || {}).length;
+      if (!has && !external) {
+        // Typed in or from a bookmark (no referrer at all): noted as "direct" when nothing is kept yet.
+        if (!ref && !kept) sessionStorage.setItem(LANDING_KEY, JSON.stringify({ utm: {}, ref: '', page: location.pathname, used: true }));
+        return;
+      }
+      // A tagged link always wins; a plain outside referrer only fills in when nothing (or only "direct") is kept, so
+      // coming back from a bank or payment page doesn't replace where the visit really began.
+      if (!has && kept && !keptDirect) return;
       sessionStorage.setItem(LANDING_KEY, JSON.stringify({ utm: utm, ref: external ? ref.split('#')[0].slice(0, 300) : '', page: location.pathname }));
     } catch (e) { /* storage blocked: Google Analytics uses what it sees itself */ }
   })();
@@ -246,7 +265,7 @@
     delete params.from_store;
     var consent = state || {};
     if (debug) console.info('[VL track]', name, params, 'consent:', consent, fromStore ? '(shop event)' : '');
-    if (COUNT_STEPS[name]) count(COUNT_STEPS[name]);
+    if (COUNT_STEPS[name]) count(COUNT_STEPS[name], name === 'purchase' ? params.transaction_id : null);
 
     if (consent.analytics && gaLoaded) gtag('event', name, Object.assign({ page_location: cleanUrl() }, params));
 

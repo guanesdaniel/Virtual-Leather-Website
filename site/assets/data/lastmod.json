@@ -1,5 +1,8 @@
 {
- "changed": [],
+ "changed": [
+  "https://virtualleather.net/cookies/",
+  "https://virtualleather.net/privacy/"
+ ],
  "pages": {
   "https://virtualleather.net/about/": {
    "hash": "1e4ab6f51ebc045f",
@@ -22,8 +25,8 @@
    "date": "2026-12-01"
   },
   "https://virtualleather.net/cookies/": {
-   "hash": "b1c0a933deb34a86",
-   "date": "2026-12-01"
+   "hash": "375467a59e781356",
+   "date": "2026-12-03"
   },
   "https://virtualleather.net/custom-logo-aprons/": {
    "hash": "f1e96a8207f5f39d",
@@ -70,8 +73,8 @@
    "date": "2026-12-02"
   },
   "https://virtualleather.net/privacy/": {
-   "hash": "275599610849d350",
-   "date": "2026-12-01"
+   "hash": "f75590017af7224e",
+   "date": "2026-12-03"
   },
   "https://virtualleather.net/shipping-returns/": {
    "hash": "a6a05d4771d6f456",
