@@ -538,5 +538,54 @@
    480,
    800
   ]
+ },
+ "kr-bull-logo": {
+  "ratio": 0.75,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "kr-motorbike": {
+  "ratio": 0.7493,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "kr-black-open": {
+  "ratio": 0.7493,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "kr-black-rolled": {
+  "ratio": 0.7493,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "kr-fathers-day": {
+  "ratio": 0.75,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "kr-rolled-strap": {
+  "ratio": 0.7493,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "kr-name-inside": {
+  "ratio": 0.75,
+  "widths": [
+   480,
+   800
+  ]
  }
 }
