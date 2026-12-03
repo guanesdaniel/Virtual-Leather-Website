@@ -32,3 +32,12 @@ DRY_RUN = "0"
 # "1": knife rolls, backpacks, duffle bags and loose extras (bottle opener, wings, grease) go to MarketCenter too
 # (pedido-web v2). "0": they're entered by hand, and each such order is only checked as v2 (logged "v2-check").
 V2_LIVE = "1"
+# Review emails (src/reviews.js): sent this many days after the order (about a week after it usually arrives),
+# from this sender (a sender SMTP2GO has verified), and the owner is told of each new review at OWNER_EMAIL.
+# They need the SMTP2GO_API_KEY secret; without it the review links wait on the owner's page (&reviews=1).
+# CHECKIN_DAYS: the "has it arrived? reply if anything isn't right" email, to every paid customer, around delivery.
+CHECKIN_DAYS = "11"
+REVIEW_DELAY_DAYS = "18"
+REVIEW_FROM = "Daniel at Virtual Leather <danielguanes@virtualleather.info>"
+OWNER_EMAIL = "danielguanes@virtualleather.info"
+WORKER_URL = "https://vl-orders.virtualleather.workers.dev"

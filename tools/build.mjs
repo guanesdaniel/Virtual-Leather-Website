@@ -15,6 +15,8 @@
 //   {{reviews <id>}}       reviews of one product (+ recent others if it has few); {{reviewsSummary <id>}} its intro
 //   {{reviewPhotos}}       row of small photos customers added to their reviews ({{reviewPhotos <id>}}: one product's)
 //   {{#if reviews}}…{{/if reviews}}  kept only when there are reviews
+//   Reviews website buyers left (src/data/site-reviews.json) come first, marked "Verified buyer", and give the
+//   product's structured data its aggregateRating and reviews (Google's stars). Etsy reviews never do.
 //   {{#if extraEngraving}}…{{else}}…{{/if extraEngraving}}  first part once the Ecwid "Extra engraving"
 //                          product is set (extraEngravingProductId in src/config.json), else the second.
 //                          These also work inside a page's JSON header.
@@ -35,6 +37,8 @@ for (const p of products) {
   if (live > 0) p.price = live;
 }
 const reviewData = await json('src/data/reviews.json');
+// Reviews from customers who ordered on this website (worker/src/reviews.js, approved by the owner; tools/site-reviews.mjs).
+const siteReviewData = await json('src/data/site-reviews.json').catch(() => ({ reviews: [] }));
 const galleryData = await json('src/data/gallery.json');
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -229,17 +233,18 @@ function productLinks() {
 // Review cards: the first six, then the rest behind "Show more reviews" (no JavaScript needed).
 // A buyer's photo is shown straight from Etsy (lazy-loaded, so it costs nothing until it's scrolled to);
 // tapping it opens the full-size photo.
+const PHOTO_HOST = /^https:\/\/(i\.etsystatic\.com|res\.cloudinary\.com)\//;
 function reviewCard(r, withPhoto = true) {
   const n = Math.max(0, Math.min(5, Number(r.rating) || 0));
-  const photo = withPhoto && /^https:\/\/i\.etsystatic\.com\//.test(r.photo || '') ? r.photo : '';
-  const thumb = photo && /^https:\/\/i\.etsystatic\.com\//.test(r.thumb || '') ? r.thumb : photo;
+  const photo = withPhoto && PHOTO_HOST.test(r.photo || '') ? r.photo : '';
+  const thumb = photo && PHOTO_HOST.test(r.thumb || '') ? r.thumb : photo;
   const about = r.item ? `${r.item}` : 'our leather goods';
   return `
   <li class="card review${photo ? ' has-photo' : ''}">
 ${photo ? `    <a class="review-photo" href="${esc(photo)}" target="_blank" rel="noopener"><img src="${esc(thumb)}" width="96" height="96" alt="Customer's photo of their ${esc(about)}" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a>
 ` : ''}    <p class="stars" role="img" aria-label="${n} out of 5 stars">${'★'.repeat(n)}<span aria-hidden="true" class="stars-off">${'★'.repeat(5 - n)}</span></p>
 ${r.text ? `    <blockquote><p>${esc(r.text).replace(/\n+/g, '<br>')}</p></blockquote>
-` : ''}    <p class="review-meta">${esc(r.name || 'Etsy buyer')}${r.date ? ` · ${esc(r.date)}` : ''}${r.item ? ` · ${esc(r.item)}` : ''}</p>
+` : ''}    <p class="review-meta">${esc(r.name || 'Etsy buyer')}${r.verified ? ' <span class="verified" title="Ordered on virtualleather.net; we checked the order is real">Verified buyer</span>' : ''}${r.date ? ` · ${esc(r.date)}` : ''}${r.item ? ` · ${esc(r.item)}` : ''}</p>
   </li>`;
 }
 function reviewList(list, withPhotos = true) {
@@ -257,7 +262,16 @@ function reviewList(list, withPhotos = true) {
 // what's shown a selection and link to all the reviews on Etsy.
 const hiddenReviews = (site.hiddenReviews || []).map((t) => String(t).toLowerCase().replace(/\s+/g, ' ').trim()).filter(Boolean);
 const isHidden = (r) => hiddenReviews.some((h) => String(r.text || '').toLowerCase().replace(/\s+/g, ' ').trim().startsWith(h));
-const allReviews = (reviewData.reviews || []).filter((r) => !isHidden(r));
+// A website review as a review card: the product's name from products.json, the month like Etsy's ("Dec 2026"),
+// and a small copy of the photo from Cloudinary.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'June', 'July', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'];
+const siteReviews = (siteReviewData.reviews || []).filter((r) => products.some((p) => p.id === r.productId)).map((r) => ({
+  verified: true, rating: r.rating, text: r.text, name: r.name, isoDate: r.date, productId: r.productId,
+  date: `${MONTHS[Number(r.date.slice(5, 7)) - 1]} ${r.date.slice(0, 4)}`,
+  item: products.find((p) => p.id === r.productId).name.replace(/\s*\(.*\)$/, ''),
+  photo: r.photo || '', thumb: r.photo ? r.photo.replace('/image/upload/', '/image/upload/c_fill,w_192,h_192,q_auto,f_auto/') : ''
+}));
+const allReviews = [...siteReviews, ...(reviewData.reviews || []).filter((r) => !isHidden(r))];
 // Home page: the 12 most recent reviews with words, each with its photo beside it.
 const homeReviews = allReviews.filter((r) => r.text).slice(0, 12);
 const reviews = () => reviewList(homeReviews);
@@ -276,6 +290,7 @@ function productFor(name) {
 }
 const reviewsById = {};
 for (const r of allReviews) {
+  if (r.verified) { (reviewsById[r.productId] ||= []).push(r); continue; }
   for (const id of new Set((r.items || (r.item ? r.item.split(' + ') : [])).map(productFor).filter(Boolean))) {
     (reviewsById[id] ||= []).push(r);
   }
@@ -297,9 +312,27 @@ function productReviewsSummary(id) {
   const p = products.find((x) => x.id === id);
   const shop = rating ? `Our Etsy shop is rated <strong>${esc(rating.score)} out of 5</strong> from ${esc(rating.count)} reviews.` : '';
   const all = `<a href="${esc(site.etsyReviewsUrl)}" target="_blank" rel="noopener">Read all our reviews on Etsy</a>.`;
-  if (!n) return `${shop} Here's a selection of recent ones, in the customers' own words. ${all}`;
+  const ownSite = siteReviews.filter((r) => r.productId === id);
+  const verified = ownSite.length ? ` ${ownSite.length === 1 ? 'One customer who ordered here on our website' : `${ownSite.length} customers who ordered here on our website`} rated it <strong>${esc(siteRating(id).ratingValue)} out of 5</strong> (marked “Verified buyer”: we check each review comes from a real order, and show them whatever their rating).` : '';
+  if (!n) return `${shop}${verified} Here's a selection of recent ones, in the customers' own words. ${all}`;
   const name = esc(p ? p.name.replace(/\s*\(.*\)$/, '') : 'product');
-  return `${shop} Here's a selection of what customers said about the ${name}${n < 6 ? ', then recent reviews of our other pieces' : ''}, in their own words. ${all}`;
+  return `${shop}${verified} Here's a selection of what customers said about the ${name}${n < 6 ? ', then recent reviews of our other pieces' : ''}, in their own words. ${all}`;
+}
+// Google's stars for a product: only from reviews left on this website by customers who ordered here (Google doesn't
+// allow marking up reviews copied from another site, such as Etsy). Null when the product has none.
+function siteRating(id) {
+  const list = siteReviews.filter((r) => r.productId === id);
+  if (!list.length) return null;
+  const avg = list.reduce((a, r) => a + r.rating, 0) / list.length;
+  return { '@type': 'AggregateRating', ratingValue: (Math.round(avg * 10) / 10).toString(), reviewCount: list.length, bestRating: 5, worstRating: 1 };
+}
+function addSiteRating(node, id) {
+  const agg = siteRating(id);
+  if (!agg || !node) return;
+  node.aggregateRating = agg;
+  node.review = siteReviews.filter((r) => r.productId === id).slice(0, 10).map((r) => Object.assign({ '@type': 'Review',
+    reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 5, worstRating: 1 },
+    author: { '@type': 'Person', name: r.name }, datePublished: r.isoDate }, r.text ? { reviewBody: r.text } : {}));
 }
 // More photos customers added to their reviews (a row of small photos on the home page): up to 8, newest
 // first, leaving out the ones already beside a home page review.
@@ -307,11 +340,11 @@ function productReviewsSummary(id) {
 function reviewPhotos(id) {
   const shown = id ? (reviewsById[id] || []).filter((r) => r.text).slice(0, 12) : homeReviews;
   const pool = id ? reviewsById[id] || [] : allReviews;
-  const withPhoto = pool.filter((r) => !shown.includes(r) && /^https:\/\/i\.etsystatic\.com\//.test(r.photo || '')).slice(0, 8);
+  const withPhoto = pool.filter((r) => !shown.includes(r) && PHOTO_HOST.test(r.photo || '')).slice(0, 8);
   if (withPhoto.length < 2) return '';
   return `<p class="small muted review-photos-title">More photos from our customers (tap to enlarge)</p>
 <ul class="review-photos" role="list" aria-label="More photos from our customers">${withPhoto.map((r) => `
-  <li><a href="${esc(r.photo)}" target="_blank" rel="noopener"><img src="${esc(/^https:\/\/i\.etsystatic\.com\//.test(r.thumb || '') ? r.thumb : r.photo)}" width="84" height="84" alt="Customer's photo of their ${esc(r.item || 'order')}" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a></li>`).join('')}
+  <li><a href="${esc(r.photo)}" target="_blank" rel="noopener"><img src="${esc(PHOTO_HOST.test(r.thumb || '') ? r.thumb : r.photo)}" width="84" height="84" alt="Customer's photo of their ${esc(r.item || 'order')}" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a></li>`).join('')}
 </ul>`;
 }
 const hasReviews = homeReviews.length > 0;
@@ -407,6 +440,8 @@ for (const file of pageFiles) {
   page.title = fitTitle(page.title);
   await setOgImage(page, page.ogImage || 'hero-bbq', page.ogImageAlt || (page.ogImage ? '' : 'A man wearing a tan leather BBQ apron engraved "Paul Smith", with a beer bottle in the drink holder'));
   if (page.jsonld) addShipping(page.jsonld);
+  // A product's own page (knife roll, backpack, duffle bag): Google's stars from the website reviews, if it has any.
+  if (page.jsonld?.['@type'] === 'Product' && page.jsonld.sku) addSiteRating(page.jsonld, String(page.jsonld.sku));
   const bodySrc = src.slice(m[0].length);
   page.body = await render(bodySrc + visibleFaq(page, bodySrc), page);
   const crumbs = breadcrumbJsonld(page.body, page.canonical);
@@ -522,7 +557,8 @@ function productJsonld(p, url, mainJpeg) {
   return { '@context': 'https://schema.org', '@graph': [
     { '@type': 'Product', '@id': `${url}#product`, name: p.name, description: (galleryData[p.gallery] || {}).about || p.summary,
       image: [mainJpeg, ...productPhotos(p).slice(1, 4).map(([n]) => imgUrl(n))], sku: p.id, productID: p.id,
-      brand: { '@type': 'Brand', name: site.siteName }, material: 'Full-grain leather', countryOfOrigin: { '@type': 'Country', name: site.madeIn }, offers: offer },
+      brand: { '@type': 'Brand', name: site.siteName }, material: 'Full-grain leather', countryOfOrigin: { '@type': 'Country', name: site.madeIn }, offers: offer,
+      ...(siteRating(p.id) ? (() => { const n = {}; addSiteRating(n, p.id); return n; })() : {}) },
     { '@type': 'BreadcrumbList', itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: `${site.siteUrl}/` },
       { '@type': 'ListItem', position: 2, name: 'Shop', item: `${site.siteUrl}/shop/` },
@@ -569,6 +605,9 @@ if (hasReviews) {
 } else {
   await fs.rm(reviewsCopy, { force: true });
 }
+
+// The approved website reviews, published with the site so each deploy starts from them (deploy.yml).
+await fs.writeFile(path.join(outDir, 'assets/data/site-reviews.json'), JSON.stringify(siteReviewData, null, 2) + '\n');
 
 // Etsy product names no product page claims (their reviews still show on the home page): add a word from
 // the name to that product's "reviewMatch" in src/data/products.json.

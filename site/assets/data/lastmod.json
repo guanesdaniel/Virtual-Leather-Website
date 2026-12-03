@@ -1,7 +1,10 @@
 {
  "changed": [
+  "https://virtualleather.net/accessibility/",
   "https://virtualleather.net/cookies/",
-  "https://virtualleather.net/privacy/"
+  "https://virtualleather.net/privacy/",
+  "https://virtualleather.net/shipping-returns/",
+  "https://virtualleather.net/terms/"
  ],
  "pages": {
   "https://virtualleather.net/about/": {
@@ -9,8 +12,8 @@
    "date": "2026-12-01"
   },
   "https://virtualleather.net/accessibility/": {
-   "hash": "b621f398630fe7f5",
-   "date": "2026-12-01"
+   "hash": "329b5eef4373f0c4",
+   "date": "2026-12-03"
   },
   "https://virtualleather.net/backpack/": {
    "hash": "4640289f41eccb8e",
@@ -25,7 +28,7 @@
    "date": "2026-12-01"
   },
   "https://virtualleather.net/cookies/": {
-   "hash": "375467a59e781356",
+   "hash": "9ee6c2f196266c8d",
    "date": "2026-12-03"
   },
   "https://virtualleather.net/custom-logo-aprons/": {
@@ -73,20 +76,20 @@
    "date": "2026-12-02"
   },
   "https://virtualleather.net/privacy/": {
-   "hash": "f75590017af7224e",
+   "hash": "b4af25abcb57d6dd",
    "date": "2026-12-03"
   },
   "https://virtualleather.net/shipping-returns/": {
-   "hash": "a6a05d4771d6f456",
-   "date": "2026-12-01"
+   "hash": "f92f98e85f720de0",
+   "date": "2026-12-03"
   },
   "https://virtualleather.net/shop/": {
    "hash": "d0ffeceb8a4a2f36",
    "date": "2026-12-01"
   },
   "https://virtualleather.net/terms/": {
-   "hash": "af209927035b4a8b",
-   "date": "2026-12-01"
+   "hash": "d05e58ab5b42df86",
+   "date": "2026-12-03"
   },
   "https://virtualleather.net/products/bbq-leather-apron-beer-holder/": {
    "hash": "1b5778c13355c24f",

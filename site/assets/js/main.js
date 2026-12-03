@@ -357,8 +357,11 @@
   }
   function sendPlacedOrder(order, id) {
     if (!C.orderWorker || !window.fetch || !id) return;
-    var keys = readJSON('vl_design_keys', {}) || {}, items = [], extras = [];
+    var keys = readJSON('vl_design_keys', {}) || {}, items = [], extras = [], products = [];
     (order.items || []).forEach(function (it) {
+      // Every product in the order, for the review email the customer gets after delivery (worker/src/reviews.js).
+      var pp = it.product || it;
+      if (pp.id || it.productId) products.push({ id: String(pp.id || it.productId), name: String(pp.name || it.name || '').slice(0, 120) });
       // The design ref is in the order description, or for a product with its own store fields (the knife roll's
       // "Interior Personalization Description") in whichever field the designer put the description.
       var o = optionsOf(it), REF = /\bVL-[A-Z0-9]{4,8}\b/;
@@ -374,7 +377,7 @@
       items.push({ ref: m[0], key: keys[m[0]], qty: it.quantity || 1, height: o['Customer Height'] || '',
         weight: o['Customer Weight'] || '', description: desc });
     });
-    if (!items.length && !extras.length) return;
+    if (!items.length && !extras.length && !products.length) return;
     // MarketCenter gets the order number the shop owner sees in Ecwid (like WCREF), not Ecwid's internal number.
     var shortId = [order.id, order.vendorOrderNumber, order.orderNumber].map(function (v) { return v == null ? '' : String(v); })
       .filter(function (v) { return /^[A-Za-z0-9-]{4,20}$/.test(v) && /[A-Za-z]/.test(v); })[0] || id;
@@ -391,7 +394,7 @@
     };
     var phone = p.phone || bill.phone || (order.customer && order.customer.phone) || given(/phone/i);
     var body = { orderId: shortId, paymentStatus: order.paymentStatus || '', email: order.email || (order.customer && order.customer.email) || given(/e-?mail/i),
-      notes: order.orderComments || order.comments || '', items: items, extras: extras,
+      notes: order.orderComments || order.comments || '', items: items, extras: extras, products: products,
       shipTo: { name: p.name || '', street: p.street || '', city: p.city || '', state: p.stateOrProvinceCode || p.stateOrProvinceName || '',
         postal: p.postalCode || '', country: p.countryCode || '', phone: phone } };
     fetch(C.orderWorker.replace(/\/+$/, '') + '/order', { method: 'POST', headers: { 'Content-Type': 'text/plain' },

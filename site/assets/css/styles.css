@@ -538,3 +538,14 @@ fieldset.panel { margin: 0; min-width: 0; }
   .made-copy h2 { font-size: 1.3rem; }
   .made-copy p:last-child { font-size: .95rem; }
 }
+
+/* Review page (/review/, from the review email) and verified website reviews */
+.review-form-page fieldset { border: 0; padding: 0; margin: 0 0 14px; }
+.rating-stars { display: inline-flex; flex-direction: row-reverse; gap: 4px; width: max-content; }
+.rating-stars input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.rating-stars label { font-size: 2.4rem; line-height: 1; color: #d8cbbb; cursor: pointer; padding: 2px; }
+.rating-stars input:checked ~ label, .rating-stars label:hover, .rating-stars label:hover ~ label { color: #b7791f; }
+.rating-stars input:focus-visible + label { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+.review-product-choice { display: flex; gap: 8px; align-items: center; margin: 4px 0; font-weight: 400; }
+.review-form .btn[disabled] { opacity: .6; cursor: wait; }
+.verified { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #e7efe3; color: #2f5d34; font-size: .8rem; font-weight: 600; }
