@@ -1,10 +1,6 @@
 {
  "changed": [
-  "https://virtualleather.net/accessibility/",
-  "https://virtualleather.net/cookies/",
-  "https://virtualleather.net/privacy/",
-  "https://virtualleather.net/shipping-returns/",
-  "https://virtualleather.net/terms/"
+  "https://virtualleather.net/knife-case/"
  ],
  "pages": {
   "https://virtualleather.net/about/": {
@@ -48,7 +44,7 @@
    "date": "2026-12-02"
   },
   "https://virtualleather.net/knife-case/": {
-   "hash": "c5e6cda065239c63",
+   "hash": "ff8ea8702364d963",
    "date": "2026-12-03"
   },
   "https://virtualleather.net/leather-anniversary-gift/": {

@@ -538,33 +538,5 @@
    480,
    800
   ]
- },
- "kr-restaurant": {
-  "ratio": 0.75,
-  "widths": [
-   480,
-   800
-  ]
- },
- "kr-three-tones": {
-  "ratio": 0.75,
-  "widths": [
-   480,
-   800
-  ]
- },
- "kr-black-set": {
-  "ratio": 0.75,
-  "widths": [
-   480,
-   800
-  ]
- },
- "kr-team-order": {
-  "ratio": 0.75,
-  "widths": [
-   480,
-   800
-  ]
  }
 }
