@@ -1,6 +1,10 @@
 {
  "changed": [
-  "https://virtualleather.net/privacy/"
+  "https://virtualleather.net/accessibility/",
+  "https://virtualleather.net/cookies/",
+  "https://virtualleather.net/privacy/",
+  "https://virtualleather.net/shipping-returns/",
+  "https://virtualleather.net/terms/"
  ],
  "pages": {
   "https://virtualleather.net/about/": {
@@ -9,11 +13,11 @@
   },
   "https://virtualleather.net/accessibility/": {
    "hash": "329b5eef4373f0c4",
-   "date": "2026-12-02"
+   "date": "2026-12-03"
   },
   "https://virtualleather.net/backpack/": {
    "hash": "4640289f41eccb8e",
-   "date": "2026-12-02"
+   "date": "2026-12-01"
   },
   "https://virtualleather.net/bbq-apron-gifts/": {
    "hash": "9bc7c02b89385962",
@@ -24,8 +28,8 @@
    "date": "2026-12-01"
   },
   "https://virtualleather.net/cookies/": {
-   "hash": "cadec605415f0ef2",
-   "date": "2026-12-02"
+   "hash": "9ee6c2f196266c8d",
+   "date": "2026-12-03"
   },
   "https://virtualleather.net/custom-logo-aprons/": {
    "hash": "f1e96a8207f5f39d",
@@ -33,7 +37,7 @@
   },
   "https://virtualleather.net/duffle-bag/": {
    "hash": "7e2c68f164b58648",
-   "date": "2026-12-02"
+   "date": "2026-12-01"
   },
   "https://virtualleather.net/full-grain-leather-aprons/": {
    "hash": "614822a9d6db231e",
@@ -44,8 +48,8 @@
    "date": "2026-12-02"
   },
   "https://virtualleather.net/knife-case/": {
-   "hash": "88ff0d57d1999a80",
-   "date": "2026-12-02"
+   "hash": "c5e6cda065239c63",
+   "date": "2026-12-03"
   },
   "https://virtualleather.net/leather-anniversary-gift/": {
    "hash": "5d62855ab1d73786",
@@ -72,12 +76,12 @@
    "date": "2026-12-02"
   },
   "https://virtualleather.net/privacy/": {
-   "hash": "9fcf352b88bd3f3d",
+   "hash": "b4af25abcb57d6dd",
    "date": "2026-12-03"
   },
   "https://virtualleather.net/shipping-returns/": {
    "hash": "f92f98e85f720de0",
-   "date": "2026-12-02"
+   "date": "2026-12-03"
   },
   "https://virtualleather.net/shop/": {
    "hash": "d0ffeceb8a4a2f36",
@@ -85,7 +89,7 @@
   },
   "https://virtualleather.net/terms/": {
    "hash": "d05e58ab5b42df86",
-   "date": "2026-12-02"
+   "date": "2026-12-03"
   },
   "https://virtualleather.net/products/bbq-leather-apron-beer-holder/": {
    "hash": "1b5778c13355c24f",
@@ -113,15 +117,15 @@
   },
   "https://virtualleather.net/products/leather-apron-wings/": {
    "hash": "a860ceef09a1b207",
-   "date": "2026-12-02"
+   "date": "2026-12-01"
   },
   "https://virtualleather.net/products/leather-apron-bottle-opener/": {
    "hash": "d673e6bc73909ae8",
-   "date": "2026-12-02"
+   "date": "2026-12-01"
   },
   "https://virtualleather.net/products/leather-care-grease/": {
    "hash": "d1a73e9096601eca",
-   "date": "2026-12-02"
+   "date": "2026-12-01"
   }
  }
 }

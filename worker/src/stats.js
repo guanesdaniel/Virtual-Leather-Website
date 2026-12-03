@@ -5,6 +5,9 @@
 //              s: utm_source, m: utm_medium, n: 1 when the visitor has just arrived }. Steps: view, design, cart,
 //              checkout, paid, contact. Nothing identifies the visitor: no cookie, no IP address, no device id is
 //              kept; robots are left out by their browser name.
+//              With 'paid' the website also sends the order number (o) and where that visit began: vr (the sending
+//              site's host), vs/vm (utm_source/utm_medium), vp (the first page), or vu: 1 when it isn't known. Kept
+//              once per order number in the "orders" table, so the owner sees each order with its source.
 // /admin?key=ADMIN_KEY&stats=14  The owner's table: the last 14 days (up to 90).
 //
 // The counts live in a Durable Object with its own SQLite storage (free plan), not in the KV namespace, so a busy
@@ -35,6 +38,7 @@ function sourceOf(body) {
   for (const [re, name] of SOURCES) if (re.test(host)) return name;
   return host;
 }
+const ukTime = (iso) => { try { return new Date(iso).toLocaleString('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return iso; } };
 function deviceOf(ua) {
   if (/iPad|Tablet/i.test(ua)) return 'tablet';
   return /Mobi|Android|iPhone/i.test(ua) ? 'mobile' : 'desktop';
@@ -64,7 +68,13 @@ export async function hit(req, env, allowed) {
       }
     }
     const day = new Date().toISOString().slice(0, 10);
-    await env.STATS.get(env.STATS.idFromName('all')).add(day, rows);
+    const stats = env.STATS.get(env.STATS.idFromName('all'));
+    await stats.add(day, rows);
+    const order = String(body.o || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 24);
+    if (step === 'paid' && order) {
+      const source = body.vu ? 'unknown' : sourceOf({ s: body.vs, r: body.vr });
+      await stats.addOrder(order, new Date().toISOString(), source, clean(body.vm, 20), clean(body.vp, 80), deviceOf(ua));
+    }
   } catch (e) {
     // A bad or failed count is dropped quietly: it must never write to the order log.
   }
@@ -75,7 +85,9 @@ export async function statsPage(env, days) {
   if (!env.STATS) return new Response('No STATS binding.', { status: 500 });
   days = Math.max(1, Math.min(90, days || 14));
   const since = new Date(Date.now() - (days - 1) * 86400000).toISOString().slice(0, 10);
-  const rows = await env.STATS.get(env.STATS.idFromName('all')).report(since);
+  const stub = env.STATS.get(env.STATS.idFromName('all'));
+  const rows = await stub.report(since);
+  const orders = await stub.orders(since);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const byDay = {};
   const totals = {};
@@ -96,6 +108,10 @@ export async function statsPage(env, days) {
 <style>body{font:15px/1.45 system-ui,sans-serif;margin:16px;color:#1c1714;background:#f6f0e7}table{border-collapse:collapse;margin:0 0 18px;background:#fff}
 td,th{border:1px solid #ddd;padding:5px 8px;text-align:right}td:first-child,th:first-child{text-align:left}h1{font-size:20px}h2{font-size:16px;margin:18px 0 6px}.wrap{overflow-x:auto}</style>
 <h1>Visitors, last ${days} days</h1>
+<h2>Orders and where they came from</h2>
+${orders.length ? `<div class="wrap"><table><tr><th>Order</th><th>Time (UK)</th><th>Came from</th><th>Campaign medium</th><th>First page they saw</th><th>Device</th></tr>
+${orders.map((o) => `<tr><td>#${esc(o.id)}</td><td>${esc(ukTime(o.ts))}</td><td>${esc(o.source)}</td><td>${esc(o.medium || '')}</td><td>${esc(o.landing || '')}</td><td>${esc(o.device)}</td></tr>`).join('\n')}</table></div>
+<p>Where the visit in which they ordered began. "direct" means they typed the address, used a bookmark, or came from an app that hides it (ChatGPT's app often does). "unknown": the browser didn't keep it.</p>` : '<p>None yet (orders are listed from 3 Dec 2026).</p>'}
 <p>Everyone who visited, whether or not they allowed cookies (robots and your own browser left out). Each step is counted once per page.</p>
 <div class="wrap"><table><tr><th>Day</th>${cols.map((c) => `<th>${names[c]}</th>`).join('')}</tr>
 ${dayList.map((d) => `<tr><td>${d}</td>${cols.map((c) => `<td>${byDay[d][c] || 0}</td>`).join('')}</tr>`).join('\n')}
@@ -109,16 +125,25 @@ export class Stats extends DurableObject {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS counts (day TEXT NOT NULL, kind TEXT NOT NULL, key TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, kind, key))');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, ts TEXT NOT NULL, source TEXT NOT NULL, medium TEXT, landing TEXT, device TEXT)');
   }
   add(day, rows) {
     for (const [kind, key] of rows) {
       this.sql.exec('INSERT INTO counts (day, kind, key, n) VALUES (?, ?, ?, 1) ON CONFLICT (day, kind, key) DO UPDATE SET n = n + 1', day, kind, key);
     }
   }
+  addOrder(id, ts, source, medium, landing, device) {
+    // First report wins: a second "paid" for the same order number (another tab, a reload) changes nothing.
+    this.sql.exec('INSERT OR IGNORE INTO orders (id, ts, source, medium, landing, device) VALUES (?, ?, ?, ?, ?, ?)', id, ts, source, medium, landing, device);
+  }
+  orders(since) {
+    return this.sql.exec('SELECT id, ts, source, medium, landing, device FROM orders WHERE ts >= ? ORDER BY ts DESC LIMIT 200', since).toArray();
+  }
   report(since) {
     // Counts older than 400 days are dropped; the owner's table looks back 90 days at most.
     const cutoff = new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10);
     this.sql.exec('DELETE FROM counts WHERE day < ?', cutoff);
+    this.sql.exec('DELETE FROM orders WHERE ts < ?', cutoff);
     return this.sql.exec('SELECT day, kind, key, n FROM counts WHERE day >= ? ORDER BY day', since).toArray();
   }
 }
