@@ -1,6 +1,6 @@
 /* Virtual Leather — the leather knife roll for the product designer (product-designer.js).
    Two views, as on marketcenterco.com's knife case: rolled up (the outside) and open (the inside).
-   Drawing units: rolled, the case's 45 cm length is 640 units; open, its 45 cm width is 600 units.
+   Drawing units: rolled, the case's 45 cm length is 640 units; open, the small case's flap (306 × 200 mm) is 418 × 273 units.
    The large case (76 cm) is drawn the same, at its own scale. */
 window.VL_PRODUCT_DESIGN = {
   id: 619492031,
@@ -8,7 +8,7 @@ window.VL_PRODUCT_DESIGN = {
   label: 'Knife roll',
   mc: 'estuche',   // MarketCenter's name for it (the order Worker sends it to Juan Miguel's workshop)
   price: 170,
-  viewBox: '0 0 1000 920',
+  viewBox: '0 0 1000 940',
   desc: 'The knife roll',
   accent: ['Straps and handle', 'straps'],
   // Both engravings (outside and inside) are included: no "Extra engraving" in the cart.
@@ -17,28 +17,39 @@ window.VL_PRODUCT_DESIGN = {
   // engraving shows its view.
   views: {
     outside: { label: 'Rolled up', box: '130 0 740 400' },
-    inside: { label: 'Open', box: '120 455 760 465' }
+    inside: { label: 'Open', box: '120 455 760 485' }
   },
   // Sizes (the Ecwid "Size" option). ecwid: the store's spelling of the choice, with fall-backs tried in
-  // turn if the cart doesn't take it. scale: drawing units per mm compared with the small case.
+  // turn if the cart doesn't take it. places: where a size's real limits differ from the small case's.
+  // The limits are Juan Miguel's (MarketCenter's estuche.js, read 6 Dec 2026), so his workshop can engrave
+  // every web design as drawn: our Small is his "Pequeño", our Large his "Grande".
   sizes: [
     { key: 'small', label: 'Small', ecwid: ['Small: 45cm x 36 cm', 'Small: 45cm x 36 cm​'], price: 170, scale: 1,
       summary: 'Small, 45 × 36 cm open, 6 knives' },
     { key: 'large', label: 'Large', ecwid: ['Large: 76cm x 52 cm'], price: 190, scale: 45 / 76,
-      summary: 'Large, 76 × 52 cm open, 7 knives, shoulder strap' }
+      summary: 'Large, 76 × 52 cm open, 7 knives, shoulder strap',
+      places: {
+        // Outside: the straps are 162 mm apart on every size, so the same 150 × 60 mm band as the small case.
+        outside: { perMm: 1.42 },
+        // Inside flap: 636 × 361 mm (drawn on the same flap); a logo up to 200 × 200 mm.
+        inside: { perMm: 418 / 636, zone: { x: 389, y: 494, w: 405, h: 224 }, logo: [12, 200, 120], logoBox: [200, 200] }
+      } }
   ],
   // Where engravings can go. zone: a box (x, y, w, h) the engraving stays inside; view: the view it's on.
-  // perMm: drawing units per millimetre there (small case). text / logo: height in mm (min, max, starting size).
+  // perMm: drawing units per millimetre there (small case). text / logo: height in mm (min, max, starting size);
+  // logoBox: the largest a logo can be, [width, height] in mm.
   places: {
     outside: {
       label: 'Outside', long: 'the outside, between the straps', view: 'outside',
-      zone: { x: 346, y: 183, w: 298, h: 71 }, perMm: 1.42,   // 210 × 50 mm, as agreed with Juan Miguel
-      text: [8, 40, 16], logo: [20, 48, 40]
+      // 150 × 60 mm, centred between the straps (6 mm clear of each).
+      zone: { x: 394, y: 203, w: 213, h: 85 }, perMm: 1.42,
+      text: [8, 40, 16], logo: [12, 60, 40], logoBox: [150, 60]
     },
     inside: {
       label: 'Inside flap', long: 'the inside flap', view: 'inside',
-      zone: { x: 398, y: 504, w: 384, h: 196 }, perMm: 1.33,
-      text: [8, 50, 18], logo: [20, 120, 60]
+      // The flap is 306 × 200 mm; engravings stay 10 mm from its edges (286 × 180 mm); a logo up to 140 × 140 mm.
+      zone: { x: 396, y: 484, w: 391, h: 246 }, perMm: 418 / 306,
+      text: [8, 50, 18], logo: [12, 140, 90], logoBox: [140, 140]
     }
   },
   // Suggested designs for "Image or logo" (artwork in design-art.js, the apron designer's).
@@ -151,7 +162,7 @@ window.VL_PRODUCT_DESIGN = {
     /* ---- Open (the inside) ---- */
     // Drawn 120 units lower than its own numbers, below the rolled-up view.
     g = el('g', { transform: 'translate(0,120)' }, g);
-    var L = 200, R = 800, T = 350, B = 790, FX = 382, FB = 592, pockets = large ? 7 : 6;
+    var L = 200, R = 800, T = 350, B = 810, FX = 382, FB = 623, pockets = large ? 7 : 6;
     // Strap ends showing at the sides.
     [440, 712].forEach(function (y) {
       el('rect', { x: L - 22, y: y - 14, width: 30, height: 28, rx: 9, fill: 'url(#pd-strapv)', stroke: s.edge, 'stroke-width': 1.2 }, g);

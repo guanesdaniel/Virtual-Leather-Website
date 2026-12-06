@@ -70,7 +70,17 @@
     var k = val('size');
     return SIZES.filter(function (z) { return z.key === k; })[0] || SIZES[0];
   }
-  function perMm(place) { var z = curSize(); return P.places[place].perMm * (z && z.scale || 1); }
+  // A place as it is on the chosen size: a size can set its own zone, perMm, text / logo ranges and logoBox for a
+  // place (sizes[].places), where the real product's limits differ between sizes.
+  function pl(place) {
+    var base = P.places[place], z = curSize(), o = z && z.places && z.places[place];
+    if (!o) return base;
+    var m = {};
+    for (var k in base) m[k] = base[k];
+    for (var k2 in o) m[k2] = o[k2];
+    return m;
+  }
+  function perMm(place) { var z = curSize(), o = z && z.places && z.places[place]; return o && o.perMm ? o.perMm : P.places[place].perMm * (z && z.scale || 1); }
   function basePrice() { var z = curSize(); return z ? z.price : P.price; }
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -90,10 +100,10 @@
   // Each engraving: kind 'text' or 'logo', place (a key of P.places), its size (mm tall), and its centre
   // (x, y) in drawing units. Logo files are uploaded with the order (VL.uploadOrderFile).
   var items = [], selected = 0, nextKey = 1;
-  function zoneCentre(place) { var z = P.places[place].zone; return z.r ? { x: z.cx, y: z.cy } : { x: z.x + z.w / 2, y: z.y + z.h / 2 }; }
+  function zoneCentre(place) { var z = pl(place).zone; return z.r ? { x: z.cx, y: z.cy } : { x: z.x + z.w / 2, y: z.y + z.h / 2 }; }
   function newItem(kind, place) {
     var c = zoneCentre(place);
-    return { key: nextKey++, kind: kind, place: place, text: '', font: 'montserrat', size: P.places[place][kind][2], x: c.x, y: c.y, note: '', img: null,
+    return { key: nextKey++, kind: kind, place: place, text: '', font: 'montserrat', size: pl(place)[kind][2], x: c.x, y: c.y, note: '', img: null,
       src: 'own', idea: IDEAS.length ? IDEAS[0].key : '' };
   }
   // Suggested designs for "Image or logo" (optional, P.ideas: keys of the artwork in design-art.js). With them,
@@ -124,7 +134,7 @@
     svg.setAttribute('viewBox', P.views[v].box);
     Array.prototype.forEach.call(viewBar.querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-view') === v)); });
   }
-  function followSelected() { var it = items[selected]; if (it && P.places[it.place].view) showView(P.places[it.place].view); }
+  function followSelected() { var it = items[selected]; if (it && pl(it.place).view) showView(pl(it.place).view); }
   if (P.views) {
     viewBar = document.createElement('div');
     viewBar.className = 'pd-views';
@@ -140,15 +150,19 @@
       var v = b.getAttribute('data-view');
       showView(v);
       // Select the first engraving in that view, so it's the one the form and arrow keys work on.
-      for (var i = 0; i < items.length; i++) if (P.places[items[i].place].view === v) { if (i !== selected) select(i); break; }
+      for (var i = 0; i < items.length; i++) if (pl(items[i].place).view === v) { if (i !== selected) select(i); break; }
     });
     showView(Object.keys(P.views)[0]);
   }
   // Clip each place, so engravings never spill over the edge.
-  PLACES.forEach(function (k) {
-    var z = P.places[k].zone, cp = el('clipPath', { id: 'pd-clip-' + k }, defs);
-    if (z.r) el('circle', { cx: z.cx, cy: z.cy, r: z.r }, cp); else el('rect', { x: z.x, y: z.y, width: z.w, height: z.h }, cp);
-  });
+  var clips = PLACES.map(function (k) { return el('clipPath', { id: 'pd-clip-' + k }, defs); });
+  function drawClips() {
+    PLACES.forEach(function (k, i) {
+      var z = pl(k).zone, cp = clips[i];
+      while (cp.firstChild) cp.removeChild(cp.firstChild);
+      if (z.r) el('circle', { cx: z.cx, cy: z.cy, r: z.r }, cp); else el('rect', { x: z.x, y: z.y, width: z.w, height: z.h }, cp);
+    });
+  }
   // Logos are shown the way the laser engraves them: dark parts in the engraving colour, light parts clear.
   var logoFilter = el('filter', { id: 'pd-logo', 'color-interpolation-filters': 'sRGB' }, defs);
   var logoMatrix = el('feColorMatrix', { type: 'matrix', result: 'm' }, logoFilter);
@@ -161,6 +175,7 @@
     drawn = main + straps + size;
     while (base.firstChild) base.removeChild(base.firstChild);
     P.draw(base, COLORS[main], COLORS[straps], { el: el, size: size });
+    drawClips();
     var c = hexRgb(COLORS[main].engrave).map(function (v) { return v.toFixed(3); });
     logoMatrix.setAttribute('values', '0 0 0 0 ' + c[0] + '  0 0 0 0 ' + c[1] + '  0 0 0 0 ' + c[2] + '  -0.2126 -0.7152 -0.0722 0 1');
   }
@@ -175,13 +190,13 @@
   }
   // Most an engraving can take at its height in a place: [width, height].
   function room(it, y) {
-    var z = P.places[it.place].zone;
+    var z = pl(it.place).zone;
     if (!z.r) return [z.w, z.h];
     return [2 * Math.sqrt(Math.max(0, z.r * z.r - Math.pow(Math.abs(y - z.cy), 2))), 2 * z.r];
   }
   // Keep an engraving's centre where the whole engraving stays inside its place.
   function clamp(it, w, h) {
-    var z = P.places[it.place].zone;
+    var z = pl(it.place).zone;
     if (!z.r) {
       it.x = w >= z.w ? z.x + z.w / 2 : Math.min(z.x + z.w - w / 2, Math.max(z.x + w / 2, it.x));
       it.y = h >= z.h ? z.y + z.h / 2 : Math.min(z.y + z.h - h / 2, Math.max(z.y + h / 2, it.y));
@@ -201,7 +216,7 @@
     return Math.abs(a.x - b.x) * 2 < a.box[0] + b.box[0] && Math.abs(a.y - b.y) * 2 < a.box[1] + b.box[1];
   }
   function arrange(group) {
-    var place = group[0].place, z = P.places[place].zone, gap = GAP_MM * perMm(place), n = group.length;
+    var place = group[0].place, z = pl(place).zone, gap = GAP_MM * perMm(place), n = group.length;
     var c = zoneCentre(place), zw = z.r ? z.r * 2 * .7 : z.w, zh = z.r ? z.r * 2 * .7 : z.h;
     function sum(k) { return group.reduce(function (t, it) { return t + it.box[k]; }, 0); }
     function most(k) { return Math.max.apply(null, group.map(function (it) { return it.box[k]; })); }
@@ -227,7 +242,7 @@
     var nodes = items.map(function (it, i) {
       var g = el('g', { 'clip-path': 'url(#pd-clip-' + it.place + ')' }, layer);
       var hit = el('g', { class: 'pd-item', 'data-i': i, tabindex: 0, role: 'button',
-        'aria-label': 'Engraving ' + (i + 1) + ' on ' + P.places[it.place].long + '. Drag, or use the arrow keys, to move it.' }, g);
+        'aria-label': 'Engraving ' + (i + 1) + ' on ' + pl(it.place).long + '. Drag, or use the arrow keys, to move it.' }, g);
       var w, h, node = null, fit = 1;
       if (it.kind === 'text') {
         var f = FONTS[it.font] || FONTS.montserrat, empty = !it.text.trim();
@@ -240,8 +255,10 @@
         if (bw > r[0] * .96) fit = r[0] * .96 / bw;
         w = bw * fit; h = it.size * perMm(it.place) * fit;
       } else {
-        var bx = boxOf(it), r2 = room(it, it.y);
+        var bx = boxOf(it), r2 = room(it, it.y), lb = pl(it.place).logoBox;
         fit = Math.min(1, r2[0] * .96 / bx[0], r2[1] * .96 / bx[1]);
+        // logoBox: the largest a logo can be there, [width, height] in mm, whatever its shape (the workshop's limit).
+        if (lb) fit = Math.min(fit, lb[0] * perMm(it.place) / bx[0], lb[1] * perMm(it.place) / bx[1]);
         w = bx[0] * fit; h = bx[1] * fit;
       }
       it.fit = fit; it.shared = false;
@@ -282,7 +299,7 @@
 
   /* ---------- Form: one card per engraving ---------- */
   var list = document.getElementById('pd-engravings');
-  function range(it) { return P.places[it.place][it.kind]; }
+  function range(it) { return pl(it.place)[it.kind]; }
   function priceTag(it) {
     if (!ENGRAVING_ID || !hasContent(it)) return '';
     return engraved().indexOf(it) > 0 ? '+' + money(ENGRAVING_PRICE) : 'Included';
@@ -314,7 +331,7 @@
       return '<label class="opt"><input type="radio" name="' + id + '-kind" value="' + o[0] + '" data-k="kind"' + (o[0] === it.kind ? ' checked' : '') + '><span>' + o[1] + '</span></label>';
     }).join('') + '</div></fieldset>' : '';
     var places = PLACES.map(function (k) {
-      return '<label class="opt"><input type="radio" name="' + id + '-place" value="' + k + '" data-k="place"' + (k === it.place ? ' checked' : '') + '><span>' + esc(P.places[k].label) + '</span></label>';
+      return '<label class="opt"><input type="radio" name="' + id + '-place" value="' + k + '" data-k="place"' + (k === it.place ? ' checked' : '') + '><span>' + esc(pl(k).label) + '</span></label>';
     }).join('');
     var body = it.kind === 'text'
       ? '<div class="field"><label for="' + id + '-text">Text</label>' +
@@ -356,14 +373,14 @@
       tag.textContent = t; tag.classList.toggle('is-extra', t.charAt(0) === '+');
       var note = c.querySelector('.fit-note');
       note.textContent = it.fit < .995 && hasContent(it)
-        ? 'At this size it doesn\'t fit ' + P.places[it.place].long + (it.shared ? ' next to the other engraving there' : '') + ', so we\'ve made it smaller: about ' + Math.round(it.size * it.fit) + ' mm tall.' : '';
+        ? 'At this size it doesn\'t fit ' + pl(it.place).long + (it.shared ? ' next to the other engraving there' : '') + ', so we\'ve made it smaller: about ' + Math.round(it.size * it.fit) + ' mm tall.' : '';
     });
   }
 
   /* ---------- Summary, description and WhatsApp ---------- */
   function shortTone(k) { return COLORS[k].label.toLowerCase(); }
   function where(it) {
-    var z = P.places[it.place].zone, fx, fy;
+    var z = pl(it.place).zone, fx, fy;
     if (z.r) { fx = (it.x - z.cx) / (2 * z.r) + .5; fy = (it.y - z.cy) / (2 * z.r) + .5; }
     else { fx = (it.x - z.x) / z.w; fy = (it.y - z.y) / z.h; }
     if (Math.abs(fx - .5) < .04 && Math.abs(fy - .5) < .04) return 'centred';
@@ -371,10 +388,10 @@
   }
   function line(it, n) {
     var size = 'about ' + Math.round(it.size * (it.fit || 1)) + ' mm tall';
-    if (it.kind === 'text') return n + ') Text "' + it.text.trim() + '" on ' + P.places[it.place].long + ', font ' + fontName(it.font) + ', ' + size + ', ' + where(it);
-    if (ideaOf(it)) return n + ') Our design "' + ideaOf(it).label + '" on ' + P.places[it.place].long + ', ' + size + ', ' + where(it);
-    if (it.src === 'create') return n + ') Image for us to create on ' + P.places[it.place].long + ' (' + (it.note || 'ask the customer') + '), ' + size + ', ' + where(it);
-    return n + ') Image or logo on ' + P.places[it.place].long + ' (' + (it.note ? it.note + '; ' : '') +
+    if (it.kind === 'text') return n + ') Text "' + it.text.trim() + '" on ' + pl(it.place).long + ', font ' + fontName(it.font) + ', ' + size + ', ' + where(it);
+    if (ideaOf(it)) return n + ') Our design "' + ideaOf(it).label + '" on ' + pl(it.place).long + ', ' + size + ', ' + where(it);
+    if (it.src === 'create') return n + ') Image for us to create on ' + pl(it.place).long + ' (' + (it.note || 'ask the customer') + '), ' + size + ', ' + where(it);
+    return n + ') Image or logo on ' + pl(it.place).long + ' (' + (it.note ? it.note + '; ' : '') +
       (it.url ? 'file "' + it.file.name.slice(0, 60) + '" received' : 'customer sends the file') + '), ' + size + ', ' + where(it);
   }
   // The engravings on one place, for a store option of their own ('' if none).
@@ -405,7 +422,7 @@
     sum.colors.textContent = COLORS[val('main')].label + (hasStraps ? ', ' + shortTone(val('straps')) + ' ' + ACCENT[1] : '');
     var list = engraved();
     sum.engraving.textContent = list.length ? list.map(function (it) {
-      return (it.kind === 'text' ? '"' + it.text.trim() + '"' : logoName(it)) + ' (' + P.places[it.place].label.toLowerCase() + ')';
+      return (it.kind === 'text' ? '"' + it.text.trim() + '"' : logoName(it)) + ' (' + pl(it.place).label.toLowerCase() + ')';
     }).join(', ') : 'None';
     var n = ENGRAVING_ID ? extras() : 0;
     sum.extra.hidden = sum.extraDt.hidden = !n;
@@ -414,7 +431,7 @@
     if (waLink) waLink.href = 'https://wa.me/' + C.whatsappNumber + '?text=' + encodeURIComponent(
       'Hi Virtual Leather! I\'d like to order a ' + (curSize() ? curSize().label.toLowerCase() + ' ' : '') + P.name + ': ' + COLORS[val('main')].label + ' leather. ' + describe('').replace(/ \| Designed on virtualleather\.net$/, '') + '.');
     document.getElementById('pd-svg-desc').textContent = P.desc + ' in ' + shortTone(val('main')) + ' leather' + (hasStraps ? ' with ' + shortTone(val('straps')) + ' ' + ACCENT[1] : '') +
-      (list.length ? ', engraved: ' + list.map(function (it) { return (it.kind === 'text' ? it.text.trim() : logoName(it).toLowerCase()) + ' on ' + P.places[it.place].long; }).join('; ') : ', without engraving') + '.';
+      (list.length ? ', engraved: ' + list.map(function (it) { return (it.kind === 'text' ? it.text.trim() : logoName(it).toLowerCase()) + ' on ' + pl(it.place).long; }).join('; ') : ', without engraving') + '.';
   }
 
   /* ---------- Draft (kept on this device, without logo pictures) ---------- */
@@ -441,7 +458,7 @@
     form.elements.email.value = d.email || '';
     form.elements.phone.value = d.phone || '';
     items = d.items.filter(function (it) { return P.places[it.place] && (it.kind === 'text' || it.kind === 'logo'); }).map(function (it) {
-      var n = newItem(it.kind, it.place), r = P.places[it.place][it.kind];
+      var n = newItem(it.kind, it.place), r = pl(it.place)[it.kind];
       n.text = String(it.text || ''); n.font = FONTS[it.font] ? it.font : 'montserrat'; n.note = String(it.note || '');
       n.size = Math.min(r[1], Math.max(r[0], Number(it.size) || r[2])); n.x = Number(it.x) || n.x; n.y = Number(it.y) || n.y;
       if (IDEAS.length && ['own', 'idea', 'create'].indexOf(it.src) !== -1) n.src = it.src;
@@ -481,7 +498,15 @@
 
   form.addEventListener('change', function (e) {
     var t = e.target, c = t.closest('.slot');
-    if (!c) { changed(); return update(false); }
+    if (!c) {
+      changed();
+      if (t.name === 'size') {
+        // Another size can have other limits: keep each engraving's size inside them.
+        items.forEach(function (it) { var r = range(it); it.size = Math.min(r[1], Math.max(r[0], it.size)); });
+        return update(true);
+      }
+      return update(false);
+    }
     var it = items[+c.getAttribute('data-i')], k = t.getAttribute('data-k');
     selected = +c.getAttribute('data-i');
     if (k === 'place') {
@@ -733,7 +758,7 @@
       logos = own.filter(function (it) { return !it.url; }).length;
       // The links go to the shop owner only (a hidden order field; see VL.orderFiles in main.js).
       var fileLines = own.filter(function (it) { return it.url; }).map(function (it) {
-        return 'Logo on ' + P.places[it.place].long + ' "' + it.file.name.slice(0, 60) + '": ' + it.url;
+        return 'Logo on ' + pl(it.place).long + ' "' + it.file.name.slice(0, 60) + '": ' + it.url;
       });
       if (urls.picture) fileLines.push('Design picture: ' + urls.picture);
       if (VL.orderFiles) VL.orderFiles.add(ref, P.label, fileLines);
