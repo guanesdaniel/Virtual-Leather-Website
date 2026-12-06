@@ -32,7 +32,7 @@ window.VL_PRODUCT_DESIGN = {
   places: {
     outside: {
       label: 'Outside', long: 'the outside, between the straps', view: 'outside',
-      zone: { x: 334, y: 204, w: 334, h: 104 }, perMm: 1.42,
+      zone: { x: 346, y: 183, w: 298, h: 71 }, perMm: 1.42,   // 210 × 50 mm, as agreed with Juan Miguel
       text: [8, 40, 16], logo: [20, 48, 40]
     },
     inside: {
