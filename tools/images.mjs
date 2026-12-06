@@ -30,10 +30,13 @@ const IMAGES = {
   'kr-chef-logo': [null, 'knife-roll-chef-logo-open.jpg', [480, 800]],
   'kr-two-logos': [null, 'knife-roll-two-logos-open.jpg', [480, 800]],
   'kr-names': [null, 'knife-roll-names-rolled.jpg', [480, 800]],
-  'kr-restaurant': [null, 'knife-roll-restaurant-set.jpg', [480, 800]],
-  'kr-three-tones': [null, 'knife-roll-three-tones.jpg', [480, 800]],
-  'kr-black-set': [null, 'knife-roll-black-set.jpg', [480, 800]],
-  'kr-team-order': [null, 'knife-roll-team-order.jpg', [480, 800]],
+  'kr-bull-logo': [null, 'knife-roll-bull-logo-open.jpg', [480, 800]],
+  'kr-motorbike': [null, 'knife-roll-motorbike-logo-open.jpg', [480, 800]],
+  'kr-black-open': [null, 'knife-roll-black-open.jpg', [480, 800]],
+  'kr-black-rolled': [null, 'knife-roll-black-rolled-name.jpg', [480, 800]],
+  'kr-fathers-day': [null, 'knife-roll-fathers-day-open.jpg', [480, 800]],
+  'kr-rolled-strap': [null, 'knife-roll-rolled-name-strap.jpg', [480, 800]],
+  'kr-name-inside': [null, 'knife-roll-name-inside-open.jpg', [480, 800]],
 };
 // Real photos for the designer, per apron style (src/data/gallery.json).
 const gallery = JSON.parse(await fs.readFile(new URL('../src/data/gallery.json', import.meta.url)));
