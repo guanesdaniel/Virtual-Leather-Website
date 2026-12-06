@@ -1,6 +1,6 @@
 /* Virtual Leather — the leather knife roll for the product designer (product-designer.js).
    Two views, as on marketcenterco.com's knife case: rolled up (the outside) and open (the inside).
-   Drawing units: rolled, the case's 45 cm length is 830 units; open, its 45 cm width is 600 units.
+   Drawing units: rolled, the case's 45 cm length is 640 units; open, the small case's flap (306 × 200 mm) is 418 × 273 units.
    The large case (76 cm) is drawn the same, at its own scale. */
 window.VL_PRODUCT_DESIGN = {
   id: 619492031,
@@ -8,7 +8,7 @@ window.VL_PRODUCT_DESIGN = {
   label: 'Knife roll',
   mc: 'estuche',   // MarketCenter's name for it (the order Worker sends it to Juan Miguel's workshop)
   price: 170,
-  viewBox: '0 0 1000 800',
+  viewBox: '0 0 1000 940',
   desc: 'The knife roll',
   accent: ['Straps and handle', 'straps'],
   // Both engravings (outside and inside) are included: no "Extra engraving" in the cart.
@@ -16,29 +16,40 @@ window.VL_PRODUCT_DESIGN = {
   // The preview shows one view at a time (box: the part of the drawing it shows); choosing an
   // engraving shows its view.
   views: {
-    outside: { label: 'Rolled up', box: '0 0 1000 320' },
-    inside: { label: 'Open', box: '120 335 760 465' }
+    outside: { label: 'Rolled up', box: '130 0 740 400' },
+    inside: { label: 'Open', box: '120 455 760 485' }
   },
   // Sizes (the Ecwid "Size" option). ecwid: the store's spelling of the choice, with fall-backs tried in
-  // turn if the cart doesn't take it. scale: drawing units per mm compared with the small case.
+  // turn if the cart doesn't take it. places: where a size's real limits differ from the small case's.
+  // The limits are Juan Miguel's (MarketCenter's estuche.js, read 6 Dec 2026), so his workshop can engrave
+  // every web design as drawn: our Small is his "Pequeño", our Large his "Grande".
   sizes: [
     { key: 'small', label: 'Small', ecwid: ['Small: 45cm x 36 cm', 'Small: 45cm x 36 cm​'], price: 170, scale: 1,
       summary: 'Small, 45 × 36 cm open, 6 knives' },
     { key: 'large', label: 'Large', ecwid: ['Large: 76cm x 52 cm'], price: 190, scale: 45 / 76,
-      summary: 'Large, 76 × 52 cm open, 7 knives, shoulder strap' }
+      summary: 'Large, 76 × 52 cm open, 7 knives, shoulder strap',
+      places: {
+        // Outside: the straps are 162 mm apart on every size, so the same 150 × 60 mm band as the small case.
+        outside: { perMm: 1.42 },
+        // Inside flap: 636 × 361 mm (drawn on the same flap); a logo up to 200 × 200 mm.
+        inside: { perMm: 418 / 636, zone: { x: 389, y: 494, w: 405, h: 224 }, logo: [12, 200, 120], logoBox: [200, 200] }
+      } }
   ],
   // Where engravings can go. zone: a box (x, y, w, h) the engraving stays inside; view: the view it's on.
-  // perMm: drawing units per millimetre there (small case). text / logo: height in mm (min, max, starting size).
+  // perMm: drawing units per millimetre there (small case). text / logo: height in mm (min, max, starting size);
+  // logoBox: the largest a logo can be, [width, height] in mm.
   places: {
     outside: {
       label: 'Outside', long: 'the outside, between the straps', view: 'outside',
-      zone: { x: 292, y: 162, w: 386, h: 92 }, perMm: 1.84,
-      text: [8, 40, 16], logo: [20, 48, 40]
+      // 150 × 60 mm, centred between the straps (6 mm clear of each).
+      zone: { x: 394, y: 203, w: 213, h: 85 }, perMm: 1.42,
+      text: [8, 40, 16], logo: [12, 60, 40], logoBox: [150, 60]
     },
     inside: {
       label: 'Inside flap', long: 'the inside flap', view: 'inside',
-      zone: { x: 398, y: 384, w: 384, h: 196 }, perMm: 1.33,
-      text: [8, 50, 18], logo: [20, 120, 60]
+      // The flap is 306 × 200 mm; engravings stay 10 mm from its edges (286 × 180 mm); a logo up to 140 × 140 mm.
+      zone: { x: 396, y: 484, w: 391, h: 246 }, perMm: 418 / 306,
+      text: [8, 50, 18], logo: [12, 140, 90], logoBox: [140, 140]
     }
   },
   // Suggested designs for "Image or logo" (artwork in design-art.js, the apron designer's).
@@ -78,59 +89,80 @@ window.VL_PRODUCT_DESIGN = {
       el('feMergeNode', { in: 'SourceGraphic' }, m);
       el('feMergeNode', { in: 'dg' }, m);
     }
-    grad('pd-roll', t, [['0', 'edge'], ['.14', 'hex'], ['.32', 'hi'], ['.62', 'hex'], ['.9', 'edge'], ['1', 'edge']]);
+    grad('pd-roll', t, [['0', 'edge'], ['.12', 'hex'], ['.3', 'hi'], ['.5', 'hex'], ['.82', 'hex'], ['1', 'edge']]);
+    // Darker towards the left end, so the roll looks round there too.
+    var ends = el('linearGradient', { id: 'pd-ends', x1: 0, y1: 0, x2: 1, y2: 0 }, defs);
+    [['0', .2], ['.08', 0], ['1', 0]].forEach(function (st) { el('stop', { offset: st[0], 'stop-color': '#000', 'stop-opacity': st[1] }, ends); });
+    var end = el('radialGradient', { id: 'pd-end', cx: .45, cy: .45, r: .6 }, defs);
+    [['0', 'hi'], ['.7', 'hex'], ['1', 'edge']].forEach(function (st) { el('stop', { offset: st[0], 'stop-color': t[st[1]] }, end); });
+    var stud = el('radialGradient', { id: 'pd-stud', cx: .35, cy: .35, r: .7 }, defs);
+    [['0', '#ffffff'], ['.5', '#cfcbc4'], ['1', '#65625d']].forEach(function (st) { el('stop', { offset: st[0], 'stop-color': st[1] }, stud); });
     grad('pd-strap', s, [['0', 'edge'], ['.3', 'hi'], ['.7', 'hex'], ['1', 'edge']], true);
     grad('pd-strapv', s, [['0', 'hi'], ['.5', 'hex'], ['1', 'edge']]);
     grad('pd-tube', t, [['0', 'edge'], ['.22', 'hex'], ['.45', 'hi'], ['.8', 'hex'], ['1', 'edge']], true);
     grad('pd-flap', t, [['0', 'hi'], ['.6', 'hex'], ['1', 'hex']]);
     grad('pd-steel', { a: '#8d949b', b: '#e6eaee', c: '#b4bbc2' }, [['0', 'a'], ['.4', 'b'], ['1', 'c']], true);
     grad('pd-wood', { a: '#5a3418', b: '#a8723f', c: '#7a4a22' }, [['0', 'a'], ['.45', 'b'], ['1', 'c']], true);
-    grain('pd-grain-roll', '0.002 0.07', 0.6);
+    grain('pd-grain-roll', '0.005 0.022', 0.55);
     grain('pd-grain-flat', '0.008 0.014', 0.9);
     function rivet(x, y, r) {
-      el('circle', { cx: x, cy: y, r: r || 4.5, fill: '#e3e0da', stroke: '#76716a', 'stroke-width': 1.2 }, g);
+      el('circle', { cx: x, cy: y, r: r || 4.5, fill: 'url(#pd-stud)', stroke: '#76716a', 'stroke-width': 1 }, g);
     }
     function stitch(d, tone, op) { el('path', { d: d, fill: 'none', stroke: tone, 'stroke-width': 1.4, 'stroke-dasharray': '5 5', opacity: op || '.5' }, g); }
 
     /* ---- Rolled up (the outside) ---- */
-    // Shadow under the roll.
-    el('ellipse', { cx: 490, cy: 288, rx: 430, ry: 14, fill: '#000', opacity: '.12' }, g);
-    // Shoulder strap (large case): from the left tab, over the top, to the right tab.
+    // A short, plump roll (45 cm long = 640 units), like the real one: rounded at the left, the rolled-up
+    // end showing on the right, two straps round it and a flat carry handle on top.
+    var X0 = 170, X1 = 810, T = 150, B = 340, CY = (T + B) / 2;
+    el('ellipse', { cx: (X0 + X1) / 2 + 10, cy: B + 14, rx: (X1 - X0) / 2 + 30, ry: 13, fill: '#000', opacity: '.13' }, g);
+    // Shoulder strap (large case): from one end over the top to the other.
     if (large) {
-      el('path', { d: 'M118,124 C190,-6 790,-6 862,124', fill: 'none', stroke: s.edge, 'stroke-width': 24, 'stroke-linecap': 'round' }, g);
-      el('path', { d: 'M118,124 C190,-6 790,-6 862,124', fill: 'none', stroke: s.hex, 'stroke-width': 19, 'stroke-linecap': 'round' }, g);
+      var sh = 'M' + (X0 + 44) + ',' + (T + 6) + ' C' + (X0 + 90) + ',-24 ' + (X1 - 110) + ',-24 ' + (X1 - 40) + ',' + (T + 6);
+      el('path', { d: sh, fill: 'none', stroke: s.edge, 'stroke-width': 22, 'stroke-linecap': 'round' }, g);
+      el('path', { d: sh, fill: 'none', stroke: s.hex, 'stroke-width': 17, 'stroke-linecap': 'round' }, g);
     }
-    // The carry handle, an arch between the straps.
-    el('path', { d: 'M366,142 C366,38 614,38 614,142', fill: 'none', stroke: s.edge, 'stroke-width': 40 }, g);
-    el('path', { d: 'M366,142 C366,38 614,38 614,142', fill: 'none', stroke: s.hex, 'stroke-width': 34 }, g);
-    el('path', { d: 'M366,138 C366,46 614,46 614,138', fill: 'none', stroke: s.hi, 'stroke-width': 1.4, 'stroke-dasharray': '5 5', opacity: '.6' }, g);
-    // The roll: a cylinder seen from the side, rounded on the left, with its spiral end on the right.
+    // The carry handle: a flat leather strap in an arch.
+    var hd = 'M392,' + (T + 6) + ' C392,26 608,26 608,' + (T + 6);
+    el('path', { d: hd, fill: 'none', stroke: s.edge, 'stroke-width': 40 }, g);
+    el('path', { d: hd, fill: 'none', stroke: s.hex, 'stroke-width': 34 }, g);
+    el('path', { d: 'M392,' + T + ' C392,34 608,34 608,' + T, fill: 'none', stroke: s.hi, 'stroke-width': 1.4, opacity: '.55' }, g);
+    // The body.
+    var body = 'M' + (X0 + 20) + ',' + T + ' H' + X1 + ' V' + B + ' H' + (X0 + 20) + ' Q' + X0 + ',' + B + ' ' + X0 + ',' + (B - 22) +
+      ' V' + (T + 22) + ' Q' + X0 + ',' + T + ' ' + (X0 + 20) + ',' + T + ' Z';
     var roll = el('g', { filter: 'url(#pd-grain-roll)' }, g);
-    el('path', { d: 'M86,120 H902 V272 H86 C72,272 66,262 66,248 V144 C66,130 72,120 86,120 Z', fill: 'url(#pd-roll)' }, roll);
-    el('path', { d: 'M86,120 H902 V272 H86 C72,272 66,262 66,248 V144 C66,130 72,120 86,120 Z', fill: 'none', stroke: t.edge, 'stroke-width': 1.6 }, g);
-    // The outer flap's edge along the bottom.
-    el('path', { d: 'M70,246 H902', stroke: t.edge, 'stroke-width': 2, opacity: '.55' }, g);
-    el('path', { d: 'M70,249 H902', stroke: t.hi, 'stroke-width': 1, opacity: '.35' }, g);
-    // The end: layers of leather rolled up.
-    el('ellipse', { cx: 902, cy: 196, rx: 22, ry: 76, fill: t.hex, stroke: t.edge, 'stroke-width': 1.6 }, g);
-    [60, 44, 28, 14].forEach(function (ry, i) {
-      el('ellipse', { cx: 902 + i * 1.5, cy: 196, rx: ry * 22 / 76, ry: ry, fill: 'none', stroke: t.edge, 'stroke-width': 1.3, opacity: '.6' }, g);
-    });
-    el('ellipse', { cx: 908, cy: 196, rx: 2.5, ry: 6, fill: '#1b1410' }, g);
-    // Short tabs at each end of the top, and the handle's tabs.
-    [[96, 126], [854, 126], [350, 126], [598, 126]].forEach(function (p) {
-      el('rect', { x: p[0], y: p[1] - 6, width: 34, height: 40, rx: 3, fill: 'url(#pd-strapv)', stroke: s.edge, 'stroke-width': 1.2 }, g);
-      rivet(p[0] + 17, p[1] + 4, 3.6); rivet(p[0] + 17, p[1] + 22, 3.6);
+    el('path', { d: body, fill: 'url(#pd-roll)' }, roll);
+    el('path', { d: body, fill: 'url(#pd-ends)' }, g);
+    el('path', { d: body, fill: 'none', stroke: t.edge, 'stroke-width': 1.6 }, g);
+    // The edge of the outer flap, wrapped round near the bottom.
+    el('path', { d: 'M' + (X0 + 4) + ',' + (B - 26) + ' H' + X1, stroke: t.edge, 'stroke-width': 2, opacity: '.6' }, g);
+    el('path', { d: 'M' + (X0 + 4) + ',' + (B - 23) + ' H' + X1, stroke: t.hi, 'stroke-width': 1.2, opacity: '.35' }, g);
+    // The rolled-up end: the leather spiralling in to a dark middle.
+    el('ellipse', { cx: X1, cy: CY, rx: 28, ry: (B - T) / 2, fill: 'url(#pd-end)', stroke: t.edge, 'stroke-width': 1.6 }, g);
+    var sp = '', turns = 3.2, n = 90;
+    for (var k = 0; k <= n; k++) {
+      var a = k / n * turns * 2 * Math.PI, r = 1 - k / n * .86;
+      sp += (k ? 'L' : 'M') + (X1 + 3 + Math.cos(a) * 24 * r).toFixed(1) + ',' + (CY + Math.sin(a) * ((B - T) / 2 - 6) * r).toFixed(1);
+    }
+    el('path', { d: sp, fill: 'none', stroke: t.edge, 'stroke-width': 1.3, opacity: '.55' }, g);
+    el('ellipse', { cx: X1 + 4, cy: CY, rx: 3, ry: 8, fill: '#1b1410', opacity: '.85' }, g);
+    // Tabs: the handle's, and one at each end of the top.
+    [X0 + 24, 370, 586, X1 - 66].forEach(function (x) {
+      el('rect', { x: x, y: T - 6, width: 44, height: 50, rx: 4, fill: 'url(#pd-strapv)', stroke: s.edge, 'stroke-width': 1.2 }, g);
+      rivet(x + 22, T + 8, 3.8); rivet(x + 22, T + 30, 3.8);
     });
     // The two straps round the roll, each with a stud.
-    [216, 726].forEach(function (x) {
-      el('rect', { x: x, y: 110, width: 44, height: 176, rx: 7, fill: 'url(#pd-strap)', stroke: s.edge, 'stroke-width': 1.5 }, g);
-      el('circle', { cx: x + 22, cy: 210, r: 5.5, fill: '#cfd3d6', stroke: '#5d6266', 'stroke-width': 1.3 }, g);
-      el('path', { d: 'M' + (x + 22) + ',216 v10', stroke: '#2a201b', 'stroke-width': 3, 'stroke-linecap': 'round' }, g);
+    [270, 680].forEach(function (x) {
+      el('rect', { x: x, y: T - 10, width: 52, height: B - T + 20, rx: 8, fill: 'url(#pd-strap)', stroke: s.edge, 'stroke-width': 1.5 }, g);
+      el('path', { d: 'M' + (x + 6) + ',' + (T - 2) + ' V' + (B + 2), stroke: s.hi, 'stroke-width': 1, 'stroke-dasharray': '4 4', opacity: '.45' }, g);
+      el('path', { d: 'M' + (x + 46) + ',' + (T - 2) + ' V' + (B + 2), stroke: s.hi, 'stroke-width': 1, 'stroke-dasharray': '4 4', opacity: '.45' }, g);
+      el('circle', { cx: x + 26, cy: CY + 22, r: 6, fill: 'url(#pd-stud)', stroke: '#5d6266', 'stroke-width': 1.2 }, g);
+      el('path', { d: 'M' + (x + 26) + ',' + (CY + 29) + ' v10', stroke: '#2a201b', 'stroke-width': 3, 'stroke-linecap': 'round' }, g);
     });
 
     /* ---- Open (the inside) ---- */
-    var L = 200, R = 800, T = 350, B = 790, FX = 382, FB = 592, pockets = large ? 7 : 6;
+    // Drawn 120 units lower than its own numbers, below the rolled-up view.
+    g = el('g', { transform: 'translate(0,120)' }, g);
+    var L = 200, R = 800, T = 350, B = 810, FX = 382, FB = 623, pockets = large ? 7 : 6;
     // Strap ends showing at the sides.
     [440, 712].forEach(function (y) {
       el('rect', { x: L - 22, y: y - 14, width: 30, height: 28, rx: 9, fill: 'url(#pd-strapv)', stroke: s.edge, 'stroke-width': 1.2 }, g);
@@ -161,14 +193,14 @@ window.VL_PRODUCT_DESIGN = {
     var top = FB + 46, bot = B - 6;
     for (var j = 0; j < pockets; j++) {
       var x0 = FX + 4 + pw * j, x1 = x0 + pw, mid = (x0 + x1) / 2, isFlat = large && j === pockets - 1;
-      el('path', { d: 'M' + x0 + ',' + bot + ' V' + (top + 14) + ' Q' + x0 + ',' + top + ' ' + (x0 + 14) + ',' + top + ' H' + (x1 - 14) + ' Q' + x1 + ',' + top + ' ' + x1 + ',' + (top + 14) + ' V' + bot + ' Z',
+      el('path', { d: 'M' + x0 + ',' + bot + ' V' + (top + 12) + ' C' + (x0 + pw * .15) + ',' + (top - 8) + ' ' + (x1 - pw * .15) + ',' + (top - 8) + ' ' + x1 + ',' + (top + 12) + ' V' + bot + ' Z',
         fill: isFlat ? t.hex : 'url(#pd-tube)', stroke: t.edge, 'stroke-width': 1.4 }, g);
       if (!isFlat) {
         el('rect', { x: mid - pw * .17, y: top + 58, width: pw * .34, height: 64, rx: pw * .17, fill: t.edge, opacity: '.7' }, g);
         el('rect', { x: mid - pw * .12, y: top + 62, width: pw * .24, height: 56, rx: pw * .12, fill: 'url(#pd-wood)' }, g);
       }
-      [top + 8, bot - 10].forEach(function (y) { rivet(x0 + 5, y, 3.2); });
-      if (j === pockets - 1) [top + 8, bot - 10].forEach(function (y) { rivet(x1 - 5, y, 3.2); });
+      [top + 12, (top + bot) / 2, bot - 10].forEach(function (y) { rivet(x0 + 5, y, 3.2); });
+      if (j === pockets - 1) [top + 12, (top + bot) / 2, bot - 10].forEach(function (y) { rivet(x1 - 5, y, 3.2); });
     }
     [top + 76].forEach(function (y) { rivet(FX + 9, y, 3.2); rivet(R - 13, y, 3.2); });
   }
