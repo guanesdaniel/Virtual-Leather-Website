@@ -213,7 +213,7 @@ function productCards(group, not) {
       ? `<a class="btn btn-sm btn-ghost" href="/#design" data-style="${p.designer}" data-track="select_style">Design it</a>`
       : p.page ? `<a class="btn btn-sm btn-ghost" href="${p.page}#design" data-track="select_item" data-id="${p.id}" data-name="${esc(p.name)}" data-price="${p.price}">Design it</a>` : '';
     return `<article class="card product">
-  <a class="product-media" ${link} tabindex="-1">${img(p.image || `p-${p.id}`, p.imageAlt || p.name, '(min-width: 1000px) 300px, (min-width: 640px) 45vw, 90vw')}</a>
+  <a class="product-media" ${link} tabindex="-1">${img(p.image || `p-${p.id}`, p.imageAlt || p.name, '(min-width: 1000px) 300px, 45vw')}</a>
   <div class="product-body">
     <h3><a ${link}>${esc(p.name)}</a></h3>
     <p>${esc(p.summary)}</p>
