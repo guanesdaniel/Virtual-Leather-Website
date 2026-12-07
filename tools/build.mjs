@@ -410,17 +410,35 @@ async function render(tpl, page, depth = 0) {
 // JavaScript see; main.js (fillEta) turns it into dates from today: a day for the design proof, 1 to 3 working
 // days to make it, then 3 to 5 working days to the US (weekends and Colombian holidays in etaHolidays skipped).
 function eta() {
-  return `<p class="eta" data-eta>Made in 1 to 3 days after you approve your design proof, then 3 to 5 days to the US.</p>`;
+  return `<p class="eta" data-eta>Made in 1 to 3 days after you approve your design proof, then 3 to 5 days to the US.</p>
+${xmasLine()}`;
 }
 
-// Christmas order-by bar (config christmasOrderBy). Left out of the build after that date, and the
-// inline script hides it in the browser once the date has passed, in case the site isn't rebuilt.
+// Christmas order-by dates (config christmasOrderBy for the US, christmasOrderByEurope). Each part is left
+// out of the build after its date, and HIDE_PAST removes it in the browser once the date has passed, in case
+// the site isn't rebuilt. Used by the bar at the top of every page and the line under the order buttons.
+const xmasOpen = (until) => until && new Date() <= new Date(`${until}T23:59:59-05:00`);
+const xmasDay = (until) => new Date(`${until}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+const HIDE_PAST = `<script>document.querySelectorAll('[data-until]').forEach(function(e){if(new Date()>new Date(e.dataset.until+'T23:59:59-05:00'))e.remove()})</script>`;
+function xmasEurope(prefix) {
+  const eu = site.christmasOrderByEurope;
+  return xmasOpen(eu) ? `<span data-until="${esc(eu)}">${prefix}<strong>${esc(xmasDay(eu))}</strong> for Europe</span>` : '';
+}
+
 function seasonBar() {
   const until = site.christmasOrderBy;
-  if (!until || new Date() > new Date(`${until}T23:59:59-05:00`)) return '';
-  const day = new Date(`${until}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
-  return `<p class="season-bar" data-until="${esc(until)}">Order by <strong>${esc(day)}</strong> for Christmas delivery in the US. <a href="/#design">Design yours</a></p>
-<script>(function(b){if(b&&new Date()>new Date(b.dataset.until+'T23:59:59-05:00'))b.remove()})(document.currentScript.previousElementSibling)</script>`;
+  if (!xmasOpen(until)) return '';
+  return `<p class="season-bar" data-until="${esc(until)}">Order by <strong>${esc(xmasDay(until))}</strong> for Christmas delivery in the US${xmasEurope(', ')}. <a href="/#design">Design yours</a></p>
+${HIDE_PAST}
+<script>document.addEventListener('DOMContentLoaded',function(){var a=document.querySelector('.season-bar a');if(a&&document.getElementById('design'))a.href='#design'})</script>`;
+}
+
+// The same dates under the order buttons, where a gift buyer decides.
+function xmasLine() {
+  const until = site.christmasOrderBy;
+  if (!xmasOpen(until)) return '';
+  return `<p class="xmas-by small" data-until="${esc(until)}">For Christmas: order by <strong>${esc(xmasDay(until))}</strong> for US delivery${xmasEurope(', or by ')}.</p>
+${HIDE_PAST}`;
 }
 
 const outDir = path.join(root, 'site');

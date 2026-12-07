@@ -587,5 +587,117 @@
    480,
    800
   ]
+ },
+ "du-script-name": {
+  "ratio": 0.75,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "du-tan-logo": {
+  "ratio": 0.75,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "du-black-name": {
+  "ratio": 0.75,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "du-lion-name": {
+  "ratio": 0.75,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "du-brown-bull": {
+  "ratio": 0.7493,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "du-bull-skull": {
+  "ratio": 0.7493,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "du-black-wings": {
+  "ratio": 0.7493,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "du-tan-name": {
+  "ratio": 0.7493,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "bp-signature": {
+  "ratio": 0.75,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "bp-bear": {
+  "ratio": 0.75,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "bp-portrait-name": {
+  "ratio": 0.75,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "bp-monogram": {
+  "ratio": 0.7493,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "bp-outdoors": {
+  "ratio": 0.75,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "bp-black-logo": {
+  "ratio": 0.7493,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "bp-brown-anchor": {
+  "ratio": 0.7493,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "bp-brown-quote": {
+  "ratio": 0.7493,
+  "widths": [
+   480,
+   800
+  ]
  }
 }
