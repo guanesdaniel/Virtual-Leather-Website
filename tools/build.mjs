@@ -721,6 +721,16 @@ const pinterestXml = (await fs.readFile(path.join(outDir, 'feed/google.xml'), 'u
 await fs.writeFile(path.join(outDir, 'feed/pinterest.xml'), pinterestXml);
 console.log(`built feed/pinterest.xml (${feedItems.length} products)`);
 
+// Microsoft Merchant Center (Bing Shopping, which Copilot and ChatGPT search draw on), read daily from
+// https://virtualleather.net/feed/bing.xml. Microsoft's free Product listings need plain product links with no
+// campaign tracking, so the UTM tags are dropped; JPEG main photo only, like Pinterest.
+const bingXml = (await fs.readFile(path.join(outDir, 'feed/google.xml'), 'utf8'))
+  .replaceAll('?utm_source=google&amp;utm_medium=shopping&amp;utm_campaign=free_listings', '')
+  .replace(/\n\s*<g:additional_image_link>[^<]*\.webp<\/g:additional_image_link>/g, '')
+  .replace('products for Google Merchant Center', 'products for Microsoft Merchant Center');
+await fs.writeFile(path.join(outDir, 'feed/bing.xml'), bingXml);
+console.log(`built feed/bing.xml (${feedItems.length} products)`);
+
 // ChatGPT shopping product feed (OpenAI product feed spec, JSONL, discovery only: no checkout in ChatGPT).
 // Daniel adds https://virtualleather.net/feed/chatgpt.jsonl as a hosted feed URL in OpenAI's merchant portal,
 // so ChatGPT shows our own photos, prices and links. Same products as the Google feed.
