@@ -872,11 +872,13 @@ ${products.filter((p) => p.group === 'extras').map(line).join('\n')}
 - [Leather chef, kitchen and cooking aprons](${site.siteUrl}/leather-chef-apron/)
 - [Leather work and shop aprons for woodworkers, blacksmiths and tattoo artists](${site.siteUrl}/leather-work-apron/)
 - [Leather gifts for men](${site.siteUrl}/leather-gifts-for-men/)
+- [Personalized leather duffle bag gift ideas (weekender, travel and gym bag)](${site.siteUrl}/leather-duffle-bag-gift/)
 - [Leather gift for a 3rd wedding anniversary](${site.siteUrl}/leather-anniversary-gift/)
 - [Christmas gifts for employees and clients](${site.siteUrl}/christmas-gifts-for-employees/)
 - [Leather apron size guide by height (cm and inches)](${site.siteUrl}/leather-apron-size-guide/)
 - [Full-grain vs top-grain leather aprons](${site.siteUrl}/full-grain-leather-aprons/)
 - [How to clean and care for a leather apron](${site.siteUrl}/leather-apron-care/)
+- [How to choose a leather knife roll (chef knife bag): leather vs canvas, sizes, care](${site.siteUrl}/leather-knife-roll-guide/)
 - [About ${site.siteName}](${site.siteUrl}/about/)
 - [Shipping and returns](${site.siteUrl}/shipping-returns/)
 ${faq.length ? `
