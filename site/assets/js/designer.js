@@ -2400,3 +2400,56 @@
 
   update();
 })();
+
+/* Phones: once the big apron preview scrolls out of view while the customer is still in the designer, a small
+ * copy stays pinned under the header and follows every change. Tapping it goes back to the full preview.
+ * Wide screens already keep the preview beside the options (sticky), so this never shows there. */
+(function () {
+  'use strict';
+  var stage = document.getElementById('apron-preview');
+  var form = document.getElementById('designer-form');
+  var big = stage && stage.closest('.preview');
+  if (!big || !form || !window.IntersectionObserver || !window.MutationObserver) return;
+  var wide = window.matchMedia('(min-width: 980px)');
+  var mini = document.createElement('button');
+  mini.type = 'button';
+  mini.className = 'mini-preview';
+  mini.hidden = true;
+  mini.setAttribute('aria-label', 'Show the full apron preview');
+  document.body.appendChild(mini);
+  var bigVisible = true, formVisible = false, dirty = true;
+
+  function copy() {
+    var svg = stage.querySelector('svg');
+    mini.textContent = '';
+    if (!svg) return;
+    var c = svg.cloneNode(true);
+    // The copy keeps using the big preview's gradients and filters (url(#...)), so it drops its own ids
+    // and text alternatives to avoid duplicates; it is a visual shortcut only.
+    c.querySelectorAll('[id]').forEach(function (n) { if (n.tagName.toLowerCase() !== 'defs' && !n.closest('defs')) n.removeAttribute('id'); });
+    var d = c.querySelector('defs'); if (d) d.remove();
+    c.querySelectorAll('title, desc').forEach(function (n) { n.remove(); });
+    c.removeAttribute('aria-labelledby');
+    c.setAttribute('aria-hidden', 'true');
+    c.setAttribute('focusable', 'false');
+    mini.appendChild(c);
+    dirty = false;
+  }
+  function place() {
+    var h = document.querySelector('.site-header');
+    var top = h ? Math.max(0, h.getBoundingClientRect().bottom) : 0;
+    mini.style.top = (top + 8) + 'px';
+  }
+  function sync() {
+    var show = !wide.matches && !bigVisible && formVisible;
+    if (show && dirty) copy();
+    if (show) place();
+    if (mini.hidden === show) mini.hidden = !show;
+  }
+  new MutationObserver(function () { dirty = true; if (!mini.hidden) copy(); }).observe(stage, { childList: true, subtree: true, attributes: true, characterData: true });
+  new IntersectionObserver(function (es) { bigVisible = es[es.length - 1].isIntersecting; sync(); }, { rootMargin: '-90px 0px 0px 0px', threshold: 0.08 }).observe(stage);
+  new IntersectionObserver(function (es) { formVisible = es[es.length - 1].isIntersecting; sync(); }, { rootMargin: '-200px 0px -120px 0px' }).observe(form);
+  if (wide.addEventListener) wide.addEventListener('change', sync);
+  window.addEventListener('resize', function () { if (!mini.hidden) place(); });
+  mini.addEventListener('click', function () { big.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+})();
