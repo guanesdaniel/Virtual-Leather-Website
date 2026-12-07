@@ -515,6 +515,7 @@ fieldset.panel { margin: 0; min-width: 0; }
 /* Christmas order-by bar (config christmasOrderBy) */
 .season-bar { margin: 0; padding: 8px 16px; background: var(--ink); color: var(--cream); font-size: .9rem; text-align: center; line-height: 1.4; }
 .season-bar strong { color: #fff; }
+.xmas-by { margin: 4px 0 0; color: var(--ink); }
 .season-bar a { color: var(--tan-light); margin-left: 6px; text-underline-offset: 3px; }
 /* Engraving ideas strip on apron product pages */
 .product-ideas { margin-top: 56px; }

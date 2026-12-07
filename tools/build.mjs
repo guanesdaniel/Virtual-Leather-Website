@@ -410,17 +410,35 @@ async function render(tpl, page, depth = 0) {
 // JavaScript see; main.js (fillEta) turns it into dates from today: a day for the design proof, 1 to 3 working
 // days to make it, then 3 to 5 working days to the US (weekends and Colombian holidays in etaHolidays skipped).
 function eta() {
-  return `<p class="eta" data-eta>Made in 1 to 3 days after you approve your design proof, then 3 to 5 days to the US.</p>`;
+  return `<p class="eta" data-eta>Made in 1 to 3 days after you approve your design proof, then 3 to 5 days to the US.</p>
+${xmasLine()}`;
 }
 
-// Christmas order-by bar (config christmasOrderBy). Left out of the build after that date, and the
-// inline script hides it in the browser once the date has passed, in case the site isn't rebuilt.
+// Christmas order-by dates (config christmasOrderBy for the US, christmasOrderByEurope). Each part is left
+// out of the build after its date, and HIDE_PAST removes it in the browser once the date has passed, in case
+// the site isn't rebuilt. Used by the bar at the top of every page and the line under the order buttons.
+const xmasOpen = (until) => until && new Date() <= new Date(`${until}T23:59:59-05:00`);
+const xmasDay = (until) => new Date(`${until}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+const HIDE_PAST = `<script>document.querySelectorAll('[data-until]').forEach(function(e){if(new Date()>new Date(e.dataset.until+'T23:59:59-05:00'))e.remove()})</script>`;
+function xmasEurope(prefix) {
+  const eu = site.christmasOrderByEurope;
+  return xmasOpen(eu) ? `<span data-until="${esc(eu)}">${prefix}<strong>${esc(xmasDay(eu))}</strong> for Europe</span>` : '';
+}
+
 function seasonBar() {
   const until = site.christmasOrderBy;
-  if (!until || new Date() > new Date(`${until}T23:59:59-05:00`)) return '';
-  const day = new Date(`${until}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
-  return `<p class="season-bar" data-until="${esc(until)}">Order by <strong>${esc(day)}</strong> for Christmas delivery in the US. <a href="/#design">Design yours</a></p>
-<script>(function(b){if(b&&new Date()>new Date(b.dataset.until+'T23:59:59-05:00'))b.remove()})(document.currentScript.previousElementSibling)</script>`;
+  if (!xmasOpen(until)) return '';
+  return `<p class="season-bar" data-until="${esc(until)}">Order by <strong>${esc(xmasDay(until))}</strong> for Christmas delivery in the US${xmasEurope(', ')}. <a href="/#design">Design yours</a></p>
+${HIDE_PAST}
+<script>document.addEventListener('DOMContentLoaded',function(){var a=document.querySelector('.season-bar a');if(a&&document.getElementById('design'))a.href='#design'})</script>`;
+}
+
+// The same dates under the order buttons, where a gift buyer decides.
+function xmasLine() {
+  const until = site.christmasOrderBy;
+  if (!xmasOpen(until)) return '';
+  return `<p class="xmas-by small" data-until="${esc(until)}">For Christmas: order by <strong>${esc(xmasDay(until))}</strong> for US delivery${xmasEurope(', or by ')}.</p>
+${HIDE_PAST}`;
 }
 
 const outDir = path.join(root, 'site');
@@ -703,6 +721,16 @@ const pinterestXml = (await fs.readFile(path.join(outDir, 'feed/google.xml'), 'u
 await fs.writeFile(path.join(outDir, 'feed/pinterest.xml'), pinterestXml);
 console.log(`built feed/pinterest.xml (${feedItems.length} products)`);
 
+// Microsoft Merchant Center (Bing Shopping, which Copilot and ChatGPT search draw on), read daily from
+// https://virtualleather.net/feed/bing.xml. Microsoft's free Product listings need plain product links with no
+// campaign tracking, so the UTM tags are dropped; JPEG main photo only, like Pinterest.
+const bingXml = (await fs.readFile(path.join(outDir, 'feed/google.xml'), 'utf8'))
+  .replaceAll('?utm_source=google&amp;utm_medium=shopping&amp;utm_campaign=free_listings', '')
+  .replace(/\n\s*<g:additional_image_link>[^<]*\.webp<\/g:additional_image_link>/g, '')
+  .replace('products for Google Merchant Center', 'products for Microsoft Merchant Center');
+await fs.writeFile(path.join(outDir, 'feed/bing.xml'), bingXml);
+console.log(`built feed/bing.xml (${feedItems.length} products)`);
+
 // ChatGPT shopping product feed (OpenAI product feed spec, JSONL, discovery only: no checkout in ChatGPT).
 // Daniel adds https://virtualleather.net/feed/chatgpt.jsonl as a hosted feed URL in OpenAI's merchant portal,
 // so ChatGPT shows our own photos, prices and links. Same products as the Google feed.
@@ -744,6 +772,23 @@ const before = JSON.parse(await fs.readFile(lastmodFile, 'utf8').catch(() => '{}
 const { createHash: hashOf } = await import('node:crypto');
 const pagesNow = {};
 const changed = [];
+// Image sitemap entries: the page's main photo (the JPEG it shares, og:image) first, then the largest copy of
+// each photo shown on the page. Tells Google and Bing (which ChatGPT and Copilot search through) which photos
+// belong to which page, so assistants are more likely to show our own product photos.
+const pageImages = {};
+function sitemapImages(html) {
+  const out = [];
+  const og = html.match(/<meta property="og:image" content="([^"]+)"/);
+  if (og) out.push(og[1]);
+  for (const [, attrs] of html.matchAll(/<img([^>]*)>/g)) {
+    const set = attrs.match(/srcset="([^"]+)"/);
+    const src = set ? set[1].split(',').map((x) => x.trim().split(/\s+/)[0]).pop() : (attrs.match(/src="([^"]+)"/) || [])[1];
+    if (!src || !/\.(webp|jpe?g|png)$/i.test(src) || /logo/i.test(src)) continue;
+    const abs = src.startsWith('http') ? src : site.siteUrl + src;
+    if (!out.includes(abs)) out.push(abs);
+  }
+  return out.slice(0, 50);
+}
 for (const u of sitemap) {
   const rel = new URL(u).pathname.replace(/^\//, '');
   const html = await fs.readFile(path.join(outDir, rel, 'index.html'), 'utf8');
@@ -752,6 +797,7 @@ for (const u of sitemap) {
     .replace(/<img[^>]*\balt="([^"]*)"[^>]*>/g, ' $1 ') // photo descriptions count as text
     .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   const hash = hashOf('sha256').update(main).digest('hex').slice(0, 16);
+  pageImages[u] = sitemapImages(html);
   const keep = before[u] && before[u].hash === hash;
   pagesNow[u] = keep ? before[u] : { hash, date: today };
   if (!keep) changed.push(u);
@@ -760,8 +806,9 @@ await fs.mkdir(path.dirname(lastmodFile), { recursive: true });
 await fs.writeFile(lastmodFile, JSON.stringify({ changed, pages: pagesNow }, null, 1) + '\n');
 console.log(`sitemap: ${changed.length} of ${sitemap.length} pages changed`);
 await fs.writeFile(path.join(outDir, 'sitemap.xml'),
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap
-    .map((u) => `  <url><loc>${u}</loc><lastmod>${pagesNow[u].date}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${sitemap
+    .map((u) => `  <url><loc>${u}</loc><lastmod>${pagesNow[u].date}</lastmod>${(pageImages[u] || [])
+      .map((i) => `<image:image><image:loc>${esc(i)}</image:loc></image:image>`).join('')}</url>`).join('\n')}\n</urlset>\n`);
 // Every crawler may read the whole site. The AI assistants' crawlers are also named one by one, so it's
 // plain to them (and to anyone checking) that they're welcome: being found through ChatGPT, Claude, Gemini,
 // Perplexity, Copilot and the like matters as much as Google search.
@@ -798,7 +845,7 @@ Key facts:
 - Price includes: made-to-measure fit, engraving of a name, phrase or logo (no extra logo fee), a free design proof, and free US shipping with import duties paid.
 - Leather: full-grain leather of the highest quality (natural marks and wrinkles kept) from ${site.madeIn}, 1.6 mm thick.
 - Payment: ${site.paymentMethods}. Making leather aprons since ${site.foundingYear}.
-- Timing: made in 1 to 3 days after the design proof is approved, then shipped from ${site.madeIn} by FedEx or DHL with tracking. Delivery usually takes 3 to 5 days to the US, Puerto Rico and Canada, and 5 to 7 business days to Europe and other countries. Shipping is free to the US, and US import duties are paid by us, so US buyers pay nothing on delivery. Shipping to Europe (including the UK) is $15 per order; everywhere else it is free.
+- Timing: made in 1 to 3 days after the design proof is approved, then shipped from ${site.madeIn} by FedEx or DHL with tracking. Delivery usually takes 3 to 5 days to the US, Puerto Rico and Canada, and 5 to 7 business days to Europe and other countries. Shipping is free to the US, and US import duties and customs fees are paid by us before the order leaves Colombia (delivered duty paid), so US buyers have no import charges to pay on delivery. Shipping to Europe (including the UK) is $15 per order; everywhere else it is free.
 - Care: leave the leather untreated for a vintage look that develops quickly, or treat it every few months with the leather care grease to keep it moisturized and looking new.
 - Business and team orders: aprons with a company logo for restaurants, cafés, barbershops, breweries, hotels and companies (staff uniforms and corporate gifts), from one apron to over a hundred, no minimum. Each apron is made to the wearer's measurements and can carry their name; one design proof covers the whole order. Send the logo, quantity and date needed by WhatsApp or email for a quote: ${site.siteUrl}/custom-logo-aprons/.
 - Also searched as: leather apron, grill or grilling apron, BBQ or barbecue apron, smoker or pitmaster apron, chef apron, kitchen or cooking apron, restaurant, bartender or barista apron, barber or hair stylist apron, work, shop or tool apron, woodworking or carpenter apron, blacksmith or welding apron, tattoo apron, personalized, custom, engraved or monogrammed apron, apron with a name or logo, men's or women's leather apron. Knife roll is also called a chef knife bag, knife case or knife carrier; the duffle bag a weekender, travel or gym bag; the backpack a laptop backpack.

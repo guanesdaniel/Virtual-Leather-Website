@@ -18,6 +18,8 @@
   "madeIn": "Colombia",
   "_christmas": "Christmas order-by date (same as the Etsy shop). The bar at the top of every page shows until this day ends, then hides itself; set it to \"\" to turn it off.",
   "christmasOrderBy": "2026-12-15",
+  "_christmasEurope": "Christmas order-by date for Europe (longer shipping, 5 to 7 business days). Shown next to the US date until this day ends; set it to \"\" to leave Europe out.",
+  "christmasOrderByEurope": "2026-12-09",
   "_etsySales": "Orders on the Etsy shop, shown next to the review score (update now and then).",
   "etsySales": "2,100+",
   "foundingYear": "2020",

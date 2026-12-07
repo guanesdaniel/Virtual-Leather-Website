@@ -37,6 +37,23 @@ const IMAGES = {
   'kr-fathers-day': [null, 'knife-roll-fathers-day-open.jpg', [480, 800]],
   'kr-rolled-strap': [null, 'knife-roll-rolled-name-strap.jpg', [480, 800]],
   'kr-name-inside': [null, 'knife-roll-name-inside-open.jpg', [480, 800]],
+  // Duffle bags and backpacks made for customers (album photos in tools/photos), for their order pages.
+  'du-script-name': [null, 'duffle-tan-script-name.jpg', [480, 800]],
+  'du-tan-logo': [null, 'duffle-tan-logo.jpg', [480, 800]],
+  'du-black-name': [null, 'duffle-black-script-name.jpg', [480, 800]],
+  'du-lion-name': [null, 'duffle-tan-lion-name.jpg', [480, 800]],
+  'du-brown-bull': [null, 'duffle-brown-bull-logo.jpg', [480, 800]],
+  'du-bull-skull': [null, 'duffle-tan-bull-skull.jpg', [480, 800]],
+  'du-black-wings': [null, 'duffle-black-wings-logo.jpg', [480, 800]],
+  'du-tan-name': [null, 'duffle-tan-name.jpg', [480, 800]],
+  'bp-signature': [null, 'backpack-tan-signature.jpg', [480, 800]],
+  'bp-bear': [null, 'backpack-tan-bear.jpg', [480, 800]],
+  'bp-portrait-name': [null, 'backpack-tan-portrait-name.jpg', [480, 800]],
+  'bp-monogram': [null, 'backpack-tan-monogram.jpg', [480, 800]],
+  'bp-outdoors': [null, 'backpack-tan-outdoors.jpg', [480, 800]],
+  'bp-black-logo': [null, 'backpack-black-logo.jpg', [480, 800]],
+  'bp-brown-anchor': [null, 'backpack-brown-anchor.jpg', [480, 800]],
+  'bp-brown-quote': [null, 'backpack-brown-quote.jpg', [480, 800]],
 };
 // Real photos for the designer, per apron style (src/data/gallery.json).
 const gallery = JSON.parse(await fs.readFile(new URL('../src/data/gallery.json', import.meta.url)));
