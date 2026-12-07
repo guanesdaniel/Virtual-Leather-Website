@@ -1,18 +1,6 @@
 {
  "changed": [
-  "https://virtualleather.net/backpack/",
-  "https://virtualleather.net/duffle-bag/",
-  "https://virtualleather.net/",
-  "https://virtualleather.net/knife-case/",
-  "https://virtualleather.net/products/bbq-leather-apron-beer-holder/",
-  "https://virtualleather.net/products/patterned-bbq-leather-apron/",
-  "https://virtualleather.net/products/barber-leather-apron/",
-  "https://virtualleather.net/products/simple-leather-apron/",
-  "https://virtualleather.net/products/split-leg-leather-apron/",
-  "https://virtualleather.net/products/woodworking-leather-apron/",
-  "https://virtualleather.net/products/leather-apron-wings/",
-  "https://virtualleather.net/products/leather-apron-bottle-opener/",
-  "https://virtualleather.net/products/leather-care-grease/"
+  "https://virtualleather.net/"
  ],
  "pages": {
   "https://virtualleather.net/about/": {
@@ -52,7 +40,7 @@
    "date": "2026-12-01"
   },
   "https://virtualleather.net/": {
-   "hash": "19f4493bc511b1a8",
+   "hash": "19128ef84b3c2231",
    "date": "2026-12-07"
   },
   "https://virtualleather.net/knife-case/": {
