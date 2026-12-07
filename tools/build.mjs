@@ -762,6 +762,23 @@ const before = JSON.parse(await fs.readFile(lastmodFile, 'utf8').catch(() => '{}
 const { createHash: hashOf } = await import('node:crypto');
 const pagesNow = {};
 const changed = [];
+// Image sitemap entries: the page's main photo (the JPEG it shares, og:image) first, then the largest copy of
+// each photo shown on the page. Tells Google and Bing (which ChatGPT and Copilot search through) which photos
+// belong to which page, so assistants are more likely to show our own product photos.
+const pageImages = {};
+function sitemapImages(html) {
+  const out = [];
+  const og = html.match(/<meta property="og:image" content="([^"]+)"/);
+  if (og) out.push(og[1]);
+  for (const [, attrs] of html.matchAll(/<img([^>]*)>/g)) {
+    const set = attrs.match(/srcset="([^"]+)"/);
+    const src = set ? set[1].split(',').map((x) => x.trim().split(/\s+/)[0]).pop() : (attrs.match(/src="([^"]+)"/) || [])[1];
+    if (!src || !/\.(webp|jpe?g|png)$/i.test(src) || /logo/i.test(src)) continue;
+    const abs = src.startsWith('http') ? src : site.siteUrl + src;
+    if (!out.includes(abs)) out.push(abs);
+  }
+  return out.slice(0, 50);
+}
 for (const u of sitemap) {
   const rel = new URL(u).pathname.replace(/^\//, '');
   const html = await fs.readFile(path.join(outDir, rel, 'index.html'), 'utf8');
@@ -770,6 +787,7 @@ for (const u of sitemap) {
     .replace(/<img[^>]*\balt="([^"]*)"[^>]*>/g, ' $1 ') // photo descriptions count as text
     .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   const hash = hashOf('sha256').update(main).digest('hex').slice(0, 16);
+  pageImages[u] = sitemapImages(html);
   const keep = before[u] && before[u].hash === hash;
   pagesNow[u] = keep ? before[u] : { hash, date: today };
   if (!keep) changed.push(u);
@@ -778,8 +796,9 @@ await fs.mkdir(path.dirname(lastmodFile), { recursive: true });
 await fs.writeFile(lastmodFile, JSON.stringify({ changed, pages: pagesNow }, null, 1) + '\n');
 console.log(`sitemap: ${changed.length} of ${sitemap.length} pages changed`);
 await fs.writeFile(path.join(outDir, 'sitemap.xml'),
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap
-    .map((u) => `  <url><loc>${u}</loc><lastmod>${pagesNow[u].date}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${sitemap
+    .map((u) => `  <url><loc>${u}</loc><lastmod>${pagesNow[u].date}</lastmod>${(pageImages[u] || [])
+      .map((i) => `<image:image><image:loc>${esc(i)}</image:loc></image:image>`).join('')}</url>`).join('\n')}\n</urlset>\n`);
 // Every crawler may read the whole site. The AI assistants' crawlers are also named one by one, so it's
 // plain to them (and to anyone checking) that they're welcome: being found through ChatGPT, Claude, Gemini,
 // Perplexity, Copilot and the like matters as much as Google search.
