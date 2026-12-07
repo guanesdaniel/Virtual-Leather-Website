@@ -640,7 +640,8 @@
 
 /* Phones: once the big preview of a designer (aprons on the home page, and the duffle bag, backpack and knife
  * roll pages) scrolls out of view while the customer is still in the designer, a small copy stays pinned under
- * the header and follows every change. Tapping it goes back to the full preview. Wide screens already keep the
+ * the header and follows every change. Tapping it grows it into a big preview right there (no scrolling), and a
+ * second tap, a tap outside it or Escape shrinks it back. Wide screens already keep the
  * preview beside the options (sticky), so this never shows there. */
 (function () {
   'use strict';
@@ -653,9 +654,14 @@
   mini.type = 'button';
   mini.className = 'mini-preview';
   mini.hidden = true;
-  mini.setAttribute('aria-label', 'Show the full preview');
+  mini.setAttribute('aria-label', 'Enlarge the preview');
+  mini.setAttribute('aria-expanded', 'false');
+  var shade = document.createElement('div');
+  shade.className = 'mini-shade';
+  shade.hidden = true;
+  document.body.appendChild(shade);
   document.body.appendChild(mini);
-  var bigVisible = true, formVisible = false, dirty = true;
+  var bigVisible = true, formVisible = false, dirty = true, open = false, ratio = 2 / 3;
 
   function copy() {
     var svg = stage.querySelector('svg');
@@ -671,7 +677,9 @@
     c.setAttribute('aria-hidden', 'true');
     c.setAttribute('focusable', 'false');
     var vb = (c.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
-    mini.classList.toggle('is-wide', vb.length === 4 && vb[2] > vb[3] * 1.1);
+    if (vb.length === 4 && vb[3]) ratio = vb[2] / vb[3];
+    mini.classList.toggle('is-wide', ratio > 1.1);
+    if (open) mini.style.width = bigWidth() + 'px';
     mini.appendChild(c);
     dirty = false;
   }
@@ -680,16 +688,34 @@
     var top = h ? Math.max(0, h.getBoundingClientRect().bottom) : 0;
     mini.style.top = (top + 8) + 'px';
   }
+  // As wide as the screen allows, but short enough to fit under the header with its label.
+  function bigWidth() {
+    var top = parseFloat(mini.style.top) || 80, room = window.innerHeight - top - 48;
+    return Math.round(Math.min(window.innerWidth - 16, 560, room * ratio + 12));
+  }
+  function setOpen(on) {
+    if (on === open) return;
+    open = on;
+    mini.classList.toggle('is-open', on);
+    mini.setAttribute('aria-expanded', String(on));
+    mini.setAttribute('aria-label', on ? 'Shrink the preview' : 'Enlarge the preview');
+    mini.style.width = on ? bigWidth() + 'px' : '';
+    if (on) { shade.hidden = false; requestAnimationFrame(function () { shade.classList.add('is-on'); }); }
+    else { shade.classList.remove('is-on'); setTimeout(function () { if (!open) shade.hidden = true; }, 250); }
+  }
   function sync() {
     var show = !wide.matches && !bigVisible && formVisible;
     if (show && dirty) copy();
     if (show) place();
+    if (!show) setOpen(false);
     if (mini.hidden === show) mini.hidden = !show;
   }
   new MutationObserver(function () { dirty = true; if (!mini.hidden) copy(); }).observe(stage, { childList: true, subtree: true, attributes: true, characterData: true });
   new IntersectionObserver(function (es) { bigVisible = es[es.length - 1].isIntersecting; sync(); }, { rootMargin: '-90px 0px 0px 0px', threshold: 0.08 }).observe(stage);
   new IntersectionObserver(function (es) { formVisible = es[es.length - 1].isIntersecting; sync(); }, { rootMargin: '-200px 0px -120px 0px' }).observe(form);
   if (wide.addEventListener) wide.addEventListener('change', sync);
-  window.addEventListener('resize', function () { if (!mini.hidden) place(); });
-  mini.addEventListener('click', function () { big.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  window.addEventListener('resize', function () { if (!mini.hidden) { place(); if (open) mini.style.width = bigWidth() + 'px'; } });
+  mini.addEventListener('click', function () { setOpen(!open); });
+  shade.addEventListener('click', function () { setOpen(false); });
+  document.addEventListener('keydown', function (e) { if (open && e.key === 'Escape') { setOpen(false); mini.focus(); } });
 })();
