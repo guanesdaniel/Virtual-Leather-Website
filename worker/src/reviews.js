@@ -96,29 +96,40 @@ async function newLink(env, inv) {
   inv.linkUntil = new Date(Date.now() + LINK_DAYS * DAY * 1000).toISOString();
   return `${SITE}/review/?o=${encodeURIComponent(inv.orderId)}&t=${token}`;
 }
+// A short word for what they bought, for the subject: "apron", "backpack", "knife roll", "duffle bag" or "order".
+function shortWord(inv) {
+  const n = inv.products.map((p) => p.name.toLowerCase()).join(' ');
+  return /apron/.test(n) ? 'apron' : /backpack/.test(n) ? 'backpack' : /knife/.test(n) ? 'knife roll' : /duffle|duffel|gym bag/.test(n) ? 'duffle bag' : 'order';
+}
+// The review email: the thank-you card (site/assets/img/email/thank-you-card.jpg) on top, then a short personal note.
 function inviteEmail(inv, link) {
-  const what = productWords(inv), hi = inv.first ? `Hi ${inv.first},` : 'Hi,';
-  const subject = `How is your ${what.length < 60 ? what : 'order'}?`;
+  const what = productWords(inv), word = shortWord(inv), hi = inv.first ? `Hi ${inv.first},` : 'Hi,';
+  const subject = `How's your new ${word}${inv.first ? ', ' + inv.first : ''}?`;
   const text = `${hi}
 
-Your ${what} from Virtual Leather should have reached you about a week ago. I hope you love it.
+Your ${what} was cut, stitched and engraved by hand in our workshop just for you. I hope it's already getting some use!
 
-Would you tell other customers what you think? It takes a minute: pick the stars, add a few words and, if you like, a photo.
+Would you share a few words about it? Your review helps other people choose with confidence, and it means a lot to a small business like ours.
 
-${link}
+Leave a review: ${link}
 
-The link is just for you and works once. If anything isn't right with your order, simply reply to this email and I'll sort it out.
+It only takes a minute: pick the stars, write a line or two, and add a photo if you like. We'd love to see it in action.
 
-Thank you,
+And if anything isn't quite right, just reply to this email. I'll personally make it right.
+
+Thank you for supporting handmade,
 Daniel
-Virtual Leather · virtualleather.net`;
+Virtual Leather · virtualleather.net
+Instagram @virtualleatherintl`;
   const body = `<div style="font:16px/1.55 Georgia,serif;color:#2a1d14;max-width:520px">
+<a href="${esc(link)}"><img src="${SITE}/assets/img/email/thank-you-card.jpg" width="520" alt="Thank you for your order! Leave us a review and tag us in your photos. Instagram @virtualleatherintl" style="display:block;width:100%;max-width:520px;height:auto;border-radius:12px;margin:0 0 20px;border:0"></a>
 <p>${esc(hi)}</p>
-<p>Your ${esc(what)} from Virtual Leather should have reached you about a week ago. I hope you love it.</p>
-<p>Would you tell other customers what you think? It takes a minute: pick the stars, add a few words and, if you like, a photo.</p>
+<p>Your ${esc(what)} was cut, stitched and engraved by hand in our workshop just for you. I hope it's already getting some use!</p>
+<p>Would you share a few words about it? Your review helps other people choose with confidence, and it means a lot to a small business like ours.</p>
 <p style="margin:24px 0"><a href="${esc(link)}" style="background:#8a4b1f;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-family:system-ui,sans-serif">Leave a review</a></p>
-<p style="font-size:14px;color:#7a6a5c">The link is just for you and works once. If anything isn't right with your order, simply reply to this email and I'll sort it out.</p>
-<p>Thank you,<br>Daniel<br>Virtual Leather · <a href="${SITE}/" style="color:#8a4b1f">virtualleather.net</a></p></div>`;
+<p>It only takes a minute: pick the stars, write a line or two, and add a photo if you like. We'd love to see it in action.</p>
+<p>And if anything isn't quite right, just reply to this email. I'll personally make it right.</p>
+<p>Thank you for supporting handmade,<br>Daniel<br>Virtual Leather · <a href="${SITE}/" style="color:#8a4b1f">virtualleather.net</a> · <a href="https://www.instagram.com/virtualleatherintl/" style="color:#8a4b1f">Instagram</a></p></div>`;
   return { subject, text, html: body };
 }
 
