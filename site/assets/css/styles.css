@@ -580,10 +580,11 @@ fieldset.panel { margin: 0; min-width: 0; }
 }
 @media (max-width: 370px) { .mobile-nav a { padding: 5px 4px; font-size: .76rem; } }
 
-/* Designer: small pinned copy of the apron on phones (designer.js) */
+/* Designers: small pinned copy of the preview on phones (main.js) */
 .mini-preview { position: fixed; right: 8px; z-index: 39; width: 104px; padding: 6px 6px 4px; border: 1.5px solid var(--ink); border-radius: 14px; background: radial-gradient(ellipse at 50% 35%, #fffdf8 0, #efe5d8 80%); box-shadow: 0 8px 22px rgba(28, 23, 20, .28); cursor: zoom-in; animation: mini-in .18s ease-out; }
 .mini-preview svg { display: block; width: 100%; height: auto; pointer-events: none; }
 .mini-preview::after { content: "Tap to enlarge"; display: block; margin-top: 2px; font-size: .62rem; font-weight: 600; line-height: 1.2; color: var(--ink); text-align: center; }
+.mini-preview.is-wide { width: 150px; }
 .mini-preview:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 @keyframes mini-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @media (min-width: 980px) { .mini-preview { display: none !important; } }
