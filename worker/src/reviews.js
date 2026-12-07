@@ -2,8 +2,8 @@
 //
 // 1. POST /order (index.js) also files a review invite for the order: the customer's email and first name, the
 //    products bought and when. Only for an order Ecwid says was paid (or that the owner later sends live).
-// 2. Every hour (the cron), invites that are due (REVIEW_DELAY_DAYS after the order: about a week after it usually
-//    arrives) are emailed through SMTP2GO (secret SMTP2GO_API_KEY). Each email has a private link,
+// 2. Every hour (the cron), invites that are due (REVIEW_DAYS_AFTER_DELIVERY after the owner marked the parcel
+//    delivered; nothing goes before that) are emailed through SMTP2GO (secret SMTP2GO_API_KEY). Each email has a private link,
 //    virtualleather.net/review/?o=<order>&t=<token>, that works once, for 90 days. Without the key, the invites wait
 //    on the owner's page (/admin?key=…&reviews=1), with the link to send by hand.
 // 3. GET /review?o=&t= tells the review page who it is and what they bought; POST /review saves the review:
@@ -59,12 +59,26 @@ export async function fileInvite(env, orderId, b) {
   if (!products.length) return null;
   const t = b.shipTo || {};
   const status = s(b.paymentStatus, 30).toUpperCase();
-  const delay = Math.max(1, Math.min(90, Number(env.REVIEW_DELAY_DAYS) || 18));
   const invite = { orderId, email, first: s(String(t.name || '').split(/\s+/)[0], 40), name: s(t.name, 80), country: s(t.country, 4).toUpperCase(),
     products, placedAt: new Date().toISOString(), paid: status === 'PAID' || status === 'ACCEPTED',
-    sendAfter: new Date(Date.now() + delay * DAY * 1000).toISOString() };
+    // No date yet: the review email goes REVIEW_DAYS_AFTER_DELIVERY after the parcel is delivered (markDelivered).
+    sendAfter: null };
   await env.DESIGNS.put('invite:' + orderId, JSON.stringify(invite), { expirationTtl: 180 * DAY });
   return invite;
+}
+
+// The parcel arrived (the owner tapped "Delivered" on the reviews page; later, the workshop's tracking): the review
+// email goes REVIEW_DAYS_AFTER_DELIVERY (2) days later, so they've had time to unwrap it and try it.
+export async function markDelivered(env, orderId, at) {
+  const inv = await env.DESIGNS.get('invite:' + orderId, 'json');
+  if (!inv || inv.deliveredAt) return inv;
+  const days = Math.max(0, Math.min(30, Number(env.REVIEW_DAYS_AFTER_DELIVERY ?? 2)));
+  const when = at ? new Date(at) : new Date();
+  inv.deliveredAt = (isNaN(when) ? new Date() : when).toISOString();
+  inv.paid = true;
+  inv.sendAfter = new Date(new Date(inv.deliveredAt).getTime() + days * DAY * 1000).toISOString();
+  await env.DESIGNS.put('invite:' + orderId, JSON.stringify(inv), { expirationTtl: 180 * DAY });
+  return inv;
 }
 
 // The owner sent a held order live from /admin: it was paid after all, so its invite can go.
@@ -144,7 +158,7 @@ export async function sendDueInvites(env, log) {
   for (const k of list.keys) {
     if (sent >= MAX_EMAILS_PER_RUN || count + sent >= MAX_INVITES_PER_DAY) break;
     const inv = await env.DESIGNS.get(k.name, 'json');
-    if (!inv || !inv.paid || inv.emailedAt || inv.manualLink || inv.skip || inv.reviewId || inv.sendAfter > now) continue;
+    if (!inv || !inv.paid || !inv.deliveredAt || !inv.sendAfter || inv.emailedAt || inv.manualLink || inv.skip || inv.reviewId || inv.sendAfter > now) continue;
     // One email per customer: an earlier order already asked them.
     if (await env.DESIGNS.get('asked:' + await sha256(inv.email))) { inv.skip = 'already asked'; await env.DESIGNS.put(k.name, JSON.stringify(inv), { expirationTtl: 180 * DAY }); continue; }
     const link = await newLink(env, inv);
@@ -280,6 +294,24 @@ export async function reviewsPage(env, url, key) {
   const send = url.searchParams.get('invite');
   let note = '';
   if (send && url.searchParams.get('paid') === '1') { await markInvitePaid(env, send); note = `<p>Order ${esc(send)} marked as paid: its invite goes when it's due.</p>`; }
+  if (send && url.searchParams.get('delivered') === '1') {
+    const inv = await markDelivered(env, send);
+    if (inv) note = `<p>Order ${esc(send)} marked as delivered: the review email goes ${esc(inv.sendAfter.slice(0, 10))}.</p>`;
+  }
+  // "Send now": the review email at once, whatever the dates (for a test order, or a customer the owner knows is happy
+  // with it already). A new private link each time; an earlier one stops working.
+  if (send && url.searchParams.get('sendnow') === '1') {
+    const inv = await env.DESIGNS.get('invite:' + send, 'json');
+    if (inv && !inv.reviewId) {
+      const link = await newLink(env, inv);
+      const m = inviteEmail(inv, link);
+      const res = env.SMTP2GO_API_KEY ? await sendMail(env, inv.email, m.subject, m.text, m.html) : { ok: false, error: 'no SMTP2GO_API_KEY' };
+      if (res.ok) inv.emailedAt = new Date().toISOString(); else inv.manualLink = link;
+      await env.DESIGNS.put('invite:' + send, JSON.stringify(inv), { expirationTtl: 180 * DAY });
+      note = res.ok ? `<p>Review email sent to ${esc(inv.email)} for order ${esc(send)}.</p>`
+        : `<p>The email didn't send (${esc(res.error)}). Send this link by hand: <input readonly value="${esc(link)}" style="width:100%"></p>`;
+    }
+  }
   if (send && url.searchParams.get('skip') === '1') {
     const inv = await env.DESIGNS.get('invite:' + send, 'json');
     if (inv) { inv.skip = 'skipped by owner'; await env.DESIGNS.put('invite:' + send, JSON.stringify(inv), { expirationTtl: 180 * DAY }); note = `<p>No review email for order ${esc(send)}.</p>`; }
@@ -293,7 +325,7 @@ export async function reviewsPage(env, url, key) {
   // An invite that's due but has no email key yet: the owner can send the link himself (a new link each time the page opens).
   const manual = [];
   for (const inv of invites) {
-    if (!env.SMTP2GO_API_KEY && inv.paid && !inv.emailedAt && !inv.skip && !inv.reviewId && inv.sendAfter <= new Date().toISOString()) {
+    if (!env.SMTP2GO_API_KEY && inv.paid && !inv.emailedAt && !inv.skip && !inv.reviewId && inv.deliveredAt && inv.sendAfter <= new Date().toISOString()) {
       // The same link every time the page opens, so a link already sent by hand keeps working.
       if (!inv.manualLink) { inv.manualLink = await newLink(env, inv); await env.DESIGNS.put('invite:' + inv.orderId, JSON.stringify(inv), { expirationTtl: 180 * DAY }); }
       const link = inv.manualLink;
@@ -301,8 +333,8 @@ export async function reviewsPage(env, url, key) {
     }
   }
   const rows = invites.map((inv) => `<li>${esc(inv.orderId)} · ${esc(inv.placedAt.slice(0, 10))} · ${esc(productWords(inv))} · ${
-    inv.reviewId ? 'reviewed' : inv.emailedAt ? 'emailed ' + esc(inv.emailedAt.slice(0, 10)) : inv.skip ? esc(inv.skip) : !inv.paid ? `not paid (<a href="?key=${k}&reviews=1&invite=${encodeURIComponent(inv.orderId)}&paid=1">it was paid</a>)` : 'email due ' + esc(inv.sendAfter.slice(0, 10))
-  }${!inv.reviewId && !inv.emailedAt && !inv.skip ? ` · <a href="?key=${k}&reviews=1&invite=${encodeURIComponent(inv.orderId)}&skip=1">don't ask</a>` : ''}</li>`).join('');
+    inv.reviewId ? 'reviewed' : inv.emailedAt ? 'emailed ' + esc(inv.emailedAt.slice(0, 10)) : inv.skip ? esc(inv.skip) : !inv.paid ? `not paid (<a href="?key=${k}&reviews=1&invite=${encodeURIComponent(inv.orderId)}&paid=1">it was paid</a>)` : inv.deliveredAt ? 'delivered, email ' + esc(inv.sendAfter.slice(0, 10)) : `waiting for delivery (<a href="?key=${k}&reviews=1&invite=${encodeURIComponent(inv.orderId)}&delivered=1">Delivered</a>)`
+  }${!inv.reviewId ? ` · <a href="?key=${k}&reviews=1&invite=${encodeURIComponent(inv.orderId)}&sendnow=1">Send review email now</a>` : ''}${!inv.reviewId && !inv.emailedAt && !inv.skip ? ` · <a href="?key=${k}&reviews=1&invite=${encodeURIComponent(inv.orderId)}&skip=1">don't ask</a>` : ''}</li>`).join('');
   const cards = reviews.map((rv) => reviewCard(rv, `<p><a href="/review-admin?id=${rv.id}&key=${k}">Approve or reject</a></p>`)).join('');
   return html(`<h1>Website reviews</h1>${note}
 ${env.SMTP2GO_API_KEY ? '' : '<p><strong>Review emails are off</strong> (no SMTP2GO_API_KEY): send these links by hand.</p>'}
