@@ -1,5 +1,7 @@
 {
- "changed": [],
+ "changed": [
+  "https://virtualleather.net/leather-duffle-bag-gift/"
+ ],
  "pages": {
   "https://virtualleather.net/about/": {
    "hash": "1e4ab6f51ebc045f",
@@ -10,7 +12,7 @@
    "date": "2026-12-03"
   },
   "https://virtualleather.net/backpack/": {
-   "hash": "69b48efb356d77c8",
+   "hash": "f9b4639f861b6526",
    "date": "2026-12-07"
   },
   "https://virtualleather.net/bbq-apron-gifts/": {
@@ -30,7 +32,7 @@
    "date": "2026-12-02"
   },
   "https://virtualleather.net/duffle-bag/": {
-   "hash": "faee7d45b914f114",
+   "hash": "c90613ce5898cfc5",
    "date": "2026-12-07"
   },
   "https://virtualleather.net/full-grain-leather-aprons/": {
@@ -38,11 +40,11 @@
    "date": "2026-12-01"
   },
   "https://virtualleather.net/": {
-   "hash": "19128ef84b3c2231",
+   "hash": "9a6fa2d24bf760f3",
    "date": "2026-12-07"
   },
   "https://virtualleather.net/knife-case/": {
-   "hash": "2f5991eeaad18ac1",
+   "hash": "8c7c4bc717d6ddb6",
    "date": "2026-12-07"
   },
   "https://virtualleather.net/leather-anniversary-gift/": {
@@ -61,9 +63,17 @@
    "hash": "1adc6d6acc43dd86",
    "date": "2026-12-01"
   },
+  "https://virtualleather.net/leather-duffle-bag-gift/": {
+   "hash": "75684e712a405da5",
+   "date": "2026-12-07"
+  },
   "https://virtualleather.net/leather-gifts-for-men/": {
-   "hash": "80e5570cc82c4c88",
-   "date": "2026-12-01"
+   "hash": "712805ff13b5df3e",
+   "date": "2026-12-07"
+  },
+  "https://virtualleather.net/leather-knife-roll-guide/": {
+   "hash": "f80ae64889e8f96c",
+   "date": "2026-12-07"
   },
   "https://virtualleather.net/leather-work-apron/": {
    "hash": "fa3fc7099f24d491",
