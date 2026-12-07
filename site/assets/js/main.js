@@ -612,3 +612,25 @@
     }, { threshold: 0.4 }).observe(v);
   });
 })();
+
+/* On the store's cart and checkout steps, hide the floating WhatsApp button: on phones it sat on top of
+ * Apple Pay and the "Pay securely" button. Ecwid's page type is used when it reports one; the #!/cart and
+ * #!/checkout addresses cover the moment before it does. */
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  function set(on) { root.classList.toggle('in-checkout', !!on); }
+  function fromHash() { set(/#!\/(cart|checkout)/i.test(location.hash)); }
+  fromHash();
+  window.addEventListener('hashchange', fromHash);
+  (function hook(tries) {
+    var E = window.Ecwid;
+    if (E && E.OnPageLoaded) {
+      E.OnPageLoaded.add(function (page) {
+        if (page && page.type) set(page.type === 'CART' || /^CHECKOUT|ORDER_CONFIRMATION|ORDER_FAILURE/.test(page.type));
+      });
+    } else if (tries < 40) {
+      setTimeout(function () { hook(tries + 1); }, 500);
+    }
+  })(0);
+})();

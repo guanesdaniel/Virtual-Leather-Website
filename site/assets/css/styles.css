@@ -550,3 +550,25 @@ fieldset.panel { margin: 0; min-width: 0; }
 .review-product-choice { display: flex; gap: 8px; align-items: center; margin: 4px 0; font-weight: 400; }
 .review-form .btn[disabled] { opacity: .6; cursor: wait; }
 .verified { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #e7efe3; color: #2f5d34; font-size: .8rem; font-weight: 600; }
+
+/* Phone experience (Dec 2026) */
+/* The floating WhatsApp button covered Apple Pay and "Pay securely" on the cart and checkout. */
+.in-checkout .wa-float { display: none; }
+.in-checkout .consent { right: 8px; }
+@media (max-width: 600px) {
+  /* All menu pills, Shop included, fit on one line. */
+  .mobile-nav { gap: 4px; padding: 8px 10px; justify-content: space-between; }
+  .mobile-nav a { padding: 6px 9px; font-size: .8rem; }
+  /* Two products per row so the page isn't 30 screens of single cards. */
+  .grid:has(> .product) { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .product-media { aspect-ratio: 1 / 1; }
+  .product-body { padding: 12px 12px 14px; }
+  .product-body h3 { font-size: .98rem; line-height: 1.25; }
+  .product-body p { font-size: .84rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .product-foot { flex-wrap: wrap; gap: 8px; }
+  .product-foot .btn { flex: 1 1 100%; justify-content: center; min-height: 40px; }
+  /* Wide tables scroll inside themselves instead of being cut off. */
+  .prose table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; font-size: .88rem; }
+  .prose th, .prose td { min-width: 130px; }
+}
+@media (max-width: 380px) { .mobile-nav { padding: 8px 8px; } .mobile-nav a { padding: 5px 7px; font-size: .78rem; } }
