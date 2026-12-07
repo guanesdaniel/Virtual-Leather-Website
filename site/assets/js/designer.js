@@ -1130,6 +1130,7 @@
     if (eng.extra) parts.push('Engravings: ' + eng.count + ' (' + FREE_ENGRAVINGS + ' included + ' + eng.extra + ' extra)');
     var z = apronSize(st.height, st.weight);
     if (z) parts.push('Size guide: ' + z.width + ' x ' + z.length + ' cm (pattern ' + z.pattern + (z.letter ? ' ' + z.letter : '') + ')');
+    else if (!st.height) parts.push('SIZE TO CONFIRM: no height given, ask the customer with the design proof');
     if (st.patterned) parts.push('Finish: patterned (patchwork panels)');
     if (st.notes) parts.push('Notes: ' + st.notes);
     parts.push('Designed on virtualleather.net' + (ref ? ' (ref ' + ref + ')' : ''));
@@ -1892,8 +1893,8 @@
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', function () { drawThumbs(); update(); });
 
   var MESSAGES = {
-    height: 'Please enter the wearer\'s height, for example 180 cm or 5 ft 11 in.',
-    weight: 'Please enter the wearer\'s weight, for example 85 kg or 187 lb.',
+    height: 'Please enter the wearer\'s height, for example 180 cm or 5 ft 11 in, or leave it empty.',
+    weight: 'Please enter the wearer\'s weight, for example 85 kg or 187 lb, or leave it empty.',
     email: 'Please enter a valid email address, for example name@example.com.',
     phone: 'Please enter a phone number including the country code, for example +1 555 123 4567.'
   };
@@ -2258,11 +2259,12 @@
       try { sendToWorker(mcApron(st, ref, urls)); } catch (ex) { /* never blocks the order */ }
       var options = {
         'Main Color': COLORS[st.main].ecwid,
-        'Customer Height': st.height,
-        'Customer Weight': st.weight,
+        // All four are optional for the customer but required by the store, so an empty one says so.
+        'Customer Height': st.height || 'Not given yet: ask with the design proof',
+        'Customer Weight': st.weight || 'Not given yet: ask with the design proof',
         'Description For Personalization': describe(st, ref),
-        'Email for design confirmation': st.email,
-        'Phone Number for shipping confirmation': st.phone
+        'Email for design confirmation': st.email || 'Not given: use the checkout email',
+        'Phone Number for shipping confirmation': st.phone || 'Not given: use the checkout phone'
       };
       options[style.secondary] = COLORS[st.acc].ecwid;
       lines = cartLines(st, options);

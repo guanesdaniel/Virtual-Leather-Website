@@ -162,31 +162,30 @@
 
           <fieldset class="card panel">
             <legend><span class="num">5</span> Size and contact details</legend>
-            <p class="hint">We cut every apron to fit the person who'll wear it. We use your email and phone only to send your design proof and shipping updates. See our <a href="/privacy/">privacy policy</a>.</p>
+            <p class="hint">We cut every apron to fit the person who'll wear it. All optional: if you don't know the height and weight yet, leave them empty and we'll ask when we send your design proof. Without an email or phone we use the ones you give at checkout. See our <a href="/privacy/">privacy policy</a>.</p>
             <div class="two-col">
               <div class="field">
-                <label for="height">Wearer's height <span aria-hidden="true">*</span></label>
-                <input id="height" name="height" type="text" required maxlength="20" autocomplete="off" placeholder="e.g. 180 cm or 5 ft 11 in" aria-describedby="height-error">
+                <label for="height">Wearer's height <span class="muted">(optional)</span></label>
+                <input id="height" name="height" type="text" maxlength="20" autocomplete="off" placeholder="e.g. 180 cm or 5 ft 11 in" aria-describedby="height-error">
                 <p class="error" id="height-error" aria-live="polite"></p>
               </div>
               <div class="field">
-                <label for="weight">Wearer's weight <span aria-hidden="true">*</span></label>
-                <input id="weight" name="weight" type="text" required maxlength="20" autocomplete="off" placeholder="e.g. 85 kg or 187 lb" aria-describedby="weight-error">
+                <label for="weight">Wearer's weight <span class="muted">(optional)</span></label>
+                <input id="weight" name="weight" type="text" maxlength="20" autocomplete="off" placeholder="e.g. 85 kg or 187 lb" aria-describedby="weight-error">
                 <p class="error" id="weight-error" aria-live="polite"></p>
               </div>
               <p class="size-note" id="size-note" aria-live="polite" hidden></p>
               <div class="field">
-                <label for="email">Your email <span aria-hidden="true">*</span></label>
-                <input id="email" name="email" type="email" required maxlength="120" autocomplete="email" aria-describedby="email-error" placeholder="e.g. name@example.com">
+                <label for="email">Your email <span class="muted">(optional)</span></label>
+                <input id="email" name="email" type="email" maxlength="120" autocomplete="email" aria-describedby="email-error" placeholder="e.g. name@example.com">
                 <p class="error" id="email-error" aria-live="polite"></p>
               </div>
               <div class="field">
-                <label for="phone">Your phone (WhatsApp if possible) <span aria-hidden="true">*</span></label>
-                <input id="phone" name="phone" type="tel" required minlength="6" maxlength="25" pattern="\+?[0-9 \(\)\-]{6,24}" autocomplete="tel" placeholder="+1 555 123 4567" aria-describedby="phone-error">
+                <label for="phone">Your phone (WhatsApp if possible) <span class="muted">(optional)</span></label>
+                <input id="phone" name="phone" type="tel" minlength="6" maxlength="25" pattern="\+?[0-9 \(\)\-]{6,24}" autocomplete="tel" placeholder="+1 555 123 4567" aria-describedby="phone-error">
                 <p class="error" id="phone-error" aria-live="polite"></p>
               </div>
             </div>
-            <p class="small muted" style="margin:0">* Required</p>
           </fieldset>
 
           <div class="summary" aria-labelledby="summary-title">
