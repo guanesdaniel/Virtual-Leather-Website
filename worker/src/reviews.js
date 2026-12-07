@@ -2,9 +2,7 @@
 //
 // 1. POST /order (index.js) also files a review invite for the order: the customer's email and first name, the
 //    products bought and when. Only for an order Ecwid says was paid (or that the owner later sends live).
-// 2. Every hour (the cron): CHECKIN_DAYS after the order (about when it arrives), every paid customer gets a short
-//    "has it arrived? reply if anything isn't right" email, so problems reach the owner privately and get fixed. Then
-//    invites that are due (REVIEW_DELAY_DAYS after the order: about a week after it usually
+// 2. Every hour (the cron), invites that are due (REVIEW_DELAY_DAYS after the order: about a week after it usually
 //    arrives) are emailed through SMTP2GO (secret SMTP2GO_API_KEY). Each email has a private link,
 //    virtualleather.net/review/?o=<order>&t=<token>, that works once, for 90 days. Without the key, the invites wait
 //    on the owner's page (/admin?key=…&reviews=1), with the link to send by hand.
@@ -64,7 +62,6 @@ export async function fileInvite(env, orderId, b) {
   const delay = Math.max(1, Math.min(90, Number(env.REVIEW_DELAY_DAYS) || 18));
   const invite = { orderId, email, first: s(String(t.name || '').split(/\s+/)[0], 40), name: s(t.name, 80), country: s(t.country, 4).toUpperCase(),
     products, placedAt: new Date().toISOString(), paid: status === 'PAID' || status === 'ACCEPTED',
-    checkinAfter: new Date(Date.now() + Math.max(1, Math.min(60, Number(env.CHECKIN_DAYS) || 11)) * DAY * 1000).toISOString(),
     sendAfter: new Date(Date.now() + delay * DAY * 1000).toISOString() };
   await env.DESIGNS.put('invite:' + orderId, JSON.stringify(invite), { expirationTtl: 180 * DAY });
   return invite;
@@ -125,29 +122,7 @@ Virtual Leather · virtualleather.net`;
   return { subject, text, html: body };
 }
 
-// The check-in, around delivery day: no link, no review ask, just "reply if anything isn't right". Every paid customer
-// gets it (asking only some for a review would be review gating; this goes to all, and so does the review email).
-function checkinEmail(inv) {
-  const what = productWords(inv), hi = inv.first ? `Hi ${inv.first},` : 'Hi,';
-  const subject = `Has your ${what.length < 60 ? what : 'order'} arrived?`;
-  const text = `${hi}
-
-Your ${what} from Virtual Leather should be with you about now. I hope it arrived safely.
-
-If anything isn't right, or it hasn't arrived yet, just reply to this email and I'll sort it out straight away.
-
-Thank you for ordering from us,
-Daniel
-Virtual Leather · virtualleather.net`;
-  const body = `<div style="font:16px/1.55 Georgia,serif;color:#2a1d14;max-width:520px">
-<p>${esc(hi)}</p>
-<p>Your ${esc(what)} from Virtual Leather should be with you about now. I hope it arrived safely.</p>
-<p>If anything isn't right, or it hasn't arrived yet, just reply to this email and I'll sort it out straight away.</p>
-<p>Thank you for ordering from us,<br>Daniel<br>Virtual Leather · <a href="${SITE}/" style="color:#8a4b1f">virtualleather.net</a></p></div>`;
-  return { subject, text, html: body };
-}
-
-// The cron (once an hour): emails the check-ins and invites that are due, a few at a time.
+// The cron (once an hour): emails the invites that are due, a few at a time.
 export async function sendDueInvites(env, log) {
   if (!env.SMTP2GO_API_KEY) return;
   const now = new Date().toISOString(), today = now.slice(0, 10);
@@ -158,14 +133,6 @@ export async function sendDueInvites(env, log) {
   for (const k of list.keys) {
     if (sent >= MAX_EMAILS_PER_RUN || count + sent >= MAX_INVITES_PER_DAY) break;
     const inv = await env.DESIGNS.get(k.name, 'json');
-    if (inv && inv.paid && !inv.checkedInAt && !inv.skip && inv.checkinAfter && inv.checkinAfter <= now && !(inv.sendAfter <= now)) {
-      const m = checkinEmail(inv);
-      const res = await sendMail(env, inv.email, m.subject, m.text, m.html);
-      if (res.ok) { inv.checkedInAt = now; sent++; } else { inv.checkinFailures = (inv.checkinFailures || 0) + 1; if (inv.checkinFailures >= 5) inv.checkedInAt = 'failed'; }
-      await env.DESIGNS.put(k.name, JSON.stringify(inv), { expirationTtl: 180 * DAY });
-      await log(env, res.ok ? 'checkin-email' : 'checkin-email-failed', { orderId: inv.orderId, error: res.error || undefined });
-      continue;
-    }
     if (!inv || !inv.paid || inv.emailedAt || inv.manualLink || inv.skip || inv.reviewId || inv.sendAfter > now) continue;
     // One email per customer: an earlier order already asked them.
     if (await env.DESIGNS.get('asked:' + await sha256(inv.email))) { inv.skip = 'already asked'; await env.DESIGNS.put(k.name, JSON.stringify(inv), { expirationTtl: 180 * DAY }); continue; }
