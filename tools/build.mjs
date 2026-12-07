@@ -879,6 +879,7 @@ ${products.filter((p) => p.group === 'extras').map(line).join('\n')}
 - [Full-grain vs top-grain leather aprons](${site.siteUrl}/full-grain-leather-aprons/)
 - [How to clean and care for a leather apron](${site.siteUrl}/leather-apron-care/)
 - [How to choose a leather knife roll (chef knife bag): leather vs canvas, sizes, care](${site.siteUrl}/leather-knife-roll-guide/)
+- [How to choose a leather laptop backpack: laptop size, leather grade, travel, care](${site.siteUrl}/leather-laptop-backpack-guide/)
 - [About ${site.siteName}](${site.siteUrl}/about/)
 - [Shipping and returns](${site.siteUrl}/shipping-returns/)
 ${faq.length ? `
