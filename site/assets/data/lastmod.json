@@ -1,6 +1,8 @@
 {
  "changed": [
-  "https://virtualleather.net/leather-duffle-bag-gift/"
+  "https://virtualleather.net/backpack/",
+  "https://virtualleather.net/leather-gifts-for-men/",
+  "https://virtualleather.net/leather-laptop-backpack-guide/"
  ],
  "pages": {
   "https://virtualleather.net/about/": {
@@ -12,7 +14,7 @@
    "date": "2026-12-03"
   },
   "https://virtualleather.net/backpack/": {
-   "hash": "f9b4639f861b6526",
+   "hash": "0b7faafad22f9502",
    "date": "2026-12-07"
   },
   "https://virtualleather.net/bbq-apron-gifts/": {
@@ -68,11 +70,15 @@
    "date": "2026-12-07"
   },
   "https://virtualleather.net/leather-gifts-for-men/": {
-   "hash": "712805ff13b5df3e",
+   "hash": "296af3f3ab39761d",
    "date": "2026-12-07"
   },
   "https://virtualleather.net/leather-knife-roll-guide/": {
    "hash": "f80ae64889e8f96c",
+   "date": "2026-12-07"
+  },
+  "https://virtualleather.net/leather-laptop-backpack-guide/": {
+   "hash": "e1507ebb393c868d",
    "date": "2026-12-07"
   },
   "https://virtualleather.net/leather-work-apron/": {
