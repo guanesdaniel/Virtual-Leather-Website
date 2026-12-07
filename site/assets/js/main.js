@@ -358,6 +358,9 @@
   function sendPlacedOrder(order, id) {
     if (!C.orderWorker || !window.fetch || !id) return;
     var keys = readJSON('vl_design_keys', {}) || {}, items = [], extras = [], products = [];
+    // Height, weight, email and phone are optional in the designers; an empty one reaches the store as "Not given…"
+    // (the store's fields must have something), which isn't a real value.
+    var known = function (v) { v = String(v || '').trim(); return /^Not given/i.test(v) ? '' : v; };
     (order.items || []).forEach(function (it) {
       // Every product in the order, for the review email the customer gets after delivery (worker/src/reviews.js).
       var pp = it.product || it;
@@ -374,8 +377,8 @@
         return;
       }
       if (!m || !keys[m[0]]) return;
-      items.push({ ref: m[0], key: keys[m[0]], qty: it.quantity || 1, height: o['Customer Height'] || '',
-        weight: o['Customer Weight'] || '', description: desc });
+      items.push({ ref: m[0], key: keys[m[0]], qty: it.quantity || 1, height: known(o['Customer Height']),
+        weight: known(o['Customer Weight']), description: desc });
     });
     if (!items.length && !extras.length && !products.length) return;
     // MarketCenter gets the order number the shop owner sees in Ecwid (like WCREF), not Ecwid's internal number.
@@ -388,7 +391,7 @@
       var v = '';
       (order.items || []).forEach(function (it) {
         var o = optionsOf(it);
-        Object.keys(o).forEach(function (k) { if (!v && re.test(k) && o[k].trim()) v = o[k].trim(); });
+        Object.keys(o).forEach(function (k) { if (!v && re.test(k) && o[k].trim() && !/^Not given/i.test(o[k].trim())) v = o[k].trim(); });
       });
       return v;
     };
