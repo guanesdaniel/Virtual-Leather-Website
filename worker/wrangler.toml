@@ -41,3 +41,6 @@ REVIEW_DELAY_DAYS = "18"
 REVIEW_FROM = "Daniel at Virtual Leather <danielguanes@virtualleather.info>"
 OWNER_EMAIL = "danielguanes@virtualleather.info"
 WORKER_URL = "https://vl-orders.virtualleather.workers.dev"
+# Order emails (src/insights.js): each new website order is emailed to OWNER_EMAIL with where the buyer came from,
+# and a weekly summary goes out on Monday at 08:00 UK. "0" turns both off.
+ORDER_EMAILS = "1"

@@ -38,7 +38,14 @@ function sourceOf(body) {
   for (const [re, name] of SOURCES) if (re.test(host)) return name;
   return host;
 }
-const ukTime = (iso) => { try { return new Date(iso).toLocaleString('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return iso; } };
+// "Large knife case", "2 x Simple apron + Bottle opener": short enough for a table or an email subject.
+export function productLine(products) {
+  return (products || []).map((p) => `${p.qty > 1 ? p.qty + ' x ' : ''}${shortName(p.name)}${p.size ? ' (' + String(p.size).replace(/:.*$/, '') + ')' : ''}`).join(' + ');
+}
+function shortName(n) {
+  return String(n || '').replace(/^(Personali[sz]ed|Custom|Engraved)\s+/i, '').replace(/\s+for\s+.*$/i, '').replace(/\s*[-|,].*$/, '').trim() || 'product';
+}
+export const ukTime = (iso) => { try { return new Date(iso).toLocaleString('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return iso; } };
 function deviceOf(ua) {
   if (/iPad|Tablet/i.test(ua)) return 'tablet';
   return /Mobi|Android|iPhone/i.test(ua) ? 'mobile' : 'desktop';
@@ -87,7 +94,7 @@ export async function statsPage(env, days) {
   const since = new Date(Date.now() - (days - 1) * 86400000).toISOString().slice(0, 10);
   const stub = env.STATS.get(env.STATS.idFromName('all'));
   const rows = await stub.report(since);
-  const orders = await stub.orders(since);
+  const orders = (await stub.sales(since, { withOld: true })).filter((o) => !o.owner);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const byDay = {};
   const totals = {};
@@ -109,9 +116,9 @@ export async function statsPage(env, days) {
 td,th{border:1px solid #ddd;padding:5px 8px;text-align:right}td:first-child,th:first-child{text-align:left}h1{font-size:20px}h2{font-size:16px;margin:18px 0 6px}.wrap{overflow-x:auto}</style>
 <h1>Visitors, last ${days} days</h1>
 <h2>Orders and where they came from</h2>
-${orders.length ? `<div class="wrap"><table><tr><th>Order</th><th>Time (UK)</th><th>Came from</th><th>Campaign medium</th><th>First page they saw</th><th>Device</th></tr>
-${orders.map((o) => `<tr><td>#${esc(o.id)}</td><td>${esc(ukTime(o.ts))}</td><td>${esc(o.source)}</td><td>${esc(o.medium || '')}</td><td>${esc(o.landing || '')}</td><td>${esc(o.device)}</td></tr>`).join('\n')}</table></div>
-<p>Where the visit in which they ordered began. "direct" means they typed the address, used a bookmark, or came from an app that hides it (ChatGPT's app often does). "unknown": the browser didn't keep it.</p>` : '<p>None yet (orders are listed from 3 Dec 2026).</p>'}
+${orders.length ? `<div class="wrap"><table><tr><th>Order</th><th>Time (UK)</th><th>What</th><th>Value</th><th>Came from</th><th>Campaign medium</th><th>First page they saw</th><th>Device</th></tr>
+${orders.map((o) => `<tr><td>#${esc(o.id)}</td><td>${esc(ukTime(o.ts))}</td><td>${esc(productLine(o.products))}</td><td>${o.total ? '$' + Math.round(o.total) : ''}</td><td>${esc(o.source || 'not counted')}</td><td>${esc(o.medium || '')}</td><td>${esc(o.landing || '')}</td><td>${esc(o.device || '')}</td></tr>`).join('\n')}</table></div>
+<p>Where the visit in which they ordered began. "direct" means they typed the address, used a bookmark, or came from an app that hides it (ChatGPT's app often does). "unknown": the browser didn't keep it. "not counted": the buyer's browser blocked the count. Orders before 8 Dec 2026 show Ecwid's internal number and no products.</p>` : '<p>None yet (orders are listed from 3 Dec 2026).</p>'}
 <p>Everyone who visited, whether or not they allowed cookies (robots and your own browser left out). Each step is counted once per page.</p>
 <div class="wrap"><table><tr><th>Day</th>${cols.map((c) => `<th>${names[c]}</th>`).join('')}</tr>
 ${dayList.map((d) => `<tr><td>${d}</td>${cols.map((c) => `<td>${byDay[d][c] || 0}</td>`).join('')}</tr>`).join('\n')}
@@ -126,7 +133,34 @@ export class Stats extends DurableObject {
     this.sql = ctx.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS counts (day TEXT NOT NULL, kind TEXT NOT NULL, key TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, kind, key))');
     this.sql.exec('CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, ts TEXT NOT NULL, source TEXT NOT NULL, medium TEXT, landing TEXT, device TEXT)');
+    // Each website order as the shop page sent it to POST /order (insights.js): the Ecwid order number the owner sees,
+    // the number the visitor count got with "paid" (count_id, to find where the buyer came from), what was bought,
+    // its value and the delivery country. No name, email, address or phone.
+    this.sql.exec('CREATE TABLE IF NOT EXISTS sales (id TEXT PRIMARY KEY, count_id TEXT, ts TEXT NOT NULL, total REAL, products TEXT, country TEXT, paid INTEGER, owner INTEGER, emailed INTEGER NOT NULL DEFAULT 0)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)');
   }
+  addSale(o) {
+    // The first report wins (a reload of the thank-you page sends it again).
+    this.sql.exec('INSERT OR IGNORE INTO sales (id, count_id, ts, total, products, country, paid, owner) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      o.id, o.countId, o.ts, o.total, JSON.stringify(o.products || []), o.country, o.paid ? 1 : 0, o.owner ? 1 : 0);
+  }
+  // Orders with where their buyer came from (null until the "paid" count arrives), newest first. Orders counted
+  // before sales were kept (3-7 Dec 2026) come from the orders table alone.
+  sales(since, opts) {
+    const rows = this.sql.exec(`SELECT s.id, s.count_id, s.ts, s.total, s.products, s.country, s.paid, s.owner, s.emailed,
+      o.source, o.medium, o.landing, o.device FROM sales s LEFT JOIN orders o ON o.id = s.count_id
+      WHERE s.ts >= ? ${opts && opts.unsent ? 'AND s.emailed = 0' : ''} ORDER BY s.ts DESC LIMIT 300`, since).toArray();
+    for (const r of rows) { try { r.products = JSON.parse(r.products || '[]'); } catch (e) { r.products = []; } }
+    if (opts && opts.withOld) {
+      const known = new Set(rows.map((r) => r.count_id));
+      for (const o of this.orders(since)) if (!known.has(o.id)) rows.push(Object.assign({ products: [], count_id: o.id }, o));
+      rows.sort((a, b) => (a.ts < b.ts ? 1 : -1));
+    }
+    return rows;
+  }
+  markEmailed(id) { this.sql.exec('UPDATE sales SET emailed = 1 WHERE id = ?', id); }
+  getMeta(k) { const r = this.sql.exec('SELECT v FROM meta WHERE k = ?', k).toArray()[0]; return r ? r.v : null; }
+  setMeta(k, v) { this.sql.exec('INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v', k, String(v)); }
   add(day, rows) {
     for (const [kind, key] of rows) {
       this.sql.exec('INSERT INTO counts (day, kind, key, n) VALUES (?, ?, ?, 1) ON CONFLICT (day, kind, key) DO UPDATE SET n = n + 1', day, kind, key);
@@ -144,6 +178,7 @@ export class Stats extends DurableObject {
     const cutoff = new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10);
     this.sql.exec('DELETE FROM counts WHERE day < ?', cutoff);
     this.sql.exec('DELETE FROM orders WHERE ts < ?', cutoff);
+    this.sql.exec('DELETE FROM sales WHERE ts < ?', cutoff);
     return this.sql.exec('SELECT day, kind, key, n FROM counts WHERE day >= ? ORDER BY day', since).toArray();
   }
 }

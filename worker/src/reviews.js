@@ -78,7 +78,7 @@ export async function markInvitePaid(env, orderId) {
 
 /* ---------- 2. Emails ---------- */
 
-async function sendMail(env, to, subject, text, htmlBody) {
+export async function sendMail(env, to, subject, text, htmlBody) {
   if (!env.SMTP2GO_API_KEY) return { ok: false, error: 'no SMTP2GO_API_KEY' };
   const r = await fetch('https://api.smtp2go.com/v3/email/send', { method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Smtp2go-Api-Key': env.SMTP2GO_API_KEY },
