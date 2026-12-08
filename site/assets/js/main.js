@@ -358,6 +358,9 @@
   function sendPlacedOrder(order, id) {
     if (!C.orderWorker || !window.fetch || !id) return;
     var keys = readJSON('vl_design_keys', {}) || {}, items = [], extras = [], products = [];
+    // Height, weight, email and phone are optional in the designers; an empty one reaches the store as "Not given…"
+    // (the store's fields must have something), which isn't a real value.
+    var known = function (v) { v = String(v || '').trim(); return /^Not given/i.test(v) ? '' : v; };
     (order.items || []).forEach(function (it) {
       // Every product in the order, for the review email the customer gets after delivery (worker/src/reviews.js).
       var pp = it.product || it;
@@ -377,8 +380,8 @@
         return;
       }
       if (!m || !keys[m[0]]) return;
-      items.push({ ref: m[0], key: keys[m[0]], qty: it.quantity || 1, height: o['Customer Height'] || '',
-        weight: o['Customer Weight'] || '', description: desc });
+      items.push({ ref: m[0], key: keys[m[0]], qty: it.quantity || 1, height: known(o['Customer Height']),
+        weight: known(o['Customer Weight']), description: desc });
     });
     if (!items.length && !extras.length && !products.length) return;
     // MarketCenter gets the order number the shop owner sees in Ecwid (like WCREF), not Ecwid's internal number.
@@ -391,7 +394,7 @@
       var v = '';
       (order.items || []).forEach(function (it) {
         var o = optionsOf(it);
-        Object.keys(o).forEach(function (k) { if (!v && re.test(k) && o[k].trim()) v = o[k].trim(); });
+        Object.keys(o).forEach(function (k) { if (!v && re.test(k) && o[k].trim() && !/^Not given/i.test(o[k].trim())) v = o[k].trim(); });
       });
       return v;
     };
@@ -617,4 +620,108 @@
       });
     }, { threshold: 0.4 }).observe(v);
   });
+})();
+
+/* On the store's cart and checkout steps, hide the floating WhatsApp button: on phones it sat on top of
+ * Apple Pay and the "Pay securely" button. Ecwid's page type is used when it reports one; the #!/cart and
+ * #!/checkout addresses cover the moment before it does. */
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  function set(on) { root.classList.toggle('in-checkout', !!on); }
+  function fromHash() { set(/#!\/(cart|checkout)/i.test(location.hash)); }
+  fromHash();
+  window.addEventListener('hashchange', fromHash);
+  (function hook(tries) {
+    var E = window.Ecwid;
+    if (E && E.OnPageLoaded) {
+      E.OnPageLoaded.add(function (page) {
+        if (page && page.type) set(page.type === 'CART' || /^CHECKOUT|ORDER_CONFIRMATION|ORDER_FAILURE/.test(page.type));
+      });
+    } else if (tries < 40) {
+      setTimeout(function () { hook(tries + 1); }, 500);
+    }
+  })(0);
+})();
+
+/* Phones: once the big preview of a designer (aprons on the home page, and the duffle bag, backpack and knife
+ * roll pages) scrolls out of view while the customer is still in the designer, a small copy stays pinned under
+ * the header and follows every change. Tapping it grows it into a big preview right there (no scrolling), and a
+ * second tap, a tap outside it or Escape shrinks it back. Wide screens already keep the
+ * preview beside the options (sticky), so this never shows there. */
+(function () {
+  'use strict';
+  var stage = document.getElementById('apron-preview') || document.getElementById('pd-preview');
+  var form = document.getElementById('designer-form') || document.getElementById('pd-form');
+  var big = stage && stage.closest('.preview');
+  if (!big || !form || !window.IntersectionObserver || !window.MutationObserver) return;
+  var wide = window.matchMedia('(min-width: 980px)');
+  var mini = document.createElement('button');
+  mini.type = 'button';
+  mini.className = 'mini-preview';
+  mini.hidden = true;
+  mini.setAttribute('aria-label', 'Enlarge the preview');
+  mini.setAttribute('aria-expanded', 'false');
+  var shade = document.createElement('div');
+  shade.className = 'mini-shade';
+  shade.hidden = true;
+  document.body.appendChild(shade);
+  document.body.appendChild(mini);
+  var bigVisible = true, formVisible = false, dirty = true, open = false, ratio = 2 / 3;
+
+  function copy() {
+    var svg = stage.querySelector('svg');
+    mini.textContent = '';
+    if (!svg) return;
+    var c = svg.cloneNode(true);
+    // The copy keeps using the big preview's gradients and filters (url(#...)), so it drops its own ids
+    // and text alternatives to avoid duplicates; it is a visual shortcut only.
+    c.querySelectorAll('[id]').forEach(function (n) { if (n.tagName.toLowerCase() !== 'defs' && !n.closest('defs')) n.removeAttribute('id'); });
+    var d = c.querySelector('defs'); if (d) d.remove();
+    c.querySelectorAll('title, desc').forEach(function (n) { n.remove(); });
+    c.removeAttribute('aria-labelledby');
+    c.setAttribute('aria-hidden', 'true');
+    c.setAttribute('focusable', 'false');
+    var vb = (c.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+    if (vb.length === 4 && vb[3]) ratio = vb[2] / vb[3];
+    mini.classList.toggle('is-wide', ratio > 1.1);
+    if (open) mini.style.width = bigWidth() + 'px';
+    mini.appendChild(c);
+    dirty = false;
+  }
+  function place() {
+    var h = document.querySelector('.site-header');
+    var top = h ? Math.max(0, h.getBoundingClientRect().bottom) : 0;
+    mini.style.top = (top + 8) + 'px';
+  }
+  // As wide as the screen allows, but short enough to fit under the header with its label.
+  function bigWidth() {
+    var top = parseFloat(mini.style.top) || 80, room = window.innerHeight - top - 48;
+    return Math.round(Math.min(window.innerWidth - 16, 560, room * ratio + 12));
+  }
+  function setOpen(on) {
+    if (on === open) return;
+    open = on;
+    mini.classList.toggle('is-open', on);
+    mini.setAttribute('aria-expanded', String(on));
+    mini.setAttribute('aria-label', on ? 'Shrink the preview' : 'Enlarge the preview');
+    mini.style.width = on ? bigWidth() + 'px' : '';
+    if (on) { shade.hidden = false; requestAnimationFrame(function () { shade.classList.add('is-on'); }); }
+    else { shade.classList.remove('is-on'); setTimeout(function () { if (!open) shade.hidden = true; }, 250); }
+  }
+  function sync() {
+    var show = !wide.matches && !bigVisible && formVisible;
+    if (show && dirty) copy();
+    if (show) place();
+    if (!show) setOpen(false);
+    if (mini.hidden === show) mini.hidden = !show;
+  }
+  new MutationObserver(function () { dirty = true; if (!mini.hidden) copy(); }).observe(stage, { childList: true, subtree: true, attributes: true, characterData: true });
+  new IntersectionObserver(function (es) { bigVisible = es[es.length - 1].isIntersecting; sync(); }, { rootMargin: '-90px 0px 0px 0px', threshold: 0.08 }).observe(stage);
+  new IntersectionObserver(function (es) { formVisible = es[es.length - 1].isIntersecting; sync(); }, { rootMargin: '-200px 0px -120px 0px' }).observe(form);
+  if (wide.addEventListener) wide.addEventListener('change', sync);
+  window.addEventListener('resize', function () { if (!mini.hidden) { place(); if (open) mini.style.width = bigWidth() + 'px'; } });
+  mini.addEventListener('click', function () { setOpen(!open); });
+  shade.addEventListener('click', function () { setOpen(false); });
+  document.addEventListener('keydown', function (e) { if (open && e.key === 'Escape') { setOpen(false); mini.focus(); } });
 })();
