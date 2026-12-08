@@ -174,6 +174,16 @@ ${missing.map((q) => `      <details><summary>${esc(q.name)}</summary><div><p>${
 `;
 }
 
+// FAQ data read from the questions a page shows (its <div class="faq"> block), for pages that opt in with
+// "faqFromPage": true, so the structured data can never say something the page doesn't.
+function faqJsonld(body) {
+  const block = body.match(/<div class="faq">([\s\S]*?)\n\s*<\/div>\n/);
+  if (!block) return null;
+  const text = (h) => unesc(h.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').replace(/ ([.,;:!?])/g, '$1').trim();
+  const qs = [...block[1].matchAll(/<details><summary>([\s\S]*?)<\/summary><div>([\s\S]*?)<\/div><\/details>/g)]
+    .map((m) => ({ '@type': 'Question', name: text(m[1]), acceptedAnswer: { '@type': 'Answer', text: text(m[2]) } }));
+  return qs.length ? { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: qs } : null;
+}
 
 // The picture a page offers when it's shared or shown by search engines and AI assistants (og:image): a JPEG
 // copy of that page's own main photo, made at build time. JPEG because not every app reads WebP (link
@@ -463,7 +473,7 @@ for (const file of pageFiles) {
   const bodySrc = src.slice(m[0].length);
   page.body = await render(bodySrc + visibleFaq(page, bodySrc), page);
   const crumbs = breadcrumbJsonld(page.body, page.canonical);
-  page.jsonldTag = [page.jsonld, crumbs].filter(Boolean)
+  page.jsonldTag = [page.jsonld, crumbs, page.faqFromPage && faqJsonld(page.body)].filter(Boolean)
     .map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('\n');
   const html = await render(await read('src/partials/layout.html'), page);
   const dest = slug === 'index' ? 'index.html' : slug === '404' ? '404.html' : `${slug}/index.html`;
