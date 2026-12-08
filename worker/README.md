@@ -78,6 +78,26 @@ See them at `https://vl-orders.<subdomain>.workers.dev/admin?key=<ADMIN_KEY>&sta
 visits, page views and each step per day, where visitors came from, their first page, the most viewed pages and
 the device type.
 
+## Order emails and the weekly summary (`src/insights.js`)
+
+So every order teaches us where sales come from, without anyone having to look:
+
+1. `POST /order` also keeps each order in the visitor count's Durable Object (table `sales`): the Ecwid order number,
+   the products (name, quantity, size), the value and the delivery country. No name, email, address or phone. The shop
+   page sends the number the visitor count got with "paid" (`countId`), so each order is matched with where its buyer
+   came from (the `orders` table).
+2. **Each new order** is emailed to `OWNER_EMAIL` by the cron once its "paid" count is in (or after an hour without
+   one): what was bought, the value, where the buyer came from, their first page, phone or computer, one plain
+   sentence on what that means, and this month's website orders by source.
+3. **Every Monday at 08:00 UK** a weekly summary goes to `OWNER_EMAIL`: the last 7 days next to the 7 before (orders,
+   visits by source, first pages, the steps from visit to paid) with short notes on what changed and what to look at
+   (AI assistants against search, social media, unpaid checkouts, designs not added to the cart, pages that bring
+   visitors but no sales).
+4. The owner's own test orders (his browser marked with `?me=on`) are left out.
+
+Needs `SMTP2GO_API_KEY` and `OWNER_EMAIL` (both already used by the review emails). `ORDER_EMAILS = "0"` turns both
+emails off. The counter page (`&stats=N`) shows the same orders with their products and value.
+
 ## Reviews from website buyers (`src/reviews.js`)
 
 Customers who order on the website are asked for a review, and approved reviews show on the product pages with

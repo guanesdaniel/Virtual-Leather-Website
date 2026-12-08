@@ -16,6 +16,8 @@
 // 6. Reviews        Verified reviews from website buyers (reviews.js): /review (the review page), /review-admin
 //                   (the owner approves), /reviews.json (the approved ones, for the website build), and the
 //                   review emails, sent by the cron once an hour. &reviews=1 on the owner's page lists them.
+// 7. Order insights Each new order emailed to the owner with where the buyer came from, and a weekly summary on
+//                   Monday morning (insights.js). ORDER_EMAILS = "0" turns both off.
 //
 // Secrets (set in Cloudflare, never in this file): MC_STORE_KEY, ADMIN_KEY, SMTP2GO_API_KEY (review emails).
 // Settings (wrangler.toml [vars]): MC_URL, ALLOWED_ORIGINS, CLOUDINARY_PREFIX, DRY_RUN, V2_LIVE, REVIEW_DELAY_DAYS,
@@ -29,6 +31,7 @@
 
 import { hit, statsPage, Stats } from './stats.js';
 import { fileInvite, markInvitePaid, sendDueInvites, reviewEndpoint, reviewAdmin, reviewsPage, approvedList } from './reviews.js';
+import { noteSale, runInsights } from './insights.js';
 export { Stats };
 
 const DAY = 86400;
@@ -78,6 +81,8 @@ export default {
     ctx.waitUntil(retryPending(env));
     // Review emails once an hour (the cron runs every 15 minutes), so the KV listing stays well inside the free plan.
     if (new Date(event.scheduledTime).getUTCMinutes() < 15) ctx.waitUntil(sendDueInvites(env, log).catch((e) => log(env, 'error', { where: 'review emails', error: String(e.message || e) })));
+    // New orders emailed to the owner with where the buyer came from, and on Monday morning the weekly summary.
+    ctx.waitUntil(runInsights(env, event.scheduledTime, log).catch((e) => log(env, 'error', { where: 'order insights', error: String(e.message || e) })));
   }
 };
 
@@ -179,6 +184,8 @@ async function placedOrder(req, env, ctx) {
   if (!/^[A-Za-z0-9-]{1,40}$/.test(orderId)) return json({ error: 'orderId' }, 400, h);
   // Every order with an email gets a review invite (reviews.js), whatever it has in it.
   try { await fileInvite(env, orderId, b); } catch (e) { await log(env, 'error', { where: 'review invite', orderId, error: String(e.message || e) }); }
+  // Every order is also kept (what, value, country) for the owner's order email and weekly summary (insights.js).
+  try { await noteSale(env, orderId, b); } catch (e) { await log(env, 'error', { where: 'order insights', orderId, error: String(e.message || e) }); }
   if (await env.DESIGNS.get('order:' + orderId)) return json({ ok: true, duplicate: true }, 200, h);
   const s = (v, n) => String(v == null ? '' : v).slice(0, n);
   const items = [];

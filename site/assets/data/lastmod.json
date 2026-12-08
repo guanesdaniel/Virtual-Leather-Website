@@ -1,8 +1,6 @@
 {
  "changed": [
-  "https://virtualleather.net/backpack/",
-  "https://virtualleather.net/leather-gifts-for-men/",
-  "https://virtualleather.net/leather-laptop-backpack-guide/"
+  "https://virtualleather.net/privacy/"
  ],
  "pages": {
   "https://virtualleather.net/about/": {
@@ -86,8 +84,8 @@
    "date": "2026-12-02"
   },
   "https://virtualleather.net/privacy/": {
-   "hash": "b4af25abcb57d6dd",
-   "date": "2026-12-03"
+   "hash": "f642153518c76873",
+   "date": "2026-12-08"
   },
   "https://virtualleather.net/shipping-returns/": {
    "hash": "f92f98e85f720de0",

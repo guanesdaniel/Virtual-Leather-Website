@@ -301,6 +301,7 @@
 
   window.VL = window.VL || {};
   window.VL.track = track;
+  window.VL.owner = owner;   // the owner's own browser (?me=on): his test orders are left out of the order emails
   window.VL.consent = {
     get: function () { return state; },
     ecwid: function () { return ecwidConsent(state); },
