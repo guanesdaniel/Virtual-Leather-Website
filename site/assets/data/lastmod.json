@@ -1,5 +1,7 @@
 {
- "changed": [],
+ "changed": [
+  "https://virtualleather.net/cookies/"
+ ],
  "pages": {
   "https://virtualleather.net/about/": {
    "hash": "1e4ab6f51ebc045f",
@@ -22,8 +24,8 @@
    "date": "2026-12-01"
   },
   "https://virtualleather.net/cookies/": {
-   "hash": "9ee6c2f196266c8d",
-   "date": "2026-12-03"
+   "hash": "293e116b46769791",
+   "date": "2026-12-08"
   },
   "https://virtualleather.net/custom-logo-aprons/": {
    "hash": "f1e96a8207f5f39d",
