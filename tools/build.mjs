@@ -667,6 +667,19 @@ await fs.writeFile(path.join(outDir, '.nojekyll'), '');
 // Shipping (free, from Colombia), handling time and returns are also set in Merchant Center itself.
 const us = (s) => s.replace(/personalis/g, 'personaliz').replace(/Personalis/g, 'Personaliz'); // US spelling for US shoppers
 const FEED_TYPE = { aprons: 'Leather aprons', more: 'Leather bags & cases' };
+// Google product category (Google's taxonomy, by its full name), which Pinterest and Microsoft also read: without
+// it Pinterest shows our pins less in its recommendations and search. Kitchen and BBQ aprons count as food
+// service uniforms; work aprons (barber, forging, woodworking) as uniforms in general.
+const FOOD = 'Apparel & Accessories > Clothing > Uniforms > Food Service Uniforms';
+const GOOGLE_CATEGORY = {
+  619498562: FOOD, 738486114: FOOD, 619505538: FOOD,
+  619492033: 'Apparel & Accessories > Clothing > Uniforms',
+  619501025: 'Apparel & Accessories > Clothing > Uniforms',
+  619498560: 'Apparel & Accessories > Clothing > Uniforms',
+  619492031: 'Home & Garden > Kitchen & Dining > Kitchen Tools & Utensils',
+  619488531: 'Luggage & Bags > Backpacks',
+  619501024: 'Luggage & Bags > Duffel Bags',
+};
 const feedItems = products.filter((p) => FEED_TYPE[p.group]).map((p) => {
   const photos = productPhotos(p).map(([n]) => imgUrl(n));
   const about = (galleryData[p.gallery] || {}).about || p.description || p.summary;
@@ -683,6 +696,7 @@ const feedItems = products.filter((p) => FEED_TYPE[p.group]).map((p) => {
     ['g:condition', 'new'],
     ['g:brand', site.siteName],
     ['g:identifier_exists', 'no'],
+    ...(GOOGLE_CATEGORY[p.id] ? [['g:google_product_category', GOOGLE_CATEGORY[p.id]]] : []),
     ['g:product_type', `${FEED_TYPE[p.group]} > ${p.name}`],
     ['g:material', 'Full-grain leather'],
     ['g:color', 'Brown'],
