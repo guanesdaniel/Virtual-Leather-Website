@@ -489,11 +489,13 @@ const tick = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"
 const GROUP_LABEL = { aprons: 'Leather aprons', more: 'Leather bags & cases', extras: 'Extras & leather care' };
 const engravingLine = FLAGS.extraEngraving ? 'Two engravings included (name, phrase or logo), extra spots $5 each' : 'Name, phrase or logo engraving included, at no extra cost';
 
+const AFTERCARE = 'Help after delivery: if a strap, rivet or stitch ever needs attention, message us and we\'ll help';
+const SPLIT_USE = 'Worn every day by blacksmiths, forgers and tattoo artists. It isn\'t certified welding safety gear';
 function productFacts(p) {
-  if (p.group === 'aprons') return ['Made to measure from the wearer\'s height and build', 'Full-grain Colombian leather, 1.6 mm thick, handmade', engravingLine,
-    'Tan, dark brown or black leather, with pockets and straps in a matching or contrasting color', 'Free live preview online, then a design proof to approve before we start', 'Made in 1 to 3 days after you approve, then tracked shipping (3 to 5 days to the US)', 'Free shipping to the US with import duties paid (nothing to pay on delivery); $15 per order to Europe'];
-  if (p.group === 'more') return ['Full-grain Colombian leather, 1.6 mm thick, handmade', 'Personalized with your name, phrase or logo',
-    'Design proof to approve before we start', 'Made in 1 to 3 days after you approve, then tracked shipping (3 to 5 days to the US)', 'Free shipping to the US with import duties paid (nothing to pay on delivery); $15 per order to Europe'];
+  if (p.group === 'aprons') return ['Made to measure from the wearer\'s height and build', 'Full-grain Colombian cowhide, 1.6 mm thick, handmade', engravingLine,
+    'Tan, dark brown or black leather, with pockets and straps in a matching or contrasting color', 'Free live preview online, then a design proof to approve before we start', 'Made in 1 to 3 days after you approve, then tracked shipping (3 to 5 days to the US)', 'Free shipping to the US with import duties paid (nothing to pay on delivery); $15 per order to Europe', AFTERCARE, ...(p.id === '619501025' ? [SPLIT_USE] : [])];
+  if (p.group === 'more') return ['Full-grain Colombian cowhide, 1.6 mm thick, handmade', 'Personalized with your name, phrase or logo',
+    'Design proof to approve before we start', 'Made in 1 to 3 days after you approve, then tracked shipping (3 to 5 days to the US)', 'Free shipping to the US with import duties paid (nothing to pay on delivery); $15 per order to Europe', AFTERCARE];
   return ['Shipped from Colombia with tracking', 'Ships free with your order'];
 }
 

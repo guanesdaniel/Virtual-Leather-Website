@@ -1,11 +1,11 @@
 {
  "changed": [
-  "https://virtualleather.net/duffle-bag/"
+  "https://virtualleather.net/"
  ],
  "pages": {
   "https://virtualleather.net/about/": {
-   "hash": "1e4ab6f51ebc045f",
-   "date": "2026-12-01"
+   "hash": "439cfdf7bf33fb67",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/accessibility/": {
    "hash": "329b5eef4373f0c4",
@@ -28,8 +28,8 @@
    "date": "2026-12-08"
   },
   "https://virtualleather.net/custom-logo-aprons/": {
-   "hash": "f1e96a8207f5f39d",
-   "date": "2026-12-02"
+   "hash": "08eb51802d86582d",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/duffle-bag/": {
    "hash": "54b65744bc9dd428",
@@ -40,8 +40,8 @@
    "date": "2026-12-01"
   },
   "https://virtualleather.net/": {
-   "hash": "9a6fa2d24bf760f3",
-   "date": "2026-12-07"
+   "hash": "4f0847cc09d3a44e",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/knife-case/": {
    "hash": "8c7c4bc717d6ddb6",
@@ -80,8 +80,8 @@
    "date": "2026-12-07"
   },
   "https://virtualleather.net/leather-work-apron/": {
-   "hash": "fa3fc7099f24d491",
-   "date": "2026-12-02"
+   "hash": "b77921ea1418294e",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/privacy/": {
    "hash": "f642153518c76873",
@@ -100,28 +100,28 @@
    "date": "2026-12-03"
   },
   "https://virtualleather.net/products/bbq-leather-apron-beer-holder/": {
-   "hash": "95e9ad5aaf3e965c",
-   "date": "2026-12-07"
+   "hash": "373debbcc44f7755",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/products/patterned-bbq-leather-apron/": {
-   "hash": "21078bc196e43156",
-   "date": "2026-12-07"
+   "hash": "cc71a1d4b82e7f84",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/products/barber-leather-apron/": {
-   "hash": "121b0126a291c6e6",
-   "date": "2026-12-07"
+   "hash": "d16131504647de42",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/products/simple-leather-apron/": {
-   "hash": "9dadeaa61a97dd54",
-   "date": "2026-12-07"
+   "hash": "1cb779a75c7738da",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/products/split-leg-leather-apron/": {
-   "hash": "b17d0d2f52f51cb1",
-   "date": "2026-12-07"
+   "hash": "3c49e1730a4ce104",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/products/woodworking-leather-apron/": {
-   "hash": "cf46cb200b642d94",
-   "date": "2026-12-07"
+   "hash": "29b78ae6bf541ae4",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/products/leather-apron-wings/": {
    "hash": "880e937cc73ff9e1",
