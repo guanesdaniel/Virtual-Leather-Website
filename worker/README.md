@@ -124,10 +124,8 @@ collected on our own site, unlike the Etsy ones).
 1. **Invite.** Every order the shop page sends to `POST /order` that has an email (whatever is in it) files a review
    invite: first name, email, country and the products bought. Only a paid order is invited (or a held one once the
    owner sends it live, or marks it paid on the reviews page).
-2. **Check-in.** `CHECKIN_DAYS` (11) after the order, about when it arrives, every paid customer gets a short email
-   from `REVIEW_FROM`: "Has it arrived? If anything isn't right, reply and I'll sort it out." No review ask, so
-   problems reach the owner privately and get fixed before the review email.
-   **Review email.** `REVIEW_DELAY_DAYS` (18) after the order, about a week after it usually arrives, the cron (once an
+2. **Review email.** When the parcel is delivered, the owner taps **Delivered** next to the order on the reviews page
+   (later the workshop's tracking will do it). `REVIEW_DAYS_AFTER_DELIVERY` (2) days after that, the cron (once an
    hour) emails the customer from `REVIEW_FROM` through SMTP2GO, with a private link to
    `virtualleather.net/review/?o=<order>&t=<token>`. The link works once, for 90 days. One email per customer (not
    one per order), at most 20 a day. Replies go to the owner's inbox.
@@ -141,8 +139,9 @@ collected on our own site, unlike the Etsy ones).
    main, or the 6-hourly refresh).
 
 All reviews and invites: `https://vl-orders.<subdomain>.workers.dev/admin?key=<ADMIN_KEY>&reviews=1`. From there a
-review can be approved or rejected (or changed later), an unpaid order marked paid, or an order left out ("don't
-ask").
+review can be approved or rejected (or changed later), an order marked Delivered, the review email sent at once
+("Send review email now", also for testing with your own order), an unpaid order marked paid, or an order left out
+("don't ask").
 
 **Setup (once):** SMTP2GO > Sending > API Keys > Add API Key (permission "Emails: send"), then add it in Cloudflare
 (Workers & Pages > vl-orders > Settings > Variables and Secrets) as the secret `SMTP2GO_API_KEY`. Until then, no
