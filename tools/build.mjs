@@ -899,6 +899,7 @@ ${products.filter((p) => p.group === 'extras').map(line).join('\n')}
 - [Leather work and shop aprons for woodworkers, blacksmiths and tattoo artists](${site.siteUrl}/leather-work-apron/)
 - [Leather gifts for men](${site.siteUrl}/leather-gifts-for-men/)
 - [Personalized leather duffle bag gift ideas (weekender, travel and gym bag)](${site.siteUrl}/leather-duffle-bag-gift/)
+- [Personalized leather groomsmen gifts: duffle bags, aprons and knife rolls with each name](${site.siteUrl}/groomsmen-gifts/)
 - [Leather gift for a 3rd wedding anniversary](${site.siteUrl}/leather-anniversary-gift/)
 - [Christmas gifts for employees and clients](${site.siteUrl}/christmas-gifts-for-employees/)
 - [Leather apron size guide by height (cm and inches)](${site.siteUrl}/leather-apron-size-guide/)
