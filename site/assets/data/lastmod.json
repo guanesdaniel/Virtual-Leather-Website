@@ -1,6 +1,12 @@
 {
  "changed": [
-  "https://virtualleather.net/"
+  "https://virtualleather.net/",
+  "https://virtualleather.net/products/bbq-leather-apron-beer-holder/",
+  "https://virtualleather.net/products/patterned-bbq-leather-apron/",
+  "https://virtualleather.net/products/barber-leather-apron/",
+  "https://virtualleather.net/products/simple-leather-apron/",
+  "https://virtualleather.net/products/split-leg-leather-apron/",
+  "https://virtualleather.net/products/woodworking-leather-apron/"
  ],
  "pages": {
   "https://virtualleather.net/about/": {
@@ -40,7 +46,7 @@
    "date": "2026-12-01"
   },
   "https://virtualleather.net/": {
-   "hash": "4f0847cc09d3a44e",
+   "hash": "35202da869c4ea1a",
    "date": "2026-12-09"
   },
   "https://virtualleather.net/knife-case/": {
@@ -100,27 +106,27 @@
    "date": "2026-12-03"
   },
   "https://virtualleather.net/products/bbq-leather-apron-beer-holder/": {
-   "hash": "373debbcc44f7755",
+   "hash": "ccfb833307960c15",
    "date": "2026-12-09"
   },
   "https://virtualleather.net/products/patterned-bbq-leather-apron/": {
-   "hash": "cc71a1d4b82e7f84",
+   "hash": "34b410b339afc880",
    "date": "2026-12-09"
   },
   "https://virtualleather.net/products/barber-leather-apron/": {
-   "hash": "d16131504647de42",
+   "hash": "18bd090c70577e3b",
    "date": "2026-12-09"
   },
   "https://virtualleather.net/products/simple-leather-apron/": {
-   "hash": "1cb779a75c7738da",
+   "hash": "bc3a5685399ed072",
    "date": "2026-12-09"
   },
   "https://virtualleather.net/products/split-leg-leather-apron/": {
-   "hash": "3c49e1730a4ce104",
+   "hash": "c2f73f8daa611349",
    "date": "2026-12-09"
   },
   "https://virtualleather.net/products/woodworking-leather-apron/": {
-   "hash": "29b78ae6bf541ae4",
+   "hash": "7df60064932bc8f4",
    "date": "2026-12-09"
   },
   "https://virtualleather.net/products/leather-apron-wings/": {

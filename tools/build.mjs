@@ -492,7 +492,7 @@ const engravingLine = FLAGS.extraEngraving ? 'Two engravings included (name, phr
 const AFTERCARE = 'Help after delivery: if a strap, rivet or stitch ever needs attention, message us and we\'ll help';
 const SPLIT_USE = 'Worn every day by blacksmiths, forgers and tattoo artists. It isn\'t certified welding safety gear';
 function productFacts(p) {
-  if (p.group === 'aprons') return ['Made to measure from the wearer\'s height and build', 'Full-grain Colombian cowhide, 1.6 mm thick, handmade', engravingLine,
+  if (p.group === 'aprons') return ['Made to measure from the wearer\'s height and build', 'Full-grain Colombian cowhide, 1.6 mm thick, handmade', 'Weighs about 800 g (1.8 lb) with its bag and accessories', engravingLine,
     'Tan, dark brown or black leather, with pockets and straps in a matching or contrasting color', 'Free live preview online, then a design proof to approve before we start', 'Made in 1 to 3 days after you approve, then tracked shipping (3 to 5 days to the US)', 'Free shipping to the US with import duties paid (nothing to pay on delivery); $15 per order to Europe', AFTERCARE, ...(p.id === '619501025' ? [SPLIT_USE] : [])];
   if (p.group === 'more') return ['Full-grain Colombian cowhide, 1.6 mm thick, handmade', 'Personalized with your name, phrase or logo',
     'Design proof to approve before we start', 'Made in 1 to 3 days after you approve, then tracked shipping (3 to 5 days to the US)', 'Free shipping to the US with import duties paid (nothing to pay on delivery); $15 per order to Europe', AFTERCARE];
@@ -869,7 +869,7 @@ Key facts:
 - Fit: aprons are made to measure from the wearer's height and weight.
 - Colors: tan, dark brown or black leather, with pockets and straps in any of the three (9 combinations). 10 engraving fonts.
 - Price includes: made-to-measure fit, engraving of a name, phrase or logo (no extra logo fee), a free design proof, and free US shipping with import duties paid.
-- Leather: full-grain leather of the highest quality (natural marks and wrinkles kept) from ${site.madeIn}, 1.6 mm thick.
+- Leather: full-grain leather of the highest quality (natural marks and wrinkles kept) from ${site.madeIn}, 1.6 mm thick. An apron weighs about 800 g (1.8 lb) with its bag and accessories.
 - Payment: ${site.paymentMethods}. Making leather aprons since ${site.foundingYear}.
 - Timing: made in 1 to 3 days after the design proof is approved, then shipped from ${site.madeIn} by FedEx or DHL with tracking. Delivery usually takes 3 to 5 days to the US, Puerto Rico and Canada, and 5 to 7 business days to Europe and other countries. Shipping is free to the US, and US import duties and customs fees are paid by us before the order leaves Colombia (delivered duty paid), so US buyers have no import charges to pay on delivery. Shipping to Europe (including the UK) is $15 per order; everywhere else it is free.
 - Care: leave the leather untreated for a vintage look that develops quickly, or treat it every few months with the leather care grease to keep it moisturized and looking new.
