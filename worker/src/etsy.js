@@ -166,7 +166,9 @@ export function detailsIn(text) {
   const t = String(text || ''), low = t.toLowerCase().replace(/[’′]/g, "'").replace(/[”″]/g, '"');
   let m, height = '', weight = '';
   if ((m = /\b([12])\s*m\s*(\d{2})\b/.exec(low))) height = m[1] + '.' + m[2];                           // 1m79
-  else if ((m = /\b([12][.,]\d{1,2})\s*(?:m|mt|mts|meters?|metres?)?\b(?![.,]?\d)/.exec(low)) && Number(m[1].replace(',', '.')) >= 1.4 && Number(m[1].replace(',', '.')) <= 2.2) height = m[1].replace(',', '.');
+  // 1.79 m, or 1,79 after a word like height or tall (a bare 1.99 could be anything).
+  else if ((m = /\b([12][.,]\d{1,2})\s*(m|mt|mts|meters?|metres?)?\b(?![.,]?\d)/.exec(low)) && (m[2] || /height|tall|altura|mide|estatura/.test(low)) &&
+    Number(m[1].replace(',', '.')) >= 1.4 && Number(m[1].replace(',', '.')) <= 2.2) height = m[1].replace(',', '.');
   else if ((m = /\b(1[2-9]\d|2[0-4]\d)\s*(?:cm|cms|centimet(?:er|re)s?)\b/.exec(low))) height = m[1] + ' cm';  // 179 cm
   else if ((m = /\b([4-7])\s*(?:'|ft|feet|foot)\s*(?:(\d{1,2}(?:[.,]5)?)\s*(?:"|''|in|inch|inches)?)?/.exec(low))) height = m[1] + "'" + (m[2] ? m[2] + '"' : '');
   if ((m = /\b(\d{2,3}(?:[.,]\d)?)\s*(kg|kgs|kilos?|kilograms?|lb|lbs|pounds?)\b/.exec(low))) weight = m[1].replace(',', '.') + ' ' + (/^(lb|pound)/.test(m[2]) ? 'lb' : 'kg');
