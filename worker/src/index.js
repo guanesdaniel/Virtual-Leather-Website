@@ -244,7 +244,8 @@ async function buildCalls(env, order, opts) {
   const aprons = [], items = [], missing = [];
   // An Etsy order (etsy.js) comes with its aprons, items and extras already as MarketCenter takes them.
   if (order.direct) {
-    (order.direct.aprons || []).forEach((a) => aprons.push(Object.assign({}, a)));
+    // Height and weight as the buyer typed them, in cm and kg like a website order's.
+    (order.direct.aprons || []).forEach((a) => aprons.push(Object.assign({}, a, a.height || a.weight ? wearer(a.height, a.weight) : {})));
     (order.direct.items || []).forEach((it) => items.push(Object.assign({}, it)));
   }
   for (const item of order.items) {

@@ -152,10 +152,43 @@ function leathers(opts) {
   opts.forEach((o) => {
     const n = o.name.toLowerCase(), c = color(o.value);
     if (!c || /personali/.test(n)) return;
+    // One option for both ("Main Color & Secondary Color: Black with Brown"): the first colour is the main one.
+    const both = o.value.split(/\s+(?:with|and|&|\+|y|con)\s+|\s*[\/,]\s*/i).map(color).filter(Boolean);
+    if (both.length >= 2 && (/(main|primary|body).*(second|accent|strap)|&|\band\b/.test(n) || /\bwith\b/i.test(o.value))) {
+      main = main || both[0]; acc = acc || both[1];
+      return;
+    }
     if (/second|accent|strap|pocket|detail|accessor|trim/.test(n)) acc = acc || c;
     else if (/colou?r|leather|primary|main/.test(n)) main = main || c;
   });
   return { main, acc };
+}
+
+// Details buyers often type into the personalization box or their note: height, weight, phone, email. Each comes
+// back as text the Worker already reads (wearer() in index.js turns the height and weight into cm and kg), or ''
+// when it isn't clear (a height or weight needs its unit, except a height in metres like 1.79). The text itself
+// always stays in the description, so nothing is lost.
+export function detailsIn(text) {
+  const t = String(text || ''), low = t.toLowerCase().replace(/[’′]/g, "'").replace(/[”″]/g, '"');
+  let m, height = '', weight = '';
+  if ((m = /\b([12])\s*m\s*(\d{2})\b/.exec(low))) height = m[1] + '.' + m[2];                           // 1m79
+  // 1.79 m, or 1,79 after a word like height or tall (a bare 1.99 could be anything).
+  else if ((m = /\b([12][.,]\d{1,2})\s*(m|mt|mts|meters?|metres?)?\b(?![.,]?\d)/.exec(low)) && (m[2] || /height|tall|altura|mide|estatura/.test(low)) &&
+    Number(m[1].replace(',', '.')) >= 1.4 && Number(m[1].replace(',', '.')) <= 2.2) height = m[1].replace(',', '.');
+  else if ((m = /\b(1[2-9]\d|2[0-4]\d)\s*(?:cm|cms|centimet(?:er|re)s?)\b/.exec(low))) height = m[1] + ' cm';  // 179 cm
+  else if ((m = /\b([4-7])\s*(?:'|ft|feet|foot)\s*(?:(\d{1,2}(?:[.,]5)?)\s*(?:"|''|in|inch|inches)?)?/.exec(low))) height = m[1] + "'" + (m[2] ? m[2] + '"' : '');
+  if ((m = /\b(\d{2,3}(?:[.,]\d)?)\s*(kg|kgs|kilos?|kilograms?|lb|lbs|pounds?)\b/.exec(low))) weight = m[1].replace(',', '.') + ' ' + (/^(lb|pound)/.test(m[2]) ? 'lb' : 'kg');
+  else if ((m = /\b(\d{1,2})\s*(?:st|stone)s?\b\s*(\d{1,2})?/.exec(low))) weight = m[1] + ' st' + (m[2] ? ' ' + m[2] + ' lb' : '');
+  // A phone, only when it clearly is one (the owner: when unsure, leave it out; it stays in the note anyway): 9 to 15
+  // digits starting with + or 0, or any such number after the word phone, tel, cell, mobile or WhatsApp.
+  let phone = '';
+  const said = /phone|tel\b|tel[eé]fono|cell|mobile|movil|móvil|whats/i.test(t);
+  for (const c of t.match(/\+?\(?\d[\d\s().-]{7,20}\d/g) || []) {
+    const digits = c.replace(/\D/g, ''), v = c.trim();
+    if (digits.length >= 9 && digits.length <= 15 && (/^\+|^\(?0/.test(v) || said)) { phone = v; break; }
+  }
+  const e = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.exec(t);
+  return { height, weight, phone, email: e ? e[0] : '' };
 }
 
 // { order, skipped: [titles] }: order is null when nothing in it is made at MarketCenter.
@@ -182,8 +215,9 @@ export function etsyOrder(r) {
       kind.guessed && 'Apron style guessed from the title: please check.'].filter(Boolean).join('\n').slice(0, 4000);
     const ref = 'ETSY-' + String(tr.transaction_id || receipt);
     if (kind.apron) {
+      const d = detailsIn(perso);
       aprons.push({ ref, qty, style: kind.apron, main, acc, extras: { wings: null, opener: null, grease: false },
-        height: null, weight: null, spots: [], description });
+        height: d.height || null, weight: d.weight || null, spots: [], description });
     } else {
       const it = { ref, product: kind.item, qty, main, spots: [], description };
       if (acc) it.acc = acc;
@@ -195,12 +229,19 @@ export function etsyOrder(r) {
     }
   });
   if (!aprons.length && !items.length) return { order: null, skipped, extrasOnly: extras.length > 0 };
+  // With one apron, a height or weight given only in the buyer's note is that apron's.
+  const note = detailsIn(r.message_from_buyer);
+  if (aprons.length === 1) { aprons[0].height = aprons[0].height || note.height || null; aprons[0].weight = aprons[0].weight || note.weight || null; }
+  // The phone and email: Etsy's own (the email, when Etsy shares it), else what the buyer typed.
+  const typed = [r.message_from_buyer].concat((r.transactions || []).map((tr) => optionsOf(tr).filter((o) => /personali/i.test(o.name)).map((o) => o.value).join(' / ')))
+    .map(detailsIn);
+  const phone = (typed.find((d) => d.phone) || {}).phone || '', email = String(r.buyer_email || '') || (typed.find((d) => d.email) || {}).email || '';
   const notes = [r.message_from_buyer && 'Buyer\'s note on Etsy: ' + r.message_from_buyer,
     skipped.length && 'Also in this Etsy order (not sent): ' + skipped.join('; ')].filter(Boolean).join('\n').slice(0, 2000);
   const order = { orderId: receipt, shop: 'etsy', paymentStatus: 'PAID', receivedAt: new Date((r.created_timestamp || Date.now() / 1000) * 1000).toISOString(),
     shipTo: { name: String(r.name || '').slice(0, 120), street: [r.first_line, r.second_line].filter(Boolean).join(', ').slice(0, 240),
       city: String(r.city || '').slice(0, 120), state: String(r.state || '').slice(0, 80), postal: String(r.zip || '').slice(0, 30),
-      country: String(r.country_iso || '').slice(0, 4), phone: '', email: String(r.buyer_email || '').slice(0, 160) },
+      country: String(r.country_iso || '').slice(0, 4), phone: phone.slice(0, 40), email: email.slice(0, 160) },
     notes, items: [], extras: [], direct: { aprons, items, extras } };
   return { order, skipped };
 }
@@ -255,7 +296,8 @@ export async function etsyAdmin(env, url, sendOrder, log) {
   if (live) await env.DESIGNS.put('etsy:seen:' + which, '1', { expirationTtl: 400 * DAY });
   const out = await sendOrder(env, id, { live, dryRun: !live, again: url.searchParams.get('again') === '1', v2: true });
   // What was sent (without the address), so the owner can see it as MarketCenter gets it.
-  out.sentAs = { aprons: order.direct.aprons, items: order.direct.items, extras: order.direct.extras, notes: order.notes, shipTo: order.shipTo.country };
+  out.sentAs = { aprons: order.direct.aprons, items: order.direct.items, extras: order.direct.extras, notes: order.notes, shipTo: order.shipTo.country,
+    phone: order.shipTo.phone ? 'found' : 'none', email: order.shipTo.email ? 'found' : 'none' };
   return out;
 }
 
