@@ -1,6 +1,7 @@
 {
  "changed": [
-  "https://virtualleather.net/privacy/"
+  "https://virtualleather.net/leather-backpack-gift/",
+  "https://virtualleather.net/personalized-leather-apron-ideas/"
  ],
  "pages": {
   "https://virtualleather.net/about/": {
@@ -59,6 +60,10 @@
    "hash": "4a3dbf4728662010",
    "date": "2026-12-01"
   },
+  "https://virtualleather.net/leather-backpack-gift/": {
+   "hash": "6c2bb93c7f8fd88f",
+   "date": "2026-12-09"
+  },
   "https://virtualleather.net/leather-chef-apron/": {
    "hash": "1adc6d6acc43dd86",
    "date": "2026-12-01"
@@ -81,6 +86,10 @@
   },
   "https://virtualleather.net/leather-work-apron/": {
    "hash": "b77921ea1418294e",
+   "date": "2026-12-09"
+  },
+  "https://virtualleather.net/personalized-leather-apron-ideas/": {
+   "hash": "0221a4f9d451fabd",
    "date": "2026-12-09"
   },
   "https://virtualleather.net/privacy/": {
