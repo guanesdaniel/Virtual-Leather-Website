@@ -152,6 +152,12 @@ function leathers(opts) {
   opts.forEach((o) => {
     const n = o.name.toLowerCase(), c = color(o.value);
     if (!c || /personali/.test(n)) return;
+    // One option for both ("Main Color & Secondary Color: Black with Brown"): the first colour is the main one.
+    const both = o.value.split(/\s+(?:with|and|&|\+|y|con)\s+|\s*[\/,]\s*/i).map(color).filter(Boolean);
+    if (both.length >= 2 && (/(main|primary|body).*(second|accent|strap)|&|\band\b/.test(n) || /\bwith\b/i.test(o.value))) {
+      main = main || both[0]; acc = acc || both[1];
+      return;
+    }
     if (/second|accent|strap|pocket|detail|accessor|trim/.test(n)) acc = acc || c;
     else if (/colou?r|leather|primary|main/.test(n)) main = main || c;
   });
