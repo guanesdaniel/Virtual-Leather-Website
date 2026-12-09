@@ -645,8 +645,8 @@
   function setStatus(msg, kind) { status.textContent = msg; status.setAttribute('data-kind', kind || ''); }
   function validate(f) {
     var v = f.value.trim(), err = document.getElementById(f.id + '-error'), msg = '';
-    if (f.name === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) msg = 'Please enter your email, for example name@example.com.';
-    if (f.name === 'phone' && !/^\+?[0-9 ()\-]{6,24}$/.test(v)) msg = 'Please enter your phone number, with the country code if you can.';
+    if (f.name === 'email' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) msg = 'Please enter your email, for example name@example.com.';
+    if (f.name === 'phone' && v && !/^\+?[0-9 ()\-]{6,24}$/.test(v)) msg = 'Please enter your phone number, with the country code if you can.';
     f.setAttribute('aria-invalid', msg ? 'true' : 'false');
     if (err) err.textContent = msg;
     return !msg;
@@ -765,8 +765,9 @@
       try { if (P.mc && VL.sendDesign) VL.sendDesign(ref, { item: mcItem(ref, urls) }); } catch (ex) { /* never blocks the order */ }
       options = {
         'Description For Personalization': describe(ref),
-        'Email for design confirmation': form.elements.email.value.trim(),
-        'Phone Number for shipping confirmation': form.elements.phone.value.trim()
+        // Optional for the customer but required by the store, so an empty one says so.
+        'Email for design confirmation': form.elements.email.value.trim() || 'Not given: use the checkout email',
+        'Phone Number for shipping confirmation': form.elements.phone.value.trim() || 'Not given: use the checkout phone'
       };
       options[P.colorOption || 'Main Color'] = COLORS[val('main')].ecwid;
       if (curSize()) options.Size = [].concat(curSize().ecwid)[0];

@@ -4,13 +4,14 @@
   "title": "Personalized Leather Laptop Backpack | Virtual Leather",
   "description": "Handmade leather backpack for a 15-inch laptop, engraved with your name or logo. See a live preview before you order. {{price 619488531}}.",
   "bodyClass": "product-page",
+  "faqFromPage": true,
   "jsonld": {
     "@context": "https://schema.org",
     "@type": "Product",
     "@id": "https://virtualleather.net/backpack/#product",
     "name": "Personalized Minimalist Leather Backpack",
     "description": "Handmade minimalist leather backpack, 28 × 38 × 11 cm, fits a laptop up to 15 inches, with a front pocket and a strap to fix it to your suitcase. Laser engraved with your name, phrase or logo.",
-    "image": "https://virtualleather.net/assets/img/p-619488531-800.webp",
+    "image": ["https://virtualleather.net/assets/img/p-619488531-800.webp", "https://virtualleather.net/assets/img/bp-monogram-800.webp", "https://virtualleather.net/assets/img/bp-portrait-name-800.webp", "https://virtualleather.net/assets/img/bp-outdoors-800.webp"],
     "brand": { "@type": "Brand", "name": "Virtual Leather" },
     "sku": "619488531",
     "offers": { "@type": "Offer", "price": "{{priceNum 619488531}}", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": "https://virtualleather.net/backpack/" }
@@ -78,7 +79,7 @@
           <p>Pay at our secure checkout, in US dollars. The payment methods available to you are shown there. Prefer to order by message? We can take your order on <a href="{{site.whatsappUrl}}" target="_blank" rel="noopener" data-track="contact" data-channel="whatsapp" data-location="backpack-payment">WhatsApp</a>.</p>
         </div></details>
         <details><summary>Where we engrave it</summary><div>
-          <p>Two places: the top of the front, and the front pocket. The pocket can match the backpack or be in another tone.</p>
+          <p>Two places: the top of the front, and the front pocket. The pocket can match the backpack or be in another tone. Comparing backpacks? Read our <a href="/leather-laptop-backpack-guide/">leather laptop backpack guide</a>.</p>
         </div></details>
       </div>
     </div>
@@ -142,16 +143,16 @@
 
           <fieldset class="card panel">
             <legend><span class="num">3</span> Your contact details</legend>
-            <p class="hint">We use these only to send your design proof and shipping updates. See our <a href="/privacy/">privacy policy</a>.</p>
+            <p class="hint">Optional: if you leave them empty we use the email and phone you give at checkout. We use them only to send your design proof and shipping updates. See our <a href="/privacy/">privacy policy</a>.</p>
             <div class="two-col">
               <div class="field">
-                <label for="pd-email">Your email <span aria-hidden="true">*</span></label>
-                <input id="pd-email" name="email" type="email" required maxlength="120" autocomplete="email" aria-describedby="pd-email-error" placeholder="e.g. name@example.com">
+                <label for="pd-email">Your email <span class="muted">(optional)</span></label>
+                <input id="pd-email" name="email" type="email" maxlength="120" autocomplete="email" aria-describedby="pd-email-error" placeholder="e.g. name@example.com">
                 <p class="error" id="pd-email-error" aria-live="polite"></p>
               </div>
               <div class="field">
-                <label for="pd-phone">Your phone (WhatsApp if possible) <span aria-hidden="true">*</span></label>
-                <input id="pd-phone" name="phone" type="tel" required minlength="6" maxlength="25" pattern="\+?[0-9 \(\)\-]{6,24}" autocomplete="tel" placeholder="+1 555 123 4567" aria-describedby="pd-phone-error">
+                <label for="pd-phone">Your phone (WhatsApp if possible) <span class="muted">(optional)</span></label>
+                <input id="pd-phone" name="phone" type="tel" minlength="6" maxlength="25" pattern="\+?[0-9 \(\)\-]{6,24}" autocomplete="tel" placeholder="+1 555 123 4567" aria-describedby="pd-phone-error">
                 <p class="error" id="pd-phone-error" aria-live="polite"></p>
               </div>
             </div>
@@ -200,6 +201,26 @@
           </div>
         </div>
       </div>
+    </div>
+  </div>
+</section>
+
+<section class="section dark" aria-labelledby="made-bp-title">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Real orders</p>
+      <h2 id="made-bp-title">Backpacks we've made for customers.</h2>
+      <p>Each one engraved to order: initials, a name, a quote or a logo on the front or the pocket.</p>
+    </div>
+    <div class="scroller" tabindex="0" role="region" aria-label="Gallery of customer backpacks (scrolls sideways)">
+      <figure>{{img bp-signature|Tan leather backpack engraved with a signature on top and a small top-hat logo on the front pocket|300px}}<figcaption>A signature and a logo</figcaption></figure>
+      <figure>{{img bp-bear|Tan leather backpack engraved with a bear head wearing glasses|300px}}<figcaption>A fun design</figcaption></figure>
+      <figure>{{img bp-portrait-name|Tan leather backpack engraved with a bearded man illustration and a full name on the front pocket|300px}}<figcaption>A portrait and a name</figcaption></figure>
+      <figure>{{img bp-monogram|Tan leather backpack with two initials and a small emblem engraved on the front pocket|300px}}<figcaption>Couple initials</figcaption></figure>
+      <figure>{{img bp-outdoors|Tan leather backpack hanging on a wooden fence outdoors, engraved with a name and a logo|300px}}<figcaption>Out in the open</figcaption></figure>
+      <figure>{{img bp-black-logo|Black leather backpack with a logo engraved on the front|300px}}<figcaption>Black, with a logo</figcaption></figure>
+      <figure>{{img bp-brown-anchor|Brown leather backpack engraved with an anchor on the front|300px}}<figcaption>Brown, with an anchor</figcaption></figure>
+      <figure>{{img bp-brown-quote|Back of a brown leather backpack engraved with a love quote|300px}}<figcaption>A message for someone</figcaption></figure>
     </div>
   </div>
 </section>

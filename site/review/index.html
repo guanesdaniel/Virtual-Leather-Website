@@ -26,18 +26,19 @@
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/assets/fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/styles.css?v=8d95f47957">
+<link rel="stylesheet" href="/assets/css/styles.css?v=925e145bc7">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"OnlineStore","@id":"https://virtualleather.net/#store","name":"Virtual Leather","legalName":"Virtual Leather Intl","url":"https://virtualleather.net/","image":"https://virtualleather.net/assets/img/og/hero-bbq.jpg","description":"Handmade, made-to-measure leather aprons, knife rolls and bags in full-grain Colombian leather, engraved with your name or logo. Free US shipping with import duties paid.","foundingDate":"2020","paymentAccepted":"Credit card, PayPal, Apple Pay, Klarna","founder":{"@type":"Person","name":"Daniel Guanes"},"areaServed":"Worldwide","knowsAbout":["Leather aprons","Custom engraving","Personalized leather goods","Logo aprons for businesses"],"logo":"https://virtualleather.net/assets/img/logo-vl-512.png","email":"danielguanes@virtualleather.info","sameAs":["https://www.instagram.com/virtualleatherintl/","https://virtualleathershop.etsy.com/"],"contactPoint":{"@type":"ContactPoint","contactType":"customer service","telephone":"+447552809738","email":"danielguanes@virtualleather.info","availableLanguage":["English","Spanish"]},"address":{"@type":"PostalAddress","streetAddress":"1 Viaduct Road","addressLocality":"Leeds","postalCode":"LS4 2BG","addressCountry":"GB"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","@id":"https://virtualleather.net/#website","name":"Virtual Leather","alternateName":"Virtual Leather Intl","url":"https://virtualleather.net/","inLanguage":"en-US","publisher":{"@id":"https://virtualleather.net/#store"}}</script>
 
 <script src="/assets/js/config.js?v=e9322f609a"></script>
-<script src="/assets/js/analytics.js?v=b4a4317832"></script>
-<script src="/assets/js/main.js?v=0672b20f6c" defer></script>
+<script src="/assets/js/analytics.js?v=8e40ea170a"></script>
+<script src="/assets/js/main.js?v=e61970dcb9" defer></script>
 </head>
 <body class="">
 <a class="skip-link" href="#main">Skip to content</a>
-<p class="season-bar" data-until="2026-12-15">Order by <strong>December 15</strong> for Christmas delivery in the US. <a href="/#design">Design yours</a></p>
-<script>(function(b){if(b&&new Date()>new Date(b.dataset.until+'T23:59:59-05:00'))b.remove()})(document.currentScript.previousElementSibling)</script>
+<p class="season-bar" data-until="2026-12-15">Order by <strong>December 15</strong> for Christmas delivery in the US<span data-until="2026-12-09">, <strong>December 9</strong> for Europe</span>. <a href="/#design">Design yours</a></p>
+<script>document.querySelectorAll('[data-until]').forEach(function(e){if(new Date()>new Date(e.dataset.until+'T23:59:59-05:00'))e.remove()})</script>
+<script>document.addEventListener('DOMContentLoaded',function(){var a=document.querySelector('.season-bar a');if(a&&document.getElementById('design'))a.href='#design'})</script>
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="brand" href="/" aria-label="Virtual Leather, home">
@@ -63,7 +64,7 @@
     </div>
   </div>
   <nav class="mobile-nav" aria-label="Main, mobile">
-    <a href="/#design">Design yours</a>
+    <a href="/#design">Design<span class="nav-long"> yours</span></a>
     <a href="/#aprons">Aprons</a>
 
     <a href="/#business">Business</a>
@@ -140,11 +141,14 @@
         <li><a href="/leather-work-apron/">Work and shop aprons</a></li>
         <li><a href="/bbq-apron-gifts/">BBQ apron gifts</a></li>
         <li><a href="/leather-gifts-for-men/">Leather gifts for men</a></li>
+        <li><a href="/leather-duffle-bag-gift/">Duffle bag gift ideas</a></li>
         <li><a href="/leather-anniversary-gift/">3rd anniversary leather gifts</a></li>
         <li><a href="/christmas-gifts-for-employees/">Gifts for employees</a></li>
         <li><a href="/leather-apron-size-guide/">Apron size guide</a></li>
         <li><a href="/full-grain-leather-aprons/">Full-grain leather</a></li>
         <li><a href="/leather-apron-care/">Leather apron care</a></li>
+        <li><a href="/leather-knife-roll-guide/">Knife roll buying guide</a></li>
+        <li><a href="/leather-laptop-backpack-guide/">Backpack buying guide</a></li>
         <li><a href="/about/">About us</a></li>
       </ul>
     </nav>

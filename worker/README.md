@@ -60,8 +60,25 @@ While `DRY_RUN = "1"` (in `wrangler.toml`), MarketCenter only checks each order 
 5. **Test**: place a test order on the website, then open the owner's page: the dry run shows what MarketCenter
    would create. When it's right, set `DRY_RUN = "0"` and send one real test order, which MarketCenter marks "No aprobar".
 
-Later (when MarketCenter says it's ready): Etsy/WhatsApp orders from a private "Guanes mode" (`shop: "etsy"` or
-`"manual"`), and orders without the height yet. Not built.
+## Etsy orders (`src/etsy.js`)
+
+Paid Etsy orders go to MarketCenter as its "modo Guanes" (`shop: "etsy"`, `orderId` = the Etsy order number, no
+`paidAt`, `clientApproved: false`). Etsy buyers don't design on the website, so each apron, knife roll, backpack or
+duffle bag goes without engravings (`spots: []`): its product (from the listing title), its leathers (from the
+listing's colour options), the buyer's personalization and note in the description, and the shipping address. The
+owner completes the design in the portal. Other products (totes, luggage tags...) are listed in the order's note;
+an order of only those, or of only extras, isn't sent.
+
+- **Key:** the Etsy app of the website's reviews. `worker.yml` copies the GitHub secrets `ETSY_API_KEY` (and
+  `ETSY_SHARED_SECRET`) to the Worker on each deploy.
+- **Connect once:** in the Etsy app's settings (etsy.com/developers/your-apps), add the callback URL
+  `https://vl-orders.virtualleather.workers.dev/etsy/callback`. Then open
+  `https://vl-orders.virtualleather.workers.dev/etsy/connect?key=<ADMIN_KEY>` and press "Allow" on Etsy (read-only
+  access to orders). Orders paid from then on are sent every 15 minutes (`ETSY_AUTO = "1"`).
+- **Owner's page:** `&etsy=list` the latest paid Etsy orders (no names or addresses) and how each item would go;
+  `&etsy=<receipt>` that order as MarketCenter gets it (dry run); `&live=1` to send it for real; `&again=1` to resend.
+
+Later: WhatsApp orders from a private page (`shop: "manual"`).
 
 ## Visitor count (no cookies)
 
@@ -77,6 +94,26 @@ they can never use up the KV writes that the orders need. Counts older than 400 
 See them at `https://vl-orders.<subdomain>.workers.dev/admin?key=<ADMIN_KEY>&stats=14` (up to `stats=90`). It shows
 visits, page views and each step per day, where visitors came from, their first page, the most viewed pages and
 the device type.
+
+## Order emails and the weekly summary (`src/insights.js`)
+
+So every order teaches us where sales come from, without anyone having to look:
+
+1. `POST /order` also keeps each order in the visitor count's Durable Object (table `sales`): the Ecwid order number,
+   the products (name, quantity, size), the value and the delivery country. No name, email, address or phone. The shop
+   page sends the number the visitor count got with "paid" (`countId`), so each order is matched with where its buyer
+   came from (the `orders` table).
+2. **Each new order** is emailed to `OWNER_EMAIL` by the cron once its "paid" count is in (or after an hour without
+   one): what was bought, the value, where the buyer came from, their first page, phone or computer, one plain
+   sentence on what that means, and this month's website orders by source.
+3. **Every Monday at 08:00 UK** a weekly summary goes to `OWNER_EMAIL`: the last 7 days next to the 7 before (orders,
+   visits by source, first pages, the steps from visit to paid) with short notes on what changed and what to look at
+   (AI assistants against search, social media, unpaid checkouts, designs not added to the cart, pages that bring
+   visitors but no sales).
+4. The owner's own test orders (his browser marked with `?me=on`) are left out.
+
+Needs `SMTP2GO_API_KEY` and `OWNER_EMAIL` (both already used by the review emails). `ORDER_EMAILS = "0"` turns both
+emails off. The counter page (`&stats=N`) shows the same orders with their products and value.
 
 ## Reviews from website buyers (`src/reviews.js`)
 

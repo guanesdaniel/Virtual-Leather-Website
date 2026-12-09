@@ -515,6 +515,7 @@ fieldset.panel { margin: 0; min-width: 0; }
 /* Christmas order-by bar (config christmasOrderBy) */
 .season-bar { margin: 0; padding: 8px 16px; background: var(--ink); color: var(--cream); font-size: .9rem; text-align: center; line-height: 1.4; }
 .season-bar strong { color: #fff; }
+.xmas-by { margin: 4px 0 0; color: var(--ink); }
 .season-bar a { color: var(--tan-light); margin-left: 6px; text-underline-offset: 3px; }
 /* Engraving ideas strip on apron product pages */
 .product-ideas { margin-top: 56px; }
@@ -549,3 +550,51 @@ fieldset.panel { margin: 0; min-width: 0; }
 .review-product-choice { display: flex; gap: 8px; align-items: center; margin: 4px 0; font-weight: 400; }
 .review-form .btn[disabled] { opacity: .6; cursor: wait; }
 .verified { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #e7efe3; color: #2f5d34; font-size: .8rem; font-weight: 600; }
+
+/* Phone experience (Dec 2026) */
+/* The floating WhatsApp button covered Apple Pay and "Pay securely" on the cart and checkout. */
+.in-checkout .wa-float { display: none; }
+.in-checkout .consent { right: 8px; }
+/* Ecwid's sticky order summary (z-index 10000, top 22px) slid over our sticky header on desktop checkout,
+   so "Shopping cart" was printed on top of the logo. Keep it below the header. */
+.ec-cart__sidebar-inner { top: calc(var(--header-h) + 16px) !important; z-index: 30 !important; }
+@media (max-width: 959px) { .ec-cart__sidebar-inner { top: calc(var(--header-h) + 68px) !important; } } /* + the menu pills row */
+@media (max-width: 600px) {
+  /* All menu pills, Shop included, fit on one line. */
+  .mobile-nav { gap: 4px; padding: 8px 10px; justify-content: space-between; }
+  .mobile-nav a { padding: 6px 9px; font-size: .8rem; }
+  /* Two products per row so the page isn't 30 screens of single cards. */
+  .grid:has(> .product) { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .product-media { aspect-ratio: 1 / 1; }
+  .product-body { padding: 12px 12px 14px; }
+  .product-body h3 { font-size: .98rem; line-height: 1.25; }
+  .product-body p { font-size: .84rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .product-foot { flex-wrap: wrap; gap: 8px; }
+  .product-foot .btn { flex: 1 1 100%; justify-content: center; min-height: 40px; }
+  /* Wide tables scroll inside themselves instead of being cut off. */
+  .prose table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; font-size: .88rem; }
+  .prose th, .prose td { min-width: 130px; }
+}
+@media (max-width: 380px) { .mobile-nav { padding: 8px 8px; } .mobile-nav a { padding: 5px 7px; font-size: .78rem; } }
+/* Six menu pills (Reviews added) still fit on one line on phones: "Design yours" becomes "Design". */
+@media (max-width: 480px) {
+  .mobile-nav .nav-long { display: none; }
+  .mobile-nav { gap: 4px; padding: 8px 8px; }
+  .mobile-nav a { flex: 1 1 auto; text-align: center; padding: 6px 6px; font-size: .8rem; }
+}
+@media (max-width: 370px) { .mobile-nav a { padding: 5px 4px; font-size: .76rem; } }
+
+/* Designers: small pinned copy of the preview on phones (main.js) */
+.mini-preview { position: fixed; right: 8px; z-index: 39; width: 104px; padding: 6px 6px 4px; border: 1.5px solid var(--ink); border-radius: 14px; background: radial-gradient(ellipse at 50% 35%, #fffdf8 0, #efe5d8 80%); box-shadow: 0 8px 22px rgba(28, 23, 20, .28); cursor: zoom-in; animation: mini-in .18s ease-out; }
+.mini-preview svg { display: block; width: 100%; height: auto; pointer-events: none; }
+.mini-preview::after { content: "Tap to enlarge"; display: block; margin-top: 2px; font-size: .62rem; font-weight: 600; line-height: 1.2; color: var(--ink); text-align: center; }
+.mini-preview.is-wide { width: 150px; }
+.mini-preview { transition: width .28s cubic-bezier(.2, .8, .2, 1), box-shadow .28s; }
+.mini-preview.is-open { cursor: zoom-out; box-shadow: 0 18px 48px rgba(28, 23, 20, .4); }
+.mini-preview.is-open::after { content: "Tap to shrink"; font-size: .78rem; margin-top: 4px; }
+.mini-shade { position: fixed; inset: 0; z-index: 38; background: rgba(28, 23, 20, .35); opacity: 0; transition: opacity .25s; }
+.mini-shade.is-on { opacity: 1; }
+.mini-preview:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@keyframes mini-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (min-width: 980px) { .mini-preview, .mini-shade { display: none !important; } }
+@media (prefers-reduced-motion: reduce) { .mini-preview, .mini-shade { animation: none; transition: none; } }

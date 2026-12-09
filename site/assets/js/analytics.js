@@ -62,9 +62,23 @@
   var counted = {};
   // order: for 'paid', the order number. It goes with where this visit came from (vl_landing, kept for the tab) so
   // the owner's table can list each order with its source. Still nothing that identifies the buyer.
+  // Steps already counted in this tab (any page), so a payment that skipped them can fill them in.
+  var STEPS_KEY = 'vl_steps';
+  function tabSteps() { try { return JSON.parse(sessionStorage.getItem(STEPS_KEY)) || {}; } catch (e) { return {}; } }
   function count(step, order) {
     if (owner || counted[step] || !C.orderWorker || navigator.webdriver || !navigator.sendBeacon) return;
+    // Apple Pay, Google Pay and PayPal express buttons pay straight from the product page or the cart, skipping
+    // Ecwid's checkout step: the steps this tab never counted are counted with the payment, so "Checkout" never
+    // shows fewer than "Paid" and the unpaid checkouts are right.
+    if (step === 'paid') {
+      var done = tabSteps();
+      if (!done.cart && !counted.cart) count('cart');
+      if (!done.checkout && !counted.checkout) count('checkout');
+    }
     counted[step] = true;
+    if (step === 'cart' || step === 'checkout') {
+      try { var t = tabSteps(); t[step] = 1; sessionStorage.setItem(STEPS_KEY, JSON.stringify(t)); } catch (e) { /* storage blocked */ }
+    }
     var ref = '';
     try { var r = document.referrer && new URL(document.referrer); if (r && r.host !== location.host) ref = r.host; } catch (e) { /* bad referrer */ }
     var q = new URLSearchParams(location.search);
@@ -301,6 +315,7 @@
 
   window.VL = window.VL || {};
   window.VL.track = track;
+  window.VL.owner = owner;   // the owner's own browser (?me=on): his test orders are left out of the order emails
   window.VL.consent = {
     get: function () { return state; },
     ecwid: function () { return ecwidConsent(state); },

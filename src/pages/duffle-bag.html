@@ -4,15 +4,17 @@
   "title": "Personalized Leather Duffle, Weekender & Gym Bag | Virtual Leather",
   "description": "Handmade 50 × 27 cm leather duffle and gym bag, engraved with your name or logo. See a live preview before you order. {{price 619501024}}.",
   "bodyClass": "product-page",
+ "faqFromPage": true,
   "jsonld": {
     "@context": "https://schema.org",
     "@type": "Product",
     "@id": "https://virtualleather.net/duffle-bag/#product",
     "name": "Personalized Leather Duffle Bag",
     "description": "Handmade leather duffle and gym bag, 50 cm long and 27 cm across, with two carry handles and a shoulder strap. Laser engraved with your name, phrase or logo.",
-    "image": "https://virtualleather.net/assets/img/p-619501024-800.webp",
+    "image": ["https://virtualleather.net/assets/img/p-619501024-800.webp", "https://virtualleather.net/assets/img/du-script-name-800.webp", "https://virtualleather.net/assets/img/du-black-name-800.webp", "https://virtualleather.net/assets/img/du-tan-logo-800.webp"],
     "brand": { "@type": "Brand", "name": "Virtual Leather" },
     "sku": "619501024",
+    "weight": { "@type": "QuantitativeValue", "value": 1.1, "unitCode": "KGM" },
     "offers": { "@type": "Offer", "price": "{{priceNum 619501024}}", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": "https://virtualleather.net/duffle-bag/" }
   }
 }-->
@@ -55,7 +57,8 @@
       <p class="pdp-price-note">{{#if extraEngraving}}One engraving included · each extra text or logo adds {{price engraving}}.{{else}}Engraving included.{{/if extraEngraving}}</p>
 
       <dl class="pdp-size">
-        <div><dt>Size</dt><dd>50 cm long × 27 cm across</dd></div>
+        <div><dt>Size</dt><dd>50 cm long × 27 cm across (about 19.7 × 10.6 in)</dd></div>
+        <div><dt>Weight</dt><dd>About 1.1 kg (2.4 lb)</dd></div>
         <div><dt>Good for</dt><dd>Hand luggage, a weekend away or the gym</dd></div>
       </dl>
       <p class="pdp-colours"><span class="swatch" style="background:#b5592f" aria-hidden="true"></span><span class="swatch" style="background:#5b3c35" aria-hidden="true"></span><span class="swatch" style="background:#262322" aria-hidden="true"></span> In tan, dark brown or black leather: you choose when you design it.</p>
@@ -81,7 +84,7 @@
           <p>Pay at our secure checkout, in US dollars. The payment methods available to you are shown there. Prefer to order by message? We can take your order on <a href="{{site.whatsappUrl}}" target="_blank" rel="noopener" data-track="contact" data-channel="whatsapp" data-location="duffle-payment">WhatsApp</a>.</p>
         </div></details>
         <details><summary>Where we engrave it</summary><div>
-          <p>Two places: the side of the bag, between the two leather bands, and the round end. Each can have a text or an image or logo. The straps and handles can match the bag or be in another tone.</p>
+          <p>Two places: the side of the bag, between the two leather bands, and the round end. Each can have a text or an image or logo. The straps and handles can match the bag or be in another tone. Buying it as a present? See our <a href="/leather-duffle-bag-gift/">duffle bag gift ideas</a>.</p>
         </div></details>
       </div>
     </div>
@@ -144,16 +147,16 @@
 
           <fieldset class="card panel">
             <legend><span class="num">3</span> Your contact details</legend>
-            <p class="hint">We use these only to send your design proof and shipping updates. See our <a href="/privacy/">privacy policy</a>.</p>
+            <p class="hint">Optional: if you leave them empty we use the email and phone you give at checkout. We use them only to send your design proof and shipping updates. See our <a href="/privacy/">privacy policy</a>.</p>
             <div class="two-col">
               <div class="field">
-                <label for="pd-email">Your email <span aria-hidden="true">*</span></label>
-                <input id="pd-email" name="email" type="email" required maxlength="120" autocomplete="email" aria-describedby="pd-email-error" placeholder="e.g. name@example.com">
+                <label for="pd-email">Your email <span class="muted">(optional)</span></label>
+                <input id="pd-email" name="email" type="email" maxlength="120" autocomplete="email" aria-describedby="pd-email-error" placeholder="e.g. name@example.com">
                 <p class="error" id="pd-email-error" aria-live="polite"></p>
               </div>
               <div class="field">
-                <label for="pd-phone">Your phone (WhatsApp if possible) <span aria-hidden="true">*</span></label>
-                <input id="pd-phone" name="phone" type="tel" required minlength="6" maxlength="25" pattern="\+?[0-9 \(\)\-]{6,24}" autocomplete="tel" placeholder="+1 555 123 4567" aria-describedby="pd-phone-error">
+                <label for="pd-phone">Your phone (WhatsApp if possible) <span class="muted">(optional)</span></label>
+                <input id="pd-phone" name="phone" type="tel" minlength="6" maxlength="25" pattern="\+?[0-9 \(\)\-]{6,24}" autocomplete="tel" placeholder="+1 555 123 4567" aria-describedby="pd-phone-error">
                 <p class="error" id="pd-phone-error" aria-live="polite"></p>
               </div>
             </div>
@@ -206,6 +209,26 @@
   </div>
 </section>
 
+<section class="section dark" aria-labelledby="made-du-title">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Real orders</p>
+      <h2 id="made-du-title">Duffle bags we've made for customers.</h2>
+      <p>Each one engraved to order: a name, a signature, a logo, or all three. Ordering for a team or a company gift? See <a href="/custom-logo-aprons/">business orders</a>.</p>
+    </div>
+    <div class="scroller" tabindex="0" role="region" aria-label="Gallery of customer duffle bags (scrolls sideways)">
+      <figure>{{img du-script-name|Tan leather duffle bag with dark brown straps, engraved with a name in script|300px}}<figcaption>A name in script</figcaption></figure>
+      <figure>{{img du-tan-logo|Close-up of a tan leather duffle bag engraved with a round logo and the letters EMA|300px}}<figcaption>Your own logo</figcaption></figure>
+      <figure>{{img du-black-name|Black leather duffle bag with tan straps and handles, engraved with a name in script|300px}}<figcaption>Black with tan straps</figcaption></figure>
+      <figure>{{img du-lion-name|Tan leather duffle bag engraved with a lion head and a full name|300px}}<figcaption>A lion and a name</figcaption></figure>
+      <figure>{{img du-brown-bull|Brown leather duffle bag with dark straps, engraved with a bull logo and a brand name|300px}}<figcaption>Brown, with a brand logo</figcaption></figure>
+      <figure>{{img du-bull-skull|Close-up of a tan leather duffle bag engraved with a bull skull logo and a signature|300px}}<figcaption>Bold logo, big and clear</figcaption></figure>
+      <figure>{{img du-black-wings|Black leather duffle bag with tan straps, engraved with a winged logo and lettering|300px}}<figcaption>A club or team logo</figcaption></figure>
+      <figure>{{img du-tan-name|Tan leather duffle bag with dark brown straps, engraved with a name in capitals|300px}}<figcaption>Simple and classic</figcaption></figure>
+    </div>
+  </div>
+</section>
+
 <section class="section paper" aria-labelledby="know-title">
   <div class="wrap">
     <div class="section-head">
@@ -217,6 +240,7 @@
         <h3>The bag</h3>
         <ul class="ticks">
           <li>Round duffle shape, 50 cm long and 27 cm across</li>
+          <li>Weighs about 1.1 kg (2.4 lb) empty</li>
           <li>Two carry handles and a shoulder strap</li>
           <li>Two leather bands around the body</li>
           <li>Sized for hand luggage on most airlines; please check yours</li>
@@ -257,6 +281,10 @@
       <h2 id="pd-faq-title">Questions, answered.</h2>
     </div>
     <div class="faq">
+      <details><summary>How big is the duffle bag, and what fits inside?</summary><div><p>It's 50 cm long and 27 cm across (about 19.7 × 10.6 inches), with two carry handles and a shoulder strap. It weighs about 1.1 kg (2.4 lb) empty. That's room for a weekend away or a full gym kit, and it's small enough to take as hand luggage.</p></div></details>
+      <details><summary>Is it real leather?</summary><div><p>Yes. It's full-grain cowhide from {{site.madeIn}}, 1.6 mm thick: the strongest grade, which keeps its natural marks and darkens into a patina with use.</p></div></details>
+      <details><summary>How much is it, and is shipping included?</summary><div><p>{{price 619501024}}, with your engraving included. Shipping is free to the US, and we pay the US import duties before it leaves Colombia, so there's nothing more to pay on delivery. Shipping to Europe is $15.</p></div></details>
+      <details><summary>Is it a good gift, and will it arrive in time?</summary><div><p>Yes, it's a popular gift for brothers, husbands, dads and groomsmen. We make it in 1 to 3 days after you approve the design proof, then it takes 3 to 5 days to the US with tracking. Approve your proof quickly if you need it for a date. More ideas in our <a href="/leather-duffle-bag-gift/">duffle bag gift guide</a>.</p></div></details>
       <details><summary>Can I engrave a name and a logo?</summary><div><p>Yes. Each engraving can be a text or a logo, on the side or the round end, and both can go on the same place.{{#if extraEngraving}} The first engraving is included and each extra one is {{price engraving}}.{{/if extraEngraving}}</p></div></details>
       <details><summary>Can the straps be a different color?</summary><div><p>Yes. Choose the tone of the bag and the tone of the straps and handles separately when you design it.</p></div></details>
       <details><summary>Will I see my design before you make it?</summary><div><p>Yes. Before we engrave it, we send you a design proof by email or WhatsApp. We only start once you approve it.</p></div></details>
