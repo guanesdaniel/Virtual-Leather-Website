@@ -33,3 +33,17 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: worker
+      # The Etsy key the website's reviews already use (GitHub secrets), copied to the Worker for Etsy orders
+      # (src/etsy.js). Only the secrets that are set are copied; their values never appear in the log.
+      - name: Etsy key for the Worker
+        if: steps.ready.outputs.go == 'yes'
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ETSY_API_KEY: ${{ secrets.ETSY_API_KEY }}
+          ETSY_SHARED_SECRET: ${{ secrets.ETSY_SHARED_SECRET }}
+        run: |
+          for n in ETSY_API_KEY ETSY_SHARED_SECRET; do
+            if [ -n "${!n}" ]; then printf '%s' "${!n}" | npx --yes wrangler@3 secret put "$n" > /dev/null && echo "$n copied"; else echo "$n not set"; fi
+          done
