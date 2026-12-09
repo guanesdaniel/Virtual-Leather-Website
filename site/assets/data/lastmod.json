@@ -1,12 +1,14 @@
 {
  "changed": [
+  "https://virtualleather.net/accessibility/",
+  "https://virtualleather.net/backpack/",
+  "https://virtualleather.net/cookies/",
+  "https://virtualleather.net/duffle-bag/",
   "https://virtualleather.net/",
-  "https://virtualleather.net/products/bbq-leather-apron-beer-holder/",
-  "https://virtualleather.net/products/patterned-bbq-leather-apron/",
-  "https://virtualleather.net/products/barber-leather-apron/",
-  "https://virtualleather.net/products/simple-leather-apron/",
-  "https://virtualleather.net/products/split-leg-leather-apron/",
-  "https://virtualleather.net/products/woodworking-leather-apron/"
+  "https://virtualleather.net/knife-case/",
+  "https://virtualleather.net/privacy/",
+  "https://virtualleather.net/shipping-returns/",
+  "https://virtualleather.net/terms/"
  ],
  "pages": {
   "https://virtualleather.net/about/": {
@@ -14,12 +16,12 @@
    "date": "2026-12-09"
   },
   "https://virtualleather.net/accessibility/": {
-   "hash": "329b5eef4373f0c4",
-   "date": "2026-12-03"
+   "hash": "e3fa801dd5afa56d",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/backpack/": {
-   "hash": "0b7faafad22f9502",
-   "date": "2026-12-07"
+   "hash": "43e63ab949bbb0c3",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/bbq-apron-gifts/": {
    "hash": "9bc7c02b89385962",
@@ -30,28 +32,28 @@
    "date": "2026-12-01"
   },
   "https://virtualleather.net/cookies/": {
-   "hash": "293e116b46769791",
-   "date": "2026-12-08"
+   "hash": "b8f2b7003921143b",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/custom-logo-aprons/": {
    "hash": "08eb51802d86582d",
    "date": "2026-12-09"
   },
   "https://virtualleather.net/duffle-bag/": {
-   "hash": "54b65744bc9dd428",
-   "date": "2026-12-08"
+   "hash": "a1c5183e3df83afb",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/full-grain-leather-aprons/": {
    "hash": "614822a9d6db231e",
    "date": "2026-12-01"
   },
   "https://virtualleather.net/": {
-   "hash": "35202da869c4ea1a",
+   "hash": "74e44be8432a9b3c",
    "date": "2026-12-09"
   },
   "https://virtualleather.net/knife-case/": {
-   "hash": "8c7c4bc717d6ddb6",
-   "date": "2026-12-07"
+   "hash": "91cdacb3d04a8e3b",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/leather-anniversary-gift/": {
    "hash": "5d62855ab1d73786",
@@ -90,20 +92,20 @@
    "date": "2026-12-09"
   },
   "https://virtualleather.net/privacy/": {
-   "hash": "f642153518c76873",
-   "date": "2026-12-08"
+   "hash": "d2d22fcaaeff36a1",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/shipping-returns/": {
-   "hash": "f92f98e85f720de0",
-   "date": "2026-12-03"
+   "hash": "7b44696b56f05b2e",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/shop/": {
    "hash": "d0ffeceb8a4a2f36",
    "date": "2026-12-01"
   },
   "https://virtualleather.net/terms/": {
-   "hash": "d05e58ab5b42df86",
-   "date": "2026-12-03"
+   "hash": "79df6412264282cc",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/products/bbq-leather-apron-beer-holder/": {
    "hash": "ccfb833307960c15",
