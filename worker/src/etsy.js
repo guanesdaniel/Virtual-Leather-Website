@@ -159,21 +159,25 @@ function leathers(opts) {
 }
 
 // Details buyers often type into the personalization box or their note: height, weight, phone, email. Each comes
-// back as text the Worker already reads (wearer() in index.js turns the height and weight into cm and kg), or ''.
+// back as text the Worker already reads (wearer() in index.js turns the height and weight into cm and kg), or ''
+// when it isn't clear (a height or weight needs its unit, except a height in metres like 1.79). The text itself
+// always stays in the description, so nothing is lost.
 export function detailsIn(text) {
   const t = String(text || ''), low = t.toLowerCase().replace(/[’′]/g, "'").replace(/[”″]/g, '"');
   let m, height = '', weight = '';
   if ((m = /\b([12])\s*m\s*(\d{2})\b/.exec(low))) height = m[1] + '.' + m[2];                           // 1m79
-  else if ((m = /\b([12][.,]\d{1,2})\s*(?:m|mt|mts|meters?|metres?)?\b(?![.,]?\d)/.exec(low)) && Number(m[1].replace(',', '.')) >= 1.2) height = m[1].replace(',', '.');
+  else if ((m = /\b([12][.,]\d{1,2})\s*(?:m|mt|mts|meters?|metres?)?\b(?![.,]?\d)/.exec(low)) && Number(m[1].replace(',', '.')) >= 1.4 && Number(m[1].replace(',', '.')) <= 2.2) height = m[1].replace(',', '.');
   else if ((m = /\b(1[2-9]\d|2[0-4]\d)\s*(?:cm|cms|centimet(?:er|re)s?)\b/.exec(low))) height = m[1] + ' cm';  // 179 cm
   else if ((m = /\b([4-7])\s*(?:'|ft|feet|foot)\s*(?:(\d{1,2}(?:[.,]5)?)\s*(?:"|''|in|inch|inches)?)?/.exec(low))) height = m[1] + "'" + (m[2] ? m[2] + '"' : '');
   if ((m = /\b(\d{2,3}(?:[.,]\d)?)\s*(kg|kgs|kilos?|kilograms?|lb|lbs|pounds?)\b/.exec(low))) weight = m[1].replace(',', '.') + ' ' + (/^(lb|pound)/.test(m[2]) ? 'lb' : 'kg');
   else if ((m = /\b(\d{1,2})\s*(?:st|stone)s?\b\s*(\d{1,2})?/.exec(low))) weight = m[1] + ' st' + (m[2] ? ' ' + m[2] + ' lb' : '');
-  // A phone: 9 to 15 digits, maybe with a + or 00 and spaces, dots, dashes or brackets between them.
+  // A phone, only when it clearly is one (the owner: when unsure, leave it out; it stays in the note anyway): 9 to 15
+  // digits starting with + or 0, or any such number after the word phone, tel, cell, mobile or WhatsApp.
   let phone = '';
+  const said = /phone|tel\b|tel[eé]fono|cell|mobile|movil|móvil|whats/i.test(t);
   for (const c of t.match(/\+?\(?\d[\d\s().-]{7,20}\d/g) || []) {
-    const digits = c.replace(/\D/g, '');
-    if (digits.length >= 9 && digits.length <= 15) { phone = c.trim(); break; }
+    const digits = c.replace(/\D/g, ''), v = c.trim();
+    if (digits.length >= 9 && digits.length <= 15 && (/^\+|^\(?0/.test(v) || said)) { phone = v; break; }
   }
   const e = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.exec(t);
   return { height, weight, phone, email: e ? e[0] : '' };
