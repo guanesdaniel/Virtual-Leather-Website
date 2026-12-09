@@ -1,7 +1,12 @@
 {
  "changed": [
-  "https://virtualleather.net/leather-backpack-gift/",
-  "https://virtualleather.net/personalized-leather-apron-ideas/"
+  "https://virtualleather.net/backpack/",
+  "https://virtualleather.net/bbq-apron-gifts/",
+  "https://virtualleather.net/duffle-bag/",
+  "https://virtualleather.net/",
+  "https://virtualleather.net/leather-duffle-bag-gift/",
+  "https://virtualleather.net/leather-gifts-for-men/",
+  "https://virtualleather.net/leather-laptop-backpack-guide/"
  ],
  "pages": {
   "https://virtualleather.net/about/": {
@@ -13,12 +18,12 @@
    "date": "2026-12-03"
   },
   "https://virtualleather.net/backpack/": {
-   "hash": "0b7faafad22f9502",
-   "date": "2026-12-07"
+   "hash": "344f14a61ef6f9a8",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/bbq-apron-gifts/": {
-   "hash": "9bc7c02b89385962",
-   "date": "2026-12-01"
+   "hash": "8e74decd0b3e9e2f",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/christmas-gifts-for-employees/": {
    "hash": "61d1c708ceaa5242",
@@ -33,15 +38,15 @@
    "date": "2026-12-09"
   },
   "https://virtualleather.net/duffle-bag/": {
-   "hash": "54b65744bc9dd428",
-   "date": "2026-12-08"
+   "hash": "9f6e049dc75d14dc",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/full-grain-leather-aprons/": {
    "hash": "614822a9d6db231e",
    "date": "2026-12-01"
   },
   "https://virtualleather.net/": {
-   "hash": "35202da869c4ea1a",
+   "hash": "f66e878287d4c6cb",
    "date": "2026-12-09"
   },
   "https://virtualleather.net/knife-case/": {
@@ -69,20 +74,20 @@
    "date": "2026-12-01"
   },
   "https://virtualleather.net/leather-duffle-bag-gift/": {
-   "hash": "75684e712a405da5",
-   "date": "2026-12-07"
+   "hash": "81034b9e298b8ce6",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/leather-gifts-for-men/": {
-   "hash": "296af3f3ab39761d",
-   "date": "2026-12-07"
+   "hash": "edae4ddede1ec251",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/leather-knife-roll-guide/": {
    "hash": "f80ae64889e8f96c",
    "date": "2026-12-07"
   },
   "https://virtualleather.net/leather-laptop-backpack-guide/": {
-   "hash": "e1507ebb393c868d",
-   "date": "2026-12-07"
+   "hash": "0d222507b69eef77",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/leather-work-apron/": {
    "hash": "b77921ea1418294e",
