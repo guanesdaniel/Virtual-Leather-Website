@@ -60,8 +60,25 @@ While `DRY_RUN = "1"` (in `wrangler.toml`), MarketCenter only checks each order 
 5. **Test**: place a test order on the website, then open the owner's page: the dry run shows what MarketCenter
    would create. When it's right, set `DRY_RUN = "0"` and send one real test order, which MarketCenter marks "No aprobar".
 
-Later (when MarketCenter says it's ready): Etsy/WhatsApp orders from a private "Guanes mode" (`shop: "etsy"` or
-`"manual"`), and orders without the height yet. Not built.
+## Etsy orders (`src/etsy.js`)
+
+Paid Etsy orders go to MarketCenter as its "modo Guanes" (`shop: "etsy"`, `orderId` = the Etsy order number, no
+`paidAt`, `clientApproved: false`). Etsy buyers don't design on the website, so each apron, knife roll, backpack or
+duffle bag goes without engravings (`spots: []`): its product (from the listing title), its leathers (from the
+listing's colour options), the buyer's personalization and note in the description, and the shipping address. The
+owner completes the design in the portal. Other products (totes, luggage tags...) are listed in the order's note;
+an order of only those, or of only extras, isn't sent.
+
+- **Key:** the Etsy app of the website's reviews. `worker.yml` copies the GitHub secrets `ETSY_API_KEY` (and
+  `ETSY_SHARED_SECRET`) to the Worker on each deploy.
+- **Connect once:** in the Etsy app's settings (etsy.com/developers/your-apps), add the callback URL
+  `https://vl-orders.virtualleather.workers.dev/etsy/callback`. Then open
+  `https://vl-orders.virtualleather.workers.dev/etsy/connect?key=<ADMIN_KEY>` and press "Allow" on Etsy (read-only
+  access to orders). Orders paid from then on are sent every 15 minutes (`ETSY_AUTO = "1"`).
+- **Owner's page:** `&etsy=list` the latest paid Etsy orders (no names or addresses) and how each item would go;
+  `&etsy=<receipt>` that order as MarketCenter gets it (dry run); `&live=1` to send it for real; `&again=1` to resend.
+
+Later: WhatsApp orders from a private page (`shop: "manual"`).
 
 ## Visitor count (no cookies)
 

@@ -32,6 +32,7 @@
 import { hit, statsPage, Stats } from './stats.js';
 import { fileInvite, markInvitePaid, sendDueInvites, reviewEndpoint, reviewAdmin, reviewsPage, approvedList } from './reviews.js';
 import { noteSale, runInsights } from './insights.js';
+import { etsyConnect, etsyCallback, pollEtsy, etsyAdmin } from './etsy.js';
 export { Stats };
 
 const DAY = 86400;
@@ -61,6 +62,11 @@ export default {
       if (url.pathname === '/design') return await saveDesign(req, env);
       if (url.pathname === '/order') return await placedOrder(req, env, ctx);
       if (url.pathname === '/admin') return await admin(req, env, url);
+      if (url.pathname === '/etsy/connect') {
+        if (!env.ADMIN_KEY || !safeEqual(url.searchParams.get('key'), env.ADMIN_KEY)) return json({ error: 'key' }, 401);
+        return await etsyConnect(env);
+      }
+      if (url.pathname === '/etsy/callback') return await etsyCallback(env, url, log);
       if (url.pathname === '/review') {
         const h = cors(req, env);
         if (!h) return json({ error: 'origin' }, 403);
@@ -79,6 +85,8 @@ export default {
   },
   async scheduled(event, env, ctx) {
     ctx.waitUntil(retryPending(env));
+    // New paid Etsy orders (etsy.js), once the owner has connected the shop.
+    ctx.waitUntil(pollEtsy(env, sendOrder, log).catch((e) => log(env, 'error', { where: 'etsy orders', error: String(e.message || e) })));
     // Review emails once an hour (the cron runs every 15 minutes), so the KV listing stays well inside the free plan.
     if (new Date(event.scheduledTime).getUTCMinutes() < 15) ctx.waitUntil(sendDueInvites(env, log).catch((e) => log(env, 'error', { where: 'review emails', error: String(e.message || e) })));
     // New orders emailed to the owner with where the buyer came from, and on Monday morning the weekly summary.
@@ -234,6 +242,11 @@ async function sendPaid(env, orderId) {
 // order; otherwise only the aprons (v1).
 async function buildCalls(env, order, opts) {
   const aprons = [], items = [], missing = [];
+  // An Etsy order (etsy.js) comes with its aprons, items and extras already as MarketCenter takes them.
+  if (order.direct) {
+    (order.direct.aprons || []).forEach((a) => aprons.push(Object.assign({}, a)));
+    (order.direct.items || []).forEach((it) => items.push(Object.assign({}, it)));
+  }
   for (const item of order.items) {
     const saved = await env.DESIGNS.get('design:' + item.ref, 'json');
     if (!saved) { missing.push(item.ref); continue; }
@@ -258,12 +271,14 @@ async function buildCalls(env, order, opts) {
   }
   // clientApproved: false: the order goes in, but waits for the owner to tick the client's "yes" in the portal once
   // the customer has approved the design proof the website promises them.
-  const extras = looseExtras(order.extras || [], aprons);
+  const extras = order.direct ? (order.direct.extras || []) : looseExtras(order.extras || [], aprons);
   // Extras on their own are an add-on to an apron the customer ordered before (the owner sells them only with an
   // apron), so they aren't sent: the owner asks Juan Miguel to add them to that apron's order.
   const extrasOnly = !aprons.length && !items.length && extras.length > 0;
   const v2 = !!opts.v2 && !extrasOnly && (items.length + extras.length > 0);
-  const base = { v: v2 ? 2 : 1, shop: 'ecwid', paidAt: order.receivedAt, clientApproved: false, shipTo: order.shipTo, notes: order.notes };
+  // An Etsy order goes as MarketCenter's "modo Guanes" (shop "etsy", orderId = the Etsy order number, no paidAt).
+  const base = order.shop === 'etsy' ? { v: v2 ? 2 : 1, shop: 'etsy', clientApproved: false, shipTo: order.shipTo, notes: order.notes }
+    : { v: v2 ? 2 : 1, shop: 'ecwid', paidAt: order.receivedAt, clientApproved: false, shipTo: order.shipTo, notes: order.notes };
   if (opts.dryRun) base.dryRun = true;
   const calls = [];
   for (let i = 0; !extrasOnly && (i < aprons.length || (v2 && i === 0)); i += PER_CALL) {
@@ -368,6 +383,7 @@ async function admin(req, env, url) {
   if (!env.ADMIN_KEY || !safeEqual(key, env.ADMIN_KEY)) return json({ error: 'key' }, 401);
   if (url.searchParams.has('stats')) return await statsPage(env, parseInt(url.searchParams.get('stats'), 10) || 14);
   if (url.searchParams.has('reviews')) return await reviewsPage(env, url, key);
+  if (url.searchParams.has('etsy')) return json(await etsyAdmin(env, url, sendOrder, log));
   const send = url.searchParams.get('send');
   if (send) {
     // The owner's send includes knife rolls, bags and loose extras (v2) even before V2_LIVE, unless &v=1. An order

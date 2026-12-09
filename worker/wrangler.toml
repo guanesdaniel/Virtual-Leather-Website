@@ -44,3 +44,6 @@ WORKER_URL = "https://vl-orders.virtualleather.workers.dev"
 # Order emails (src/insights.js): each new website order is emailed to OWNER_EMAIL with where the buyer came from,
 # and a weekly summary goes out on Monday at 08:00 UK. "0" turns both off.
 ORDER_EMAILS = "1"
+# Etsy orders (src/etsy.js): once the owner has connected the shop (/etsy/connect), new paid Etsy orders go to
+# MarketCenter every 15 minutes. "0": only by hand, from the owner's page (&etsy=list).
+ETSY_AUTO = "1"
