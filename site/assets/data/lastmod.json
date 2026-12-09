@@ -1,6 +1,9 @@
 {
  "changed": [
-  "https://virtualleather.net/privacy/"
+  "https://virtualleather.net/barbershop-aprons/",
+  "https://virtualleather.net/barista-aprons/",
+  "https://virtualleather.net/bartender-aprons/",
+  "https://virtualleather.net/gifts-for-chefs/"
  ],
  "pages": {
   "https://virtualleather.net/about/": {
@@ -14,6 +17,18 @@
   "https://virtualleather.net/backpack/": {
    "hash": "0b7faafad22f9502",
    "date": "2026-12-07"
+  },
+  "https://virtualleather.net/barbershop-aprons/": {
+   "hash": "f8c5b61f4b49f034",
+   "date": "2026-12-09"
+  },
+  "https://virtualleather.net/barista-aprons/": {
+   "hash": "eff03ab20ae47100",
+   "date": "2026-12-09"
+  },
+  "https://virtualleather.net/bartender-aprons/": {
+   "hash": "ee7c0a43208cf655",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/bbq-apron-gifts/": {
    "hash": "9bc7c02b89385962",
@@ -38,6 +53,10 @@
   "https://virtualleather.net/full-grain-leather-aprons/": {
    "hash": "614822a9d6db231e",
    "date": "2026-12-01"
+  },
+  "https://virtualleather.net/gifts-for-chefs/": {
+   "hash": "7a048f2aa311e580",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/": {
    "hash": "35202da869c4ea1a",
