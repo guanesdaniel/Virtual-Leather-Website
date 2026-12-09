@@ -555,6 +555,10 @@ fieldset.panel { margin: 0; min-width: 0; }
 /* The floating WhatsApp button covered Apple Pay and "Pay securely" on the cart and checkout. */
 .in-checkout .wa-float { display: none; }
 .in-checkout .consent { right: 8px; }
+/* Ecwid's sticky order summary (z-index 10000, top 22px) slid over our sticky header on desktop checkout,
+   so "Shopping cart" was printed on top of the logo. Keep it below the header. */
+.ec-cart__sidebar-inner { top: calc(var(--header-h) + 16px) !important; z-index: 30 !important; }
+@media (max-width: 959px) { .ec-cart__sidebar-inner { top: calc(var(--header-h) + 68px) !important; } } /* + the menu pills row */
 @media (max-width: 600px) {
   /* All menu pills, Shop included, fit on one line. */
   .mobile-nav { gap: 4px; padding: 8px 10px; justify-content: space-between; }
