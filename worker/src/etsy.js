@@ -177,8 +177,8 @@ export function detailsIn(text) {
     Number(m[1].replace(',', '.')) >= 1.4 && Number(m[1].replace(',', '.')) <= 2.2) height = m[1].replace(',', '.');
   else if ((m = /\b(1[2-9]\d|2[0-4]\d)\s*(?:cm|cms|centimet(?:er|re)s?)\b/.exec(low))) height = m[1] + ' cm';  // 179 cm
   else if ((m = /\b([4-7])\s*(?:'|ft|feet|foot)\s*(?:(\d{1,2}(?:[.,]5)?)\s*(?:"|''|in|inch|inches)?)?/.exec(low))) height = m[1] + "'" + (m[2] ? m[2] + '"' : '');
-  if ((m = /\b(\d{2,3}(?:[.,]\d)?)\s*(kg|kgs|kilos?|kilograms?|lb|lbs|pounds?)\b/.exec(low))) weight = m[1].replace(',', '.') + ' ' + (/^(lb|pound)/.test(m[2]) ? 'lb' : 'kg');
-  else if ((m = /\b(\d{1,2})\s*(?:st|stone)s?\b\s*(\d{1,2})?/.exec(low))) weight = m[1] + ' st' + (m[2] ? ' ' + m[2] + ' lb' : '');
+  if ((m = /\b(\d{2,3}(?:[.,]\d)?)\s*-?\s*(kg|kgs|kilos?|kilograms?|lb|lbs|pounds?)\b/.exec(low))) weight = m[1].replace(',', '.') + ' ' + (/^(lb|pound)/.test(m[2]) ? 'lb' : 'kg');
+  else if ((m = /\b(\d{1,2})\s*-?\s*(?:st|stone)s?\b\s*(\d{1,2})?/.exec(low))) weight = m[1] + ' st' + (m[2] ? ' ' + m[2] + ' lb' : '');
   // A phone, only when it clearly is one (the owner: when unsure, leave it out; it stays in the note anyway): 9 to 15
   // digits starting with + or 0, or any such number after the word phone, tel, cell, mobile or WhatsApp.
   let phone = '';
