@@ -12,7 +12,8 @@
     "reviews": "node tools/etsy-reviews.mjs",
     "site-reviews": "node tools/site-reviews.mjs",
     "prices": "node tools/ecwid-prices.mjs",
-    "indexnow": "node tools/indexnow.mjs"
+    "indexnow": "node tools/indexnow.mjs",
+    "social": "node tools/social-post.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/fraunces": "^5.0.0",
