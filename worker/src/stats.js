@@ -138,6 +138,27 @@ export class Stats extends DurableObject {
     // its value and the delivery country. No name, email, address or phone.
     this.sql.exec('CREATE TABLE IF NOT EXISTS sales (id TEXT PRIMARY KEY, count_id TEXT, ts TEXT NOT NULL, total REAL, products TEXT, country TEXT, paid INTEGER, owner INTEGER, emailed INTEGER NOT NULL DEFAULT 0)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)');
+    // Rate limits (index.js limited()): how many requests each bucket ("order:<ip hash>:<hour>", "design:day:<day>"...)
+    // has had. Kept here, not in KV, so a flood of requests can't use up the KV writes the orders need.
+    this.sql.exec('CREATE TABLE IF NOT EXISTS rate (bucket TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL)');
+  }
+  // One more request in this bucket: true while it's within the limit. The bucket ends at `until` (ms).
+  allow(bucket, limit, until) {
+    const now = Date.now();
+    if (Math.random() < 0.02) this.sql.exec('DELETE FROM rate WHERE until < ?', now);
+    const row = this.sql.exec('SELECT n, until FROM rate WHERE bucket = ?', bucket).toArray()[0];
+    if (!row || row.until < now) {
+      this.sql.exec('INSERT INTO rate (bucket, n, until) VALUES (?, 1, ?) ON CONFLICT (bucket) DO UPDATE SET n = 1, until = excluded.until', bucket, until);
+      return true;
+    }
+    if (row.n >= limit) return false;
+    this.sql.exec('UPDATE rate SET n = n + 1 WHERE bucket = ?', bucket);
+    return true;
+  }
+  // How many requests this bucket has had so far (0 once it has ended).
+  count(bucket) {
+    const row = this.sql.exec('SELECT n, until FROM rate WHERE bucket = ?', bucket).toArray()[0];
+    return row && row.until >= Date.now() ? row.n : 0;
   }
   addSale(o) {
     // The first report wins (a reload of the thank-you page sends it again).
