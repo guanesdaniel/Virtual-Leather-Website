@@ -45,3 +45,6 @@ ORDER_EMAILS = "1"
 # Etsy orders (src/etsy.js): once the owner has connected the shop (/etsy/connect), new paid Etsy orders go to
 # MarketCenter every 15 minutes. "0": only by hand, from the owner's page (&etsy=list).
 ETSY_AUTO = "1"
+# Ecwid order check (src/index.js ecwidCheck): with the secret ECWID_ORDERS_TOKEN set in Cloudflare, every order the shop page
+# reports is looked up in this Ecwid store first; an order Ecwid doesn't know is ignored, and Ecwid's payment status is used.
+ECWID_STORE_ID = "97299801"
