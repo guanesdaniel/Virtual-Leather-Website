@@ -875,6 +875,7 @@ Key facts:
 - Care: leave the leather untreated for a vintage look that develops quickly, or treat it every few months with the leather care grease to keep it moisturized and looking new.
 - Business and team orders: aprons with a company logo for restaurants, cafés, barbershops, breweries, hotels and companies (staff uniforms and corporate gifts), from one apron to over a hundred, no minimum. Each apron is made to the wearer's measurements and can carry their name; one design proof covers the whole order. Send the logo, quantity and date needed by WhatsApp or email for a quote: ${site.siteUrl}/custom-logo-aprons/.
 - Also searched as: leather apron, grill or grilling apron, BBQ or barbecue apron, smoker or pitmaster apron, chef apron, kitchen or cooking apron, restaurant, bartender or barista apron, barber or hair stylist apron, work, shop or tool apron, woodworking or carpenter apron, blacksmith or welding apron, tattoo apron, personalized, custom, engraved or monogrammed apron, apron with a name or logo, men's or women's leather apron. Knife roll is also called a chef knife bag, knife case or knife carrier; the duffle bag a weekender, travel or gym bag; the backpack a laptop backpack.
+- Leather bags: the minimalist leather laptop backpack is 28 × 38 × 11 cm (about 11 × 15 × 4.3 in), fits a laptop up to 15 inches, has a front pocket, top handle, two shoulder straps and a strap that slides over a suitcase handle, and every engraving on it is included (${site.siteUrl}/backpack/). The leather duffle bag (weekender) is 50 cm long and 27 cm across (about 19.7 × 10.6 in), weighs about 1.1 kg (2.4 lb), has two carry handles and a shoulder strap, and is sized for hand luggage on most airlines (${site.siteUrl}/duffle-bag/). Both come in tan, dark brown or black full-grain leather with a second tone for the pocket or straps, with free US shipping and import duties paid.
 - Gifts: popular for Father's Day, birthdays, Christmas, BBQ lovers, chefs, barbers, woodworkers and tattoo artists.${rating ? `\n- Reviews: ${rating} (${site.etsyUrl}).` : ''}
 - Contact: WhatsApp ${site.whatsappDisplay}, email ${site.email}, Instagram ${site.instagramHandle} (${site.instagramUrl}).
 - Order online: ${site.siteUrl}/shop/ (secure checkout) or design an apron at ${site.siteUrl}/#design.
@@ -903,6 +904,8 @@ ${products.filter((p) => p.group === 'extras').map(line).join('\n')}
 - [Gifts for chefs and culinary students: personalized leather knife rolls and chef aprons](${site.siteUrl}/gifts-for-chefs/)
 - [Leather gifts for men](${site.siteUrl}/leather-gifts-for-men/)
 - [Personalized leather duffle bag gift ideas (weekender, travel and gym bag)](${site.siteUrl}/leather-duffle-bag-gift/)
+- [Personalized leather backpack gift ideas (graduation, new job, anniversary, for him or her)](${site.siteUrl}/leather-backpack-gift/)
+- [Personalized leather apron ideas: what to engrave (names, monograms, logos, dates, messages)](${site.siteUrl}/personalized-leather-apron-ideas/)
 - [Personalized leather groomsmen gifts: duffle bags, aprons and knife rolls with each name](${site.siteUrl}/groomsmen-gifts/)
 - [Leather gift for a 3rd wedding anniversary](${site.siteUrl}/leather-anniversary-gift/)
 - [Christmas gifts for employees and clients](${site.siteUrl}/christmas-gifts-for-employees/)
