@@ -2,10 +2,8 @@
 //
 // 1. POST /order (index.js) also files a review invite for the order: the customer's email and first name, the
 //    products bought and when. Only for an order Ecwid says was paid (or that the owner later sends live).
-// 2. Every hour (the cron): CHECKIN_DAYS after the order (about when it arrives), every paid customer gets a short
-//    "has it arrived? reply if anything isn't right" email, so problems reach the owner privately and get fixed. Then
-//    invites that are due (REVIEW_DELAY_DAYS after the order: about a week after it usually
-//    arrives) are emailed through SMTP2GO (secret SMTP2GO_API_KEY). Each email has a private link,
+// 2. Every hour (the cron), invites that are due (REVIEW_DAYS_AFTER_DELIVERY after the owner marked the parcel
+//    delivered; nothing goes before that) are emailed through SMTP2GO (secret SMTP2GO_API_KEY). Each email has a private link,
 //    virtualleather.net/review/?o=<order>&t=<token>, that works once, for 90 days. Without the key, the invites wait
 //    on the owner's page (/admin?key=…&reviews=1), with the link to send by hand.
 // 3. GET /review?o=&t= tells the review page who it is and what they bought; POST /review saves the review:
@@ -61,13 +59,26 @@ export async function fileInvite(env, orderId, b) {
   if (!products.length) return null;
   const t = b.shipTo || {};
   const status = s(b.paymentStatus, 30).toUpperCase();
-  const delay = Math.max(1, Math.min(90, Number(env.REVIEW_DELAY_DAYS) || 18));
   const invite = { orderId, email, first: s(String(t.name || '').split(/\s+/)[0], 40), name: s(t.name, 80), country: s(t.country, 4).toUpperCase(),
     products, placedAt: new Date().toISOString(), paid: status === 'PAID' || status === 'ACCEPTED',
-    checkinAfter: new Date(Date.now() + Math.max(1, Math.min(60, Number(env.CHECKIN_DAYS) || 11)) * DAY * 1000).toISOString(),
-    sendAfter: new Date(Date.now() + delay * DAY * 1000).toISOString() };
+    // No date yet: the review email goes REVIEW_DAYS_AFTER_DELIVERY after the parcel is delivered (markDelivered).
+    sendAfter: null };
   await env.DESIGNS.put('invite:' + orderId, JSON.stringify(invite), { expirationTtl: 180 * DAY });
   return invite;
+}
+
+// The parcel arrived (the owner tapped "Delivered" on the reviews page; later, the workshop's tracking): the review
+// email goes REVIEW_DAYS_AFTER_DELIVERY (2) days later, so they've had time to unwrap it and try it.
+export async function markDelivered(env, orderId, at) {
+  const inv = await env.DESIGNS.get('invite:' + orderId, 'json');
+  if (!inv || inv.deliveredAt) return inv;
+  const days = Math.max(0, Math.min(30, Number(env.REVIEW_DAYS_AFTER_DELIVERY ?? 2)));
+  const when = at ? new Date(at) : new Date();
+  inv.deliveredAt = (isNaN(when) ? new Date() : when).toISOString();
+  inv.paid = true;
+  inv.sendAfter = new Date(new Date(inv.deliveredAt).getTime() + days * DAY * 1000).toISOString();
+  await env.DESIGNS.put('invite:' + orderId, JSON.stringify(inv), { expirationTtl: 180 * DAY });
+  return inv;
 }
 
 // The owner sent a held order live from /admin: it was paid after all, so its invite can go.
@@ -99,55 +110,44 @@ async function newLink(env, inv) {
   inv.linkUntil = new Date(Date.now() + LINK_DAYS * DAY * 1000).toISOString();
   return `${SITE}/review/?o=${encodeURIComponent(inv.orderId)}&t=${token}`;
 }
+// A short word for what they bought, for the subject: "apron", "backpack", "knife roll", "duffle bag" or "order".
+function shortWord(inv) {
+  const n = inv.products.map((p) => p.name.toLowerCase()).join(' ');
+  return /apron/.test(n) ? 'apron' : /backpack/.test(n) ? 'backpack' : /knife/.test(n) ? 'knife roll' : /duffle|duffel|gym bag/.test(n) ? 'duffle bag' : 'order';
+}
+// The review email: the thank-you card (site/assets/img/email/thank-you-card.jpg) on top, then a short personal note.
 function inviteEmail(inv, link) {
-  const what = productWords(inv), hi = inv.first ? `Hi ${inv.first},` : 'Hi,';
-  const subject = `How is your ${what.length < 60 ? what : 'order'}?`;
+  const what = productWords(inv), word = shortWord(inv), hi = inv.first ? `Hi ${inv.first},` : 'Hi,';
+  const subject = `How's your new ${word}${inv.first ? ', ' + inv.first : ''}?`;
   const text = `${hi}
 
-Your ${what} from Virtual Leather should have reached you about a week ago. I hope you love it.
+Your ${what} was cut, stitched and engraved by hand in our workshop just for you. I hope it's already getting some use!
 
-Would you tell other customers what you think? It takes a minute: pick the stars, add a few words and, if you like, a photo.
+Would you share a few words about it? Your review helps other people choose with confidence, and it means a lot to a small business like ours.
 
-${link}
+Leave a review: ${link}
 
-The link is just for you and works once. If anything isn't right with your order, simply reply to this email and I'll sort it out.
+It only takes a minute: pick the stars, write a line or two, and add a photo if you like. We'd love to see it in action.
 
-Thank you,
+And if anything isn't quite right, just reply to this email. I'll personally make it right.
+
+Thank you for supporting handmade,
 Daniel
-Virtual Leather · virtualleather.net`;
+Virtual Leather · virtualleather.net
+Instagram @virtualleatherintl`;
   const body = `<div style="font:16px/1.55 Georgia,serif;color:#2a1d14;max-width:520px">
+<a href="${esc(link)}"><img src="${SITE}/assets/img/email/thank-you-card.jpg" width="520" alt="Thank you for your order! Leave us a review and tag us in your photos. Instagram @virtualleatherintl" style="display:block;width:100%;max-width:520px;height:auto;border-radius:12px;margin:0 0 20px;border:0"></a>
 <p>${esc(hi)}</p>
-<p>Your ${esc(what)} from Virtual Leather should have reached you about a week ago. I hope you love it.</p>
-<p>Would you tell other customers what you think? It takes a minute: pick the stars, add a few words and, if you like, a photo.</p>
+<p>Your ${esc(what)} was cut, stitched and engraved by hand in our workshop just for you. I hope it's already getting some use!</p>
+<p>Would you share a few words about it? Your review helps other people choose with confidence, and it means a lot to a small business like ours.</p>
 <p style="margin:24px 0"><a href="${esc(link)}" style="background:#8a4b1f;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-family:system-ui,sans-serif">Leave a review</a></p>
-<p style="font-size:14px;color:#7a6a5c">The link is just for you and works once. If anything isn't right with your order, simply reply to this email and I'll sort it out.</p>
-<p>Thank you,<br>Daniel<br>Virtual Leather · <a href="${SITE}/" style="color:#8a4b1f">virtualleather.net</a></p></div>`;
+<p>It only takes a minute: pick the stars, write a line or two, and add a photo if you like. We'd love to see it in action.</p>
+<p>And if anything isn't quite right, just reply to this email. I'll personally make it right.</p>
+<p>Thank you for supporting handmade,<br>Daniel<br>Virtual Leather · <a href="${SITE}/" style="color:#8a4b1f">virtualleather.net</a> · <a href="https://www.instagram.com/virtualleatherintl/" style="color:#8a4b1f">Instagram</a></p></div>`;
   return { subject, text, html: body };
 }
 
-// The check-in, around delivery day: no link, no review ask, just "reply if anything isn't right". Every paid customer
-// gets it (asking only some for a review would be review gating; this goes to all, and so does the review email).
-function checkinEmail(inv) {
-  const what = productWords(inv), hi = inv.first ? `Hi ${inv.first},` : 'Hi,';
-  const subject = `Has your ${what.length < 60 ? what : 'order'} arrived?`;
-  const text = `${hi}
-
-Your ${what} from Virtual Leather should be with you about now. I hope it arrived safely.
-
-If anything isn't right, or it hasn't arrived yet, just reply to this email and I'll sort it out straight away.
-
-Thank you for ordering from us,
-Daniel
-Virtual Leather · virtualleather.net`;
-  const body = `<div style="font:16px/1.55 Georgia,serif;color:#2a1d14;max-width:520px">
-<p>${esc(hi)}</p>
-<p>Your ${esc(what)} from Virtual Leather should be with you about now. I hope it arrived safely.</p>
-<p>If anything isn't right, or it hasn't arrived yet, just reply to this email and I'll sort it out straight away.</p>
-<p>Thank you for ordering from us,<br>Daniel<br>Virtual Leather · <a href="${SITE}/" style="color:#8a4b1f">virtualleather.net</a></p></div>`;
-  return { subject, text, html: body };
-}
-
-// The cron (once an hour): emails the check-ins and invites that are due, a few at a time.
+// The cron (once an hour): emails the invites that are due, a few at a time.
 export async function sendDueInvites(env, log) {
   if (!env.SMTP2GO_API_KEY) return;
   const now = new Date().toISOString(), today = now.slice(0, 10);
@@ -158,15 +158,7 @@ export async function sendDueInvites(env, log) {
   for (const k of list.keys) {
     if (sent >= MAX_EMAILS_PER_RUN || count + sent >= MAX_INVITES_PER_DAY) break;
     const inv = await env.DESIGNS.get(k.name, 'json');
-    if (inv && inv.paid && !inv.checkedInAt && !inv.skip && inv.checkinAfter && inv.checkinAfter <= now && !(inv.sendAfter <= now)) {
-      const m = checkinEmail(inv);
-      const res = await sendMail(env, inv.email, m.subject, m.text, m.html);
-      if (res.ok) { inv.checkedInAt = now; sent++; } else { inv.checkinFailures = (inv.checkinFailures || 0) + 1; if (inv.checkinFailures >= 5) inv.checkedInAt = 'failed'; }
-      await env.DESIGNS.put(k.name, JSON.stringify(inv), { expirationTtl: 180 * DAY });
-      await log(env, res.ok ? 'checkin-email' : 'checkin-email-failed', { orderId: inv.orderId, error: res.error || undefined });
-      continue;
-    }
-    if (!inv || !inv.paid || inv.emailedAt || inv.manualLink || inv.skip || inv.reviewId || inv.sendAfter > now) continue;
+    if (!inv || !inv.paid || !inv.deliveredAt || !inv.sendAfter || inv.emailedAt || inv.manualLink || inv.skip || inv.reviewId || inv.sendAfter > now) continue;
     // One email per customer: an earlier order already asked them.
     if (await env.DESIGNS.get('asked:' + await sha256(inv.email))) { inv.skip = 'already asked'; await env.DESIGNS.put(k.name, JSON.stringify(inv), { expirationTtl: 180 * DAY }); continue; }
     const link = await newLink(env, inv);
@@ -302,6 +294,24 @@ export async function reviewsPage(env, url, key) {
   const send = url.searchParams.get('invite');
   let note = '';
   if (send && url.searchParams.get('paid') === '1') { await markInvitePaid(env, send); note = `<p>Order ${esc(send)} marked as paid: its invite goes when it's due.</p>`; }
+  if (send && url.searchParams.get('delivered') === '1') {
+    const inv = await markDelivered(env, send);
+    if (inv) note = `<p>Order ${esc(send)} marked as delivered: the review email goes ${esc(inv.sendAfter.slice(0, 10))}.</p>`;
+  }
+  // "Send now": the review email at once, whatever the dates (for a test order, or a customer the owner knows is happy
+  // with it already). A new private link each time; an earlier one stops working.
+  if (send && url.searchParams.get('sendnow') === '1') {
+    const inv = await env.DESIGNS.get('invite:' + send, 'json');
+    if (inv && !inv.reviewId) {
+      const link = await newLink(env, inv);
+      const m = inviteEmail(inv, link);
+      const res = env.SMTP2GO_API_KEY ? await sendMail(env, inv.email, m.subject, m.text, m.html) : { ok: false, error: 'no SMTP2GO_API_KEY' };
+      if (res.ok) inv.emailedAt = new Date().toISOString(); else inv.manualLink = link;
+      await env.DESIGNS.put('invite:' + send, JSON.stringify(inv), { expirationTtl: 180 * DAY });
+      note = res.ok ? `<p>Review email sent to ${esc(inv.email)} for order ${esc(send)}.</p>`
+        : `<p>The email didn't send (${esc(res.error)}). Send this link by hand: <input readonly value="${esc(link)}" style="width:100%"></p>`;
+    }
+  }
   if (send && url.searchParams.get('skip') === '1') {
     const inv = await env.DESIGNS.get('invite:' + send, 'json');
     if (inv) { inv.skip = 'skipped by owner'; await env.DESIGNS.put('invite:' + send, JSON.stringify(inv), { expirationTtl: 180 * DAY }); note = `<p>No review email for order ${esc(send)}.</p>`; }
@@ -315,7 +325,7 @@ export async function reviewsPage(env, url, key) {
   // An invite that's due but has no email key yet: the owner can send the link himself (a new link each time the page opens).
   const manual = [];
   for (const inv of invites) {
-    if (!env.SMTP2GO_API_KEY && inv.paid && !inv.emailedAt && !inv.skip && !inv.reviewId && inv.sendAfter <= new Date().toISOString()) {
+    if (!env.SMTP2GO_API_KEY && inv.paid && !inv.emailedAt && !inv.skip && !inv.reviewId && inv.deliveredAt && inv.sendAfter <= new Date().toISOString()) {
       // The same link every time the page opens, so a link already sent by hand keeps working.
       if (!inv.manualLink) { inv.manualLink = await newLink(env, inv); await env.DESIGNS.put('invite:' + inv.orderId, JSON.stringify(inv), { expirationTtl: 180 * DAY }); }
       const link = inv.manualLink;
@@ -323,8 +333,8 @@ export async function reviewsPage(env, url, key) {
     }
   }
   const rows = invites.map((inv) => `<li>${esc(inv.orderId)} · ${esc(inv.placedAt.slice(0, 10))} · ${esc(productWords(inv))} · ${
-    inv.reviewId ? 'reviewed' : inv.emailedAt ? 'emailed ' + esc(inv.emailedAt.slice(0, 10)) : inv.skip ? esc(inv.skip) : !inv.paid ? `not paid (<a href="?key=${k}&reviews=1&invite=${encodeURIComponent(inv.orderId)}&paid=1">it was paid</a>)` : 'email due ' + esc(inv.sendAfter.slice(0, 10))
-  }${!inv.reviewId && !inv.emailedAt && !inv.skip ? ` · <a href="?key=${k}&reviews=1&invite=${encodeURIComponent(inv.orderId)}&skip=1">don't ask</a>` : ''}</li>`).join('');
+    inv.reviewId ? 'reviewed' : inv.emailedAt ? 'emailed ' + esc(inv.emailedAt.slice(0, 10)) : inv.skip ? esc(inv.skip) : !inv.paid ? `not paid (<a href="?key=${k}&reviews=1&invite=${encodeURIComponent(inv.orderId)}&paid=1">it was paid</a>)` : inv.deliveredAt ? 'delivered, email ' + esc(inv.sendAfter.slice(0, 10)) : `waiting for delivery (<a href="?key=${k}&reviews=1&invite=${encodeURIComponent(inv.orderId)}&delivered=1">Delivered</a>)`
+  }${!inv.reviewId ? ` · <a href="?key=${k}&reviews=1&invite=${encodeURIComponent(inv.orderId)}&sendnow=1">Send review email now</a>` : ''}${!inv.reviewId && !inv.emailedAt && !inv.skip ? ` · <a href="?key=${k}&reviews=1&invite=${encodeURIComponent(inv.orderId)}&skip=1">don't ask</a>` : ''}</li>`).join('');
   const cards = reviews.map((rv) => reviewCard(rv, `<p><a href="/review-admin?id=${rv.id}&key=${k}">Approve or reject</a></p>`)).join('');
   return html(`<h1>Website reviews</h1>${note}
 ${env.SMTP2GO_API_KEY ? '' : '<p><strong>Review emails are off</strong> (no SMTP2GO_API_KEY): send these links by hand.</p>'}
