@@ -902,6 +902,7 @@ ${products.filter((p) => p.group === 'extras').map(line).join('\n')}
 - [Personalized leather duffle bag gift ideas (weekender, travel and gym bag)](${site.siteUrl}/leather-duffle-bag-gift/)
 - [Personalized leather backpack gift ideas (graduation, new job, anniversary, for him or her)](${site.siteUrl}/leather-backpack-gift/)
 - [Personalized leather apron ideas: what to engrave (names, monograms, logos, dates, messages)](${site.siteUrl}/personalized-leather-apron-ideas/)
+- [Personalized leather groomsmen gifts: duffle bags, aprons and knife rolls with each name](${site.siteUrl}/groomsmen-gifts/)
 - [Leather gift for a 3rd wedding anniversary](${site.siteUrl}/leather-anniversary-gift/)
 - [Christmas gifts for employees and clients](${site.siteUrl}/christmas-gifts-for-employees/)
 - [Leather apron size guide by height (cm and inches)](${site.siteUrl}/leather-apron-size-guide/)
