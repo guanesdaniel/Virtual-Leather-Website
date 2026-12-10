@@ -1,6 +1,6 @@
 {
  "changed": [
-  "https://virtualleather.net/privacy/"
+  "https://virtualleather.net/groomsmen-gifts/"
  ],
  "pages": {
   "https://virtualleather.net/about/": {
@@ -38,6 +38,10 @@
   "https://virtualleather.net/full-grain-leather-aprons/": {
    "hash": "614822a9d6db231e",
    "date": "2026-12-01"
+  },
+  "https://virtualleather.net/groomsmen-gifts/": {
+   "hash": "376517bfd0ea8bbf",
+   "date": "2026-12-09"
   },
   "https://virtualleather.net/": {
    "hash": "35202da869c4ea1a",
