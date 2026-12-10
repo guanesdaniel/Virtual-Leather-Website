@@ -1,7 +1,9 @@
 {
  "changed": [
-  "https://virtualleather.net/leather-backpack-gift/",
-  "https://virtualleather.net/personalized-leather-apron-ideas/"
+  "https://virtualleather.net/barbershop-aprons/",
+  "https://virtualleather.net/barista-aprons/",
+  "https://virtualleather.net/bartender-aprons/",
+  "https://virtualleather.net/gifts-for-chefs/"
  ],
  "pages": {
   "https://virtualleather.net/about/": {
@@ -14,6 +16,18 @@
   },
   "https://virtualleather.net/backpack/": {
    "hash": "c1b836419959f50e",
+   "date": "2026-12-10"
+  },
+  "https://virtualleather.net/barbershop-aprons/": {
+   "hash": "27ef24bac595c946",
+   "date": "2026-12-10"
+  },
+  "https://virtualleather.net/barista-aprons/": {
+   "hash": "0a2382a6ea680ff4",
+   "date": "2026-12-10"
+  },
+  "https://virtualleather.net/bartender-aprons/": {
+   "hash": "f3fc37c1a6def228",
    "date": "2026-12-10"
   },
   "https://virtualleather.net/bbq-apron-gifts/": {
@@ -39,6 +53,10 @@
   "https://virtualleather.net/full-grain-leather-aprons/": {
    "hash": "614822a9d6db231e",
    "date": "2026-12-01"
+  },
+  "https://virtualleather.net/gifts-for-chefs/": {
+   "hash": "4ad625ede7a0ebff",
+   "date": "2026-12-10"
   },
   "https://virtualleather.net/groomsmen-gifts/": {
    "hash": "c68b0f0717b0c51b",
