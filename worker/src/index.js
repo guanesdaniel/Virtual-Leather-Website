@@ -20,7 +20,8 @@
 // 7. Order insights Each new order emailed to the owner with where the buyer came from, and a weekly summary on
 //                   Monday morning (insights.js). ORDER_EMAILS = "0" turns both off.
 //
-// Secrets (set in Cloudflare, never in this file): MC_STORE_KEY, ADMIN_KEY, SMTP2GO_API_KEY (review emails).
+// Secrets (set in Cloudflare, never in this file): MC_STORE_KEY, ADMIN_KEY, SMTP2GO_API_KEY (review emails),
+// ECWID_ORDERS_TOKEN (optional: each order is checked with Ecwid before anything is filed or sent).
 // Settings (wrangler.toml [vars]): MC_URL, ALLOWED_ORIGINS, CLOUDINARY_PREFIX, DRY_RUN, V2_LIVE, REVIEW_DELAY_DAYS,
 // REVIEW_FROM, OWNER_EMAIL, WORKER_URL.
 //
@@ -242,6 +243,14 @@ async function placedOrder(req, env, ctx) {
   try { b = JSON.parse(text); } catch (e) { return json({ error: 'json' }, 400, h); }
   const orderId = String(b.orderId || '').slice(0, 40);
   if (!/^[A-Za-z0-9-]{1,40}$/.test(orderId)) return json({ error: 'orderId' }, 400, h);
+  // The page says the order was placed (and paid); with an Ecwid token, Ecwid itself is asked. An order Ecwid doesn't
+  // know is a fake: nothing is filed or sent, it's only logged. Ecwid's own payment status replaces the page's.
+  const check = await ecwidCheck(env, orderId);
+  if (check.verdict === 'unknown') {
+    await log(env, 'not-in-ecwid', { orderId, claimed: String(b.paymentStatus || '').slice(0, 30) });
+    return json({ ok: true }, 200, h);
+  }
+  if (check.verdict === 'found') b.paymentStatus = check.paymentStatus;
   // Every order with an email gets a review invite (reviews.js), whatever it has in it.
   try { await fileInvite(env, orderId, b); } catch (e) { await log(env, 'error', { where: 'review invite', orderId, error: String(e.message || e) }); }
   // Every order is also kept (what, value, country) for the owner's order email and weekly summary (insights.js).
@@ -265,7 +274,7 @@ async function placedOrder(req, env, ctx) {
   }
   if (!items.length && !extras.length) return json({ ok: true, designs: 0 }, 200, h);
   const t = b.shipTo || {};
-  const order = { orderId, paymentStatus: s(b.paymentStatus, 30).toUpperCase(), receivedAt: new Date().toISOString(),
+  const order = { orderId, paymentStatus: s(b.paymentStatus, 30).toUpperCase(), ecwid: check.verdict, receivedAt: new Date().toISOString(),
     shipTo: { name: s(t.name, 120), street: s(t.street, 240), city: s(t.city, 120), state: s(t.state, 80), postal: s(t.postal, 30),
       country: s(t.country, 4), phone: s(t.phone, 40), email: s(b.email, 160) },
     notes: s(b.notes, 2000), items, extras };
@@ -274,6 +283,31 @@ async function placedOrder(req, env, ctx) {
   if (order.paymentStatus === 'PAID' || order.paymentStatus === 'ACCEPTED') ctx.waitUntil(sendPaid(env, orderId));
   else await log(env, 'held', { orderId, paymentStatus: order.paymentStatus || '(none)', designs: items.map((i) => i.ref), extras: extras.map((x) => x.kind) });
   return json({ ok: true, designs: items.length, extras: extras.length }, 200, h);
+}
+
+// Asks Ecwid about one order (secret ECWID_ORDERS_TOKEN, a token of the store's custom app that can read orders; never in
+// this repository). { verdict: 'found', paymentStatus } | 'unknown' (Ecwid has no such order: a fake) | 'off' (no
+// token) | 'error' (Ecwid didn't answer: the order goes on as the page said, as before, and the error is logged).
+async function ecwidCheck(env, orderId) {
+  if (!env.ECWID_ORDERS_TOKEN || !env.ECWID_STORE_ID) return { verdict: 'off' };
+  const url = `https://app.ecwid.com/api/v3/${encodeURIComponent(env.ECWID_STORE_ID)}/orders/${encodeURIComponent(orderId)}`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    // A brand-new order can take a moment to show up in the API: one more try after 3 seconds.
+    if (attempt) await new Promise((r) => setTimeout(r, 3000));
+    let r;
+    try { r = await fetch(url, { headers: { Authorization: 'Bearer ' + env.ECWID_ORDERS_TOKEN, Accept: 'application/json' } }); } catch (e) { r = null; }
+    if (r && r.ok) {
+      let o = null;
+      try { o = await r.json(); } catch (e) { o = null; }
+      if (o && (o.id || o.orderNumber)) return { verdict: 'found', paymentStatus: String(o.paymentStatus || '').toUpperCase() };
+    }
+    if (r && r.status === 404) { if (attempt) return { verdict: 'unknown' }; continue; }
+    if (!r || r.status >= 500 || r.status === 429) continue;
+    await log(env, 'ecwid-check-error', { orderId, status: r.status });
+    return { verdict: 'error' };
+  }
+  await log(env, 'ecwid-check-error', { orderId, status: 'no answer' });
+  return { verdict: 'error' };
 }
 
 // A paid order. While V2_LIVE is off, an order with a knife roll, bag or loose extra is first checked as v2 (a dry

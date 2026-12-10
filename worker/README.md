@@ -158,3 +158,18 @@ gets no invite. Etsy buyers are never asked (Etsy's own reviews show on the site
   writes a day that real orders need. Wrong owner keys on `/admin` and `/etsy/connect`: 20 an hour per visitor.
 - **Headers** on every answer: the owner's pages can't be shown inside another site (`X-Frame-Options: DENY`,
   `frame-ancestors 'none'`), links never pass the owner's key on (`Referrer-Policy: no-referrer`), plus `nosniff` and HSTS.
+
+## Ecwid order check (optional, secret `ECWID_ORDERS_TOKEN`)
+
+The shop page tells the Worker about each order, and anyone could send a made-up "paid" order. With the secret
+`ECWID_ORDERS_TOKEN` set, the Worker first asks Ecwid (`GET /api/v3/{store}/orders/{id}`) whether the order exists:
+
+- **Ecwid knows it:** Ecwid's own payment status is used (not the page's), and the order goes on as before.
+- **Ecwid doesn't know it** (404 twice, 3 seconds apart): it's a fake. Nothing is filed or sent and there is no order
+  email; only a `not-in-ecwid` line on the owner's page.
+- **Ecwid doesn't answer:** the order goes on as the page said (the old behaviour) and `ecwid-check-error` is logged.
+
+Without the secret nothing changes. To set it up: Ecwid admin > Apps > My apps > the store's custom app > copy its
+**secret token** (`secret_…`; the app needs the `read_orders` access), then Cloudflare > Workers & Pages > vl-orders >
+Settings > Variables and Secrets > Add > type **Secret**, name `ECWID_ORDERS_TOKEN`, paste, Deploy. Never put it in this
+repository or in GitHub. (`ECWID_STORE_ID` is in `wrangler.toml`; it isn't secret.)
