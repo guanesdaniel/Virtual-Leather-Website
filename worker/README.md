@@ -149,3 +149,12 @@ email is sent: invites that are due show on the reviews page with their link, to
 
 Not covered: an order whose customer closed the page before Ecwid's thank-you step never reaches the Worker, so it
 gets no invite. Etsy buyers are never asked (Etsy's own reviews show on the site already).
+
+## Security limits
+
+- **Rate limits** (`src/index.js`, `LIMITS`): per visitor (IP address, kept only as a hash) per hour, and for everyone per
+  day: `/design` 60 an hour / 600 a day, `/order` 10 / 150, `/review` 10 / 100. Over the limit the Worker answers 429
+  and writes nothing. The counts live in the Stats Durable Object, so a flood can't use up the free plan's 1,000 KV
+  writes a day that real orders need. Wrong owner keys on `/admin` and `/etsy/connect`: 20 an hour per visitor.
+- **Headers** on every answer: the owner's pages can't be shown inside another site (`X-Frame-Options: DENY`,
+  `frame-ancestors 'none'`), links never pass the owner's key on (`Referrer-Policy: no-referrer`), plus `nosniff` and HSTS.

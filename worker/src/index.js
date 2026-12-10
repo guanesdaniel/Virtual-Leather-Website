@@ -16,6 +16,7 @@
 // 6. Reviews        Verified reviews from website buyers (reviews.js): /review (the review page), /review-admin
 //                   (the owner approves), /reviews.json (the approved ones, for the website build), and the
 //                   review emails, sent by the cron once an hour. &reviews=1 on the owner's page lists them.
+// 8. Security       Rate limits and safe headers on every answer (see "Security: rate limits and headers" below).
 // 7. Order insights Each new order emailed to the owner with where the buyer came from, and a weekly summary on
 //                   Monday morning (insights.js). ORDER_EMAILS = "0" turns both off.
 //
@@ -56,32 +57,7 @@ const MAX_TRIES = 20;
 
 export default {
   async fetch(req, env, ctx) {
-    const url = new URL(req.url);
-    try {
-      if (url.pathname === '/hit') return await hit(req, env, cors(req, env));
-      if (url.pathname === '/design') return await saveDesign(req, env);
-      if (url.pathname === '/order') return await placedOrder(req, env, ctx);
-      if (url.pathname === '/admin') return await admin(req, env, url);
-      if (url.pathname === '/etsy/connect') {
-        if (!env.ADMIN_KEY || !safeEqual(url.searchParams.get('key'), env.ADMIN_KEY)) return json({ error: 'key' }, 401);
-        return await etsyConnect(env);
-      }
-      if (url.pathname === '/etsy/callback') return await etsyCallback(env, url, log);
-      if (url.pathname === '/review') {
-        const h = cors(req, env);
-        if (!h) return json({ error: 'origin' }, 403);
-        return await reviewEndpoint(req, env, ctx, h, log);
-      }
-      if (url.pathname === '/review-admin') {
-        const key = url.searchParams.get('key');
-        return await reviewAdmin(req, env, url, log, !!(key && env.ADMIN_KEY && safeEqual(key, env.ADMIN_KEY)));
-      }
-      if (url.pathname === '/reviews.json') return await approvedList(env);
-      return new Response('Virtual Leather orders', { status: 200 });
-    } catch (e) {
-      await log(env, 'error', { path: url.pathname, error: String(e && e.message || e) });
-      return json({ error: 'server' }, 500);
-    }
+    return secure(await route(req, env, ctx));
   },
   async scheduled(event, env, ctx) {
     ctx.waitUntil(retryPending(env));
@@ -93,6 +69,82 @@ export default {
     ctx.waitUntil(runInsights(env, event.scheduledTime, log).catch((e) => log(env, 'error', { where: 'order insights', error: String(e.message || e) })));
   }
 };
+
+// Every request: the rate limits first (a flood from one place, or in all, is turned away before it writes anything),
+// then the page or endpoint asked for.
+async function route(req, env, ctx) {
+  const url = new URL(req.url);
+  try {
+    const p = url.pathname;
+    if (req.method === 'POST' && LIMITS[p] && !(await limited(req, env, p))) return json({ error: 'busy' }, 429, cors(req, env) || {});
+    if (p === '/hit') return await hit(req, env, cors(req, env));
+    if (p === '/design') return await saveDesign(req, env);
+    if (p === '/order') return await placedOrder(req, env, ctx);
+    if (p === '/admin' || p === '/etsy/connect') {
+      // Wrong keys are counted per visitor, so the owner's key can't be guessed by trying many.
+      if (!(await limited(req, env, 'key', true))) return json({ error: 'busy' }, 429);
+      if (p === '/admin') return await admin(req, env, url);
+      if (!env.ADMIN_KEY || !safeEqual(url.searchParams.get('key'), env.ADMIN_KEY)) return await wrongKey(req, env);
+      return await etsyConnect(env);
+    }
+    if (p === '/etsy/callback') return await etsyCallback(env, url, log);
+    if (p === '/review') {
+      const h = cors(req, env);
+      if (!h) return json({ error: 'origin' }, 403);
+      return await reviewEndpoint(req, env, ctx, h, log);
+    }
+    if (p === '/review-admin') {
+      const key = url.searchParams.get('key');
+      return await reviewAdmin(req, env, url, log, !!(key && env.ADMIN_KEY && safeEqual(key, env.ADMIN_KEY)));
+    }
+    if (p === '/reviews.json') return await approvedList(env);
+    return new Response('Virtual Leather orders', { status: 200 });
+  } catch (e) {
+    await log(env, 'error', { path: url.pathname, error: String(e && e.message || e) });
+    return json({ error: 'server' }, 500);
+  }
+}
+
+/* ---------- Security: rate limits and headers ---------- */
+
+// Per visitor (IP address, kept only as a hash) per hour, and for everyone per day. A real customer saves a few
+// designs and places one order; the daily totals keep a flood from using up the free plan's 1,000 KV writes a day,
+// which would stop real orders being saved. The counts live in the Stats Durable Object, not in KV.
+const LIMITS = {
+  '/design': { hour: 60, day: 600 },
+  '/order': { hour: 10, day: 150 },
+  '/review': { hour: 10, day: 100 },
+  key: { hour: 20 }   // wrong owner keys
+};
+async function limited(req, env, name, peek) {
+  if (!env.STATS) return true;
+  const l = LIMITS[name], now = Date.now(), hour = Math.floor(now / 3600000), day = Math.floor(now / 86400000);
+  const ip = await sha256('vl:' + (req.headers.get('CF-Connecting-IP') || 'unknown'));
+  const st = env.STATS.get(env.STATS.idFromName('all'));
+  const bucket = name + ':' + ip.slice(0, 16) + ':' + hour;
+  // peek: only check (wrong keys are counted in wrongKey(), so the owner's own visits don't use the limit up).
+  if (peek) return (await st.count(bucket)) < l.hour;
+  if (!(await st.allow(bucket, l.hour, (hour + 1) * 3600000))) return false;
+  return !l.day || st.allow(name + ':day:' + day, l.day, (day + 1) * 86400000);
+}
+async function wrongKey(req, env) {
+  if (env.STATS) {
+    const hour = Math.floor(Date.now() / 3600000), ip = await sha256('vl:' + (req.headers.get('CF-Connecting-IP') || 'unknown'));
+    await env.STATS.get(env.STATS.idFromName('all')).allow('key:' + ip.slice(0, 16) + ':' + hour, 1e9, (hour + 1) * 3600000);
+  }
+  return json({ error: 'key' }, 401);
+}
+// Headers on every answer: pages can't be shown inside another site (so the owner can't be tricked into pressing
+// Approve or Send on a hidden frame), links don't pass the owner's key on to other sites, and browsers don't guess types.
+function secure(res) {
+  const r = new Response(res.body, res);
+  r.headers.set('X-Content-Type-Options', 'nosniff');
+  r.headers.set('Referrer-Policy', 'no-referrer');
+  r.headers.set('X-Frame-Options', 'DENY');
+  r.headers.set('Content-Security-Policy', "frame-ancestors 'none'");
+  r.headers.set('Strict-Transport-Security', 'max-age=31536000');
+  return r;
+}
 
 /* ---------- 1. Designs from the website ---------- */
 
@@ -381,7 +433,7 @@ async function retryPending(env) {
 
 async function admin(req, env, url) {
   const key = url.searchParams.get('key') || (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-  if (!env.ADMIN_KEY || !safeEqual(key, env.ADMIN_KEY)) return json({ error: 'key' }, 401);
+  if (!env.ADMIN_KEY || !safeEqual(key, env.ADMIN_KEY)) return await wrongKey(req, env);
   if (url.searchParams.has('stats')) return await statsPage(env, parseInt(url.searchParams.get('stats'), 10) || 14);
   if (url.searchParams.has('reviews')) return await reviewsPage(env, url, key);
   if (url.searchParams.has('etsy')) return json(await etsyAdmin(env, url, sendOrder, log));
