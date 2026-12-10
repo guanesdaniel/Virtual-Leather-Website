@@ -1,27 +1,7 @@
 {
  "changed": [
-  "https://virtualleather.net/accessibility/",
-  "https://virtualleather.net/backpack/",
-  "https://virtualleather.net/cookies/",
-  "https://virtualleather.net/duffle-bag/",
-  "https://virtualleather.net/groomsmen-gifts/",
-  "https://virtualleather.net/",
-  "https://virtualleather.net/knife-case/",
-  "https://virtualleather.net/leather-duffle-bag-gift/",
-  "https://virtualleather.net/leather-knife-roll-guide/",
-  "https://virtualleather.net/leather-laptop-backpack-guide/",
-  "https://virtualleather.net/privacy/",
-  "https://virtualleather.net/shipping-returns/",
-  "https://virtualleather.net/terms/",
-  "https://virtualleather.net/products/bbq-leather-apron-beer-holder/",
-  "https://virtualleather.net/products/patterned-bbq-leather-apron/",
-  "https://virtualleather.net/products/barber-leather-apron/",
-  "https://virtualleather.net/products/simple-leather-apron/",
-  "https://virtualleather.net/products/split-leg-leather-apron/",
-  "https://virtualleather.net/products/woodworking-leather-apron/",
-  "https://virtualleather.net/products/leather-apron-wings/",
-  "https://virtualleather.net/products/leather-apron-bottle-opener/",
-  "https://virtualleather.net/products/leather-care-grease/"
+  "https://virtualleather.net/leather-backpack-gift/",
+  "https://virtualleather.net/personalized-leather-apron-ideas/"
  ],
  "pages": {
   "https://virtualleather.net/about/": {
@@ -84,6 +64,10 @@
    "hash": "4a3dbf4728662010",
    "date": "2026-12-01"
   },
+  "https://virtualleather.net/leather-backpack-gift/": {
+   "hash": "ffd9f69f1a4dc00a",
+   "date": "2026-12-10"
+  },
   "https://virtualleather.net/leather-chef-apron/": {
    "hash": "1adc6d6acc43dd86",
    "date": "2026-12-01"
@@ -107,6 +91,10 @@
   "https://virtualleather.net/leather-work-apron/": {
    "hash": "b77921ea1418294e",
    "date": "2026-12-09"
+  },
+  "https://virtualleather.net/personalized-leather-apron-ideas/": {
+   "hash": "27564399c31cbd07",
+   "date": "2026-12-10"
   },
   "https://virtualleather.net/privacy/": {
    "hash": "98713c03fbc3474b",
