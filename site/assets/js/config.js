@@ -33,6 +33,7 @@ window.VL_CONFIG = {
     "2027-12-08",
     "2027-12-25"
   ],
+  "googleCustomerReviewsId": "5927280763",
   "extraEngravingPrice": 5,
   "products": {
     "619483308": {

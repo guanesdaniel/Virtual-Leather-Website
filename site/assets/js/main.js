@@ -355,6 +355,47 @@
     else if (list && typeof list === 'object') Object.keys(list).forEach(function (k) { o[k] = String(list[k]); });
     return o;
   }
+  // The order number the shop owner sees in Ecwid (like WCREF), not Ecwid's internal number. MarketCenter and
+  // Google Customer Reviews both get this one.
+  function orderNumber(order, id) {
+    return [order.id, order.vendorOrderNumber, order.orderNumber].map(function (v) { return v == null ? '' : String(v); })
+      .filter(function (v) { return /^[A-Za-z0-9-]{4,20}$/.test(v) && /[A-Za-z]/.test(v); })[0] || id;
+  }
+
+  /* Google Customer Reviews: after an order, Google's own box asks the customer whether Google may email them a
+   * short survey once the order has arrived. Their answers become the store rating Google shows (Merchant Center
+   * account in googleCustomerReviewsId, src/config.json; empty turns it off). Google gets the email and order details
+   * to show the box but only emails the customer on a yes. Shown once per order; the owner's own tests (?me=on) are skipped.
+   * The estimated delivery date is the latest one the order buttons show: a working day for the proof, up to 3 to
+   * make it and up to 5 to the US, 2 more elsewhere, skipping weekends and the workshop's holidays. */
+  function arrivalDate(country) {
+    var holidays = C.etaHolidays || [], d = new Date(), n = 1 + 3 + 5 + (country === 'US' ? 0 : 2);
+    var iso = function (x) { return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2); };
+    while (n > 0) {
+      d.setDate(d.getDate() + 1);
+      if (d.getDay() !== 0 && d.getDay() !== 6 && holidays.indexOf(iso(d)) < 0) n--;
+    }
+    return iso(d);
+  }
+  function showReviewOptIn(order, id) {
+    var merchant = Number(C.googleCustomerReviewsId);
+    if (!merchant || (window.VL && window.VL.owner)) return;
+    var p = order.shippingPerson || order.billingPerson || {};
+    var email = String(order.email || (order.customer && order.customer.email) || '').trim();
+    var country = String(p.countryCode || '').toUpperCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !/^[A-Z]{2}$/.test(country)) return;
+    window.vlRenderOptIn = function () {
+      window.gapi.load('surveyoptin', function () {
+        window.gapi.surveyoptin.render({ merchant_id: merchant, order_id: orderNumber(order, id), email: email,
+          delivery_country: country, estimated_delivery_date: arrivalDate(country) });
+      });
+    };
+    var s = document.createElement('script');
+    s.src = 'https://apis.google.com/js/platform.js?onload=vlRenderOptIn';
+    s.async = true; s.defer = true;
+    document.head.appendChild(s);
+  }
+
   function sendPlacedOrder(order, id) {
     if (!C.orderWorker || !window.fetch || !id) return;
     var keys = readJSON('vl_design_keys', {}) || {}, items = [], extras = [], products = [];
@@ -384,9 +425,7 @@
         weight: known(o['Customer Weight']), description: desc });
     });
     if (!items.length && !extras.length && !products.length) return;
-    // MarketCenter gets the order number the shop owner sees in Ecwid (like WCREF), not Ecwid's internal number.
-    var shortId = [order.id, order.vendorOrderNumber, order.orderNumber].map(function (v) { return v == null ? '' : String(v); })
-      .filter(function (v) { return /^[A-Za-z0-9-]{4,20}$/.test(v) && /[A-Za-z]/.test(v); })[0] || id;
+    var shortId = orderNumber(order, id);
     var p = order.shippingPerson || order.billingPerson || {}, bill = order.billingPerson || {};
     // Ecwid's checkout may not ask for a phone (or the customer skips it): then the phone (and email) the customer gave
     // in the designer, which goes with each designed product as an option, is used.
@@ -545,6 +584,7 @@
         try { sendPlacedOrder(order, id); } catch (e) { /* never in the customer's way */ }
         var seenKey = 'vl_order_' + id;
         try { if (sessionStorage.getItem(seenKey)) return; sessionStorage.setItem(seenKey, '1'); } catch (e) { /* ignore */ }
+        try { showReviewOptIn(order, id); } catch (e) { /* never in the customer's way */ }
         var items = (order.items || []).map(function (it) {
           var p = it.product || it;
           var info = productInfo(p.id || it.productId);
