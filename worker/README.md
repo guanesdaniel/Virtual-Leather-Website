@@ -124,8 +124,9 @@ collected on our own site, unlike the Etsy ones).
 1. **Invite.** Every order the shop page sends to `POST /order` that has an email (whatever is in it) files a review
    invite: first name, email, country and the products bought. Only a paid order is invited (or a held one once the
    owner sends it live, or marks it paid on the reviews page).
-2. **Review email.** When the parcel is delivered, the owner taps **Delivered** next to the order on the reviews page
-   (later the workshop's tracking will do it). `REVIEW_DAYS_AFTER_DELIVERY` (2) days after that, the cron (once an
+2. **Review email.** When the parcel is delivered, the workshop's portal tells the Worker (`POST /shipment`, a call
+   signed with the shared secret `MC_SHIPMENT_SECRET`, see `src/shipment.js`). The owner can also tap **Delivered**
+   next to the order on the reviews page. `REVIEW_DAYS_AFTER_DELIVERY` (2) days after that, the cron (once an
    hour) emails the customer from `REVIEW_FROM` through SMTP2GO, with a private link to
    `virtualleather.net/review/?o=<order>&t=<token>`. The link works once, for 90 days. One email per customer (not
    one per order), at most 20 a day. Replies go to the owner's inbox.
@@ -146,6 +147,9 @@ review can be approved or rejected (or changed later), an order marked Delivered
 **Setup (once):** SMTP2GO > Sending > API Keys > Add API Key (permission "Emails: send"), then add it in Cloudflare
 (Workers & Pages > vl-orders > Settings > Variables and Secrets) as the secret `SMTP2GO_API_KEY`. Until then, no
 email is sent: invites that are due show on the reviews page with their link, to send by hand.
+
+**Delivery notices (once):** add the shared secret the workshop sent as the Cloudflare secret `MC_SHIPMENT_SECRET`
+(same place). Until then `/shipment` answers 503 and the portal tries again every hour for a day.
 
 Not covered: an order whose customer closed the page before Ecwid's thank-you step never reaches the Worker, so it
 gets no invite. Etsy buyers are never asked (Etsy's own reviews show on the site already).
