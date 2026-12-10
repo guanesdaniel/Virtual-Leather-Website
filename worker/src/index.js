@@ -19,10 +19,13 @@
 // 8. Security       Rate limits and safe headers on every answer (see "Security: rate limits and headers" below).
 // 7. Order insights Each new order emailed to the owner with where the buyer came from, and a weekly summary on
 //                   Monday morning (insights.js). ORDER_EMAILS = "0" turns both off.
+// 9. POST /shipment The workshop's portal says a website order was delivered (signed, shipment.js): its review email
+//                   goes REVIEW_DAYS_AFTER_DELIVERY days later.
 //
 // Secrets (set in Cloudflare, never in this file): MC_STORE_KEY, ADMIN_KEY, SMTP2GO_API_KEY (review emails),
-// ECWID_ORDERS_TOKEN (optional: each order is checked with Ecwid before anything is filed or sent).
-// Settings (wrangler.toml [vars]): MC_URL, ALLOWED_ORIGINS, CLOUDINARY_PREFIX, DRY_RUN, V2_LIVE, REVIEW_DELAY_DAYS,
+// ECWID_ORDERS_TOKEN (optional: each order is checked with Ecwid before anything is filed or sent),
+// MC_SHIPMENT_SECRET (checks the portal's signed delivery notices on /shipment).
+// Settings (wrangler.toml [vars]): MC_URL, ALLOWED_ORIGINS, CLOUDINARY_PREFIX, DRY_RUN, V2_LIVE, REVIEW_DAYS_AFTER_DELIVERY,
 // REVIEW_FROM, OWNER_EMAIL, WORKER_URL.
 //
 // Two formats (MarketCenter "pedido-web"): v1 has aprons only; v2 (MarketCenter, 19 Nov 2026) adds "items" (knife
@@ -35,6 +38,7 @@ import { hit, statsPage, Stats } from './stats.js';
 import { fileInvite, markInvitePaid, sendDueInvites, reviewEndpoint, reviewAdmin, reviewsPage, approvedList } from './reviews.js';
 import { noteSale, runInsights } from './insights.js';
 import { etsyConnect, etsyCallback, pollEtsy, etsyAdmin } from './etsy.js';
+import { shipmentEndpoint } from './shipment.js';
 export { Stats };
 
 const DAY = 86400;
@@ -89,6 +93,7 @@ async function route(req, env, ctx) {
       return await etsyConnect(env);
     }
     if (p === '/etsy/callback') return await etsyCallback(env, url, log);
+    if (p === '/shipment') return await shipmentEndpoint(req, env, ctx, log);
     if (p === '/review') {
       const h = cors(req, env);
       if (!h) return json({ error: 'origin' }, 403);
