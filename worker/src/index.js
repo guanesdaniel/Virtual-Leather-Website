@@ -39,6 +39,8 @@ import { fileInvite, markInvitePaid, sendDueInvites, reviewEndpoint, reviewAdmin
 import { noteSale, runInsights } from './insights.js';
 import { etsyConnect, etsyCallback, pollEtsy, etsyAdmin } from './etsy.js';
 import { shipmentEndpoint } from './shipment.js';
+import { sendExtras, rememberApronOrder, webBuyer } from './addons.js';
+import { sendMail } from './reviews.js';
 export { Stats };
 
 const DAY = 86400;
@@ -283,6 +285,8 @@ async function placedOrder(req, env, ctx) {
     shipTo: { name: s(t.name, 120), street: s(t.street, 240), city: s(t.city, 120), state: s(t.state, 80), postal: s(t.postal, 30),
       country: s(t.country, 4), phone: s(t.phone, 40), email: s(b.email, 160) },
     notes: s(b.notes, 2000), items, extras };
+  // Who bought it (a hash of the email), so extras bought later on their own find this order (addons.js).
+  order.buyer = await webBuyer(b.email);
   await env.DESIGNS.put('order:' + orderId, JSON.stringify(order), { expirationTtl: 60 * DAY });
   // Ecwid's storefront says ACCEPTED for a paid order (PAID in its newer API); QUEUED is "awaiting payment".
   if (order.paymentStatus === 'PAID' || order.paymentStatus === 'ACCEPTED') ctx.waitUntil(sendPaid(env, orderId));
@@ -432,7 +436,8 @@ async function sendOrder(env, orderId, opts) {
   if (!order) return { orderId, error: 'no such order here' };
   const plan = await buildCalls(env, order, { dryRun, v2 });
   const out = { orderId, dryRun, v: plan.v2 ? 2 : 1, aprons: plan.aprons, items: plan.items, extras: plan.extras, missing: plan.missing, results: [] };
-  if (plan.extrasOnly) out.extrasOnly = 'Only extras: an add-on to an earlier apron order. Ask Juan Miguel to add them to it.';
+  // Only extras: added to the buyer's latest apron order there (addons.js).
+  if (plan.extrasOnly) return sendExtras(env, orderId, order, order.direct ? (order.direct.extras || []) : looseExtras(order.extras || [], []), { dryRun, again: opts.again }, { log, sendMail });
   if (!plan.calls.length) { await log(env, plan.extrasOnly ? 'extras-only' : 'nothing-to-send', out); return out; }
   let retry = false;
   for (const c of plan.calls) {
@@ -446,6 +451,7 @@ async function sendOrder(env, orderId, opts) {
     if (ok) {
       await env.DESIGNS.put('sent:' + orderId, JSON.stringify({ at: new Date().toISOString(), results: out.results }), { expirationTtl: 400 * DAY });
       await env.DESIGNS.delete('pending:' + orderId);
+      if (plan.aprons) await rememberApronOrder(env, order, orderId);
     } else if (retry) {
       const p = (await env.DESIGNS.get('pending:' + orderId, 'json')) || { tries: 0 };
       p.tries += 1;
