@@ -119,6 +119,14 @@
 
       <div>
         <form id="pd-form" class="design-form" novalidate>
+          <fieldset class="card panel stripe-only">
+            <legend>Choose the size</legend>
+            <div class="options style-opts">
+              <label class="opt"><input type="radio" name="size" value="standard" checked><span>Standard · {{price 619488531}}<small>28 × 38 × 11 cm</small></span></label>
+              <label class="opt"><input type="radio" name="size" value="tall"><span>Tall · {{price 619488531 Tall}}<small>28 × 41 × 11 cm</small></span></label>
+            </div>
+          </fieldset>
+
           <fieldset class="card panel">
             <legend><span class="num">1</span> Choose your leather tones</legend>
             <fieldset class="option-group">
@@ -178,7 +186,7 @@
           <div class="summary" aria-labelledby="pd-summary-title">
             <h3 id="pd-summary-title" style="color:#fff">This backpack</h3>
             <dl>
-              <dt>Backpack</dt><dd>Minimalist, 28 × 38 × 11 cm</dd>
+              <dt>Backpack</dt><dd id="pd-sum-size">Standard, 28 × 38 × 11 cm</dd>
               <dt>Leather</dt><dd id="pd-sum-colors"></dd>
               <dt>Engraving</dt><dd id="pd-sum-engraving"></dd>
               <dt id="pd-sum-extra-dt" hidden>Extra engravings</dt><dd id="pd-sum-extra" hidden></dd>
@@ -325,5 +333,5 @@
   </div>
 </section>
 
-<script src="/assets/js/designs/backpack.js?v=1" defer></script>
-<script src="/assets/js/product-designer.js?v=6" defer></script>
+<script src="/assets/js/designs/backpack.js?v=2" defer></script>
+<script src="/assets/js/product-designer.js?v=7" defer></script>

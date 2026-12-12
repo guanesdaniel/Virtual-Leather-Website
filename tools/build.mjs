@@ -478,6 +478,8 @@ for (const file of pageFiles) {
   const slug = file.replace(/\.html$/, '');
   page.path = slug === 'index' ? '/' : slug === '404' ? '/404.html' : `/${slug}/`;
   page.canonical = site.siteUrl + (page.path === '/404.html' ? '/' : page.path);
+  // A page for a product sold only with the Stripe checkout: not indexed while the site is on Ecwid.
+  if (page.stripeOnly && site.checkout !== 'stripe') page.noindex = true;
   page.robots = page.noindex ? 'noindex, follow' : 'index, follow';
   page.ogType ||= 'website';
   page.title = fitTitle(page.title);

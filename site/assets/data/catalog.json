@@ -83,7 +83,10 @@
       "price": 180,
       "group": "more",
       "ships": true,
-      "image": "https://virtualleather.net/assets/img/p-619488531-480.webp"
+      "image": "https://virtualleather.net/assets/img/p-619488531-480.webp",
+      "choices": {
+        "Tall: 28 x 41 cm": 200
+      }
     },
     "619492030": {
       "name": "Extra engraving",
@@ -136,7 +139,11 @@
       "price": 180,
       "group": "more",
       "ships": true,
-      "image": "https://virtualleather.net/assets/img/p-619501024-480.webp"
+      "image": "https://virtualleather.net/assets/img/p-619501024-480.webp",
+      "choices": {
+        "Small: 40 x 24 cm": 160,
+        "Large: 57 x 31 cm": 250
+      }
     },
     "619501025": {
       "name": "Split-Leg Forging & Tattoo Apron",
@@ -306,6 +313,10 @@
       "group": "more",
       "ships": true,
       "image": "https://virtualleather.net/assets/img/np-leather-box-bag-0-480.webp",
+      "choices": {
+        "Small": 170,
+        "Medium": 185
+      },
       "colors": [
         "Tan",
         "Dark Brown",

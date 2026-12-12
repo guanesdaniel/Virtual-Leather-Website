@@ -122,6 +122,15 @@
 
       <div>
         <form id="pd-form" class="design-form" novalidate>
+          <fieldset class="card panel stripe-only">
+            <legend>Choose the size</legend>
+            <div class="options style-opts">
+              <label class="opt"><input type="radio" name="size" value="small"><span>Small · {{price 619501024 Small}}<small>40 × 24 cm</small></span></label>
+              <label class="opt"><input type="radio" name="size" value="medium" checked><span>Medium · {{price 619501024}}<small>50 × 27 cm, hand luggage</small></span></label>
+              <label class="opt"><input type="radio" name="size" value="large"><span>Large · {{price 619501024 Large}}<small>57 × 31 cm</small></span></label>
+            </div>
+          </fieldset>
+
           <fieldset class="card panel">
             <legend><span class="num">1</span> Choose your leather tones</legend>
             <fieldset class="option-group">
@@ -180,7 +189,7 @@
           <div class="summary" aria-labelledby="pd-summary-title">
             <h3 id="pd-summary-title" style="color:#fff">This bag</h3>
             <dl>
-              <dt>Bag</dt><dd>Duffle, 50 × 27 cm</dd>
+              <dt>Bag</dt><dd id="pd-sum-size">Medium, 50 × 27 cm</dd>
               <dt>Leather</dt><dd id="pd-sum-colors"></dd>
               <dt>Engraving</dt><dd id="pd-sum-engraving"></dd>
               <dt id="pd-sum-extra-dt" hidden>Extra engravings</dt><dd id="pd-sum-extra" hidden></dd>
@@ -331,5 +340,5 @@
   </div>
 </section>
 
-<script src="/assets/js/designs/duffle.js?v=2" defer></script>
-<script src="/assets/js/product-designer.js?v=6" defer></script>
+<script src="/assets/js/designs/duffle.js?v=3" defer></script>
+<script src="/assets/js/product-designer.js?v=7" defer></script>

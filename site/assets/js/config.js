@@ -119,7 +119,10 @@ window.VL_CONFIG = {
       "group": "more",
       "url": "/backpack/",
       "thumb": "/assets/img/p-619488531-480.webp",
-      "page": "/backpack/"
+      "page": "/backpack/",
+      "choices": {
+        "Tall: 28 x 41 cm": 200
+      }
     },
     "619492031": {
       "name": "Leather Knife Roll for Chefs & Butchers",
@@ -171,7 +174,11 @@ window.VL_CONFIG = {
       "group": "more",
       "url": "/duffle-bag/",
       "thumb": "/assets/img/p-619501024-480.webp",
-      "page": "/duffle-bag/"
+      "page": "/duffle-bag/",
+      "choices": {
+        "Small: 40 x 24 cm": 160,
+        "Large: 57 x 31 cm": 250
+      }
     },
     "619501025": {
       "name": "Split-Leg Forging & Tattoo Apron",
@@ -213,8 +220,9 @@ window.VL_CONFIG = {
       "name": "Leather Tote Bag",
       "price": 185,
       "group": "more",
-      "url": "/products/leather-tote-bag/",
+      "url": "/leather-tote-bag/",
       "thumb": "/assets/img/np-leather-tote-bag-0-480.webp",
+      "page": "/leather-tote-bag/",
       "colors": [
         "Tan",
         "Dark Brown",
@@ -228,8 +236,9 @@ window.VL_CONFIG = {
       "name": "Hair-On Leather Trunk Bag",
       "price": 185,
       "group": "more",
-      "url": "/products/hair-on-leather-trunk-bag/",
+      "url": "/hair-on-leather-trunk-bag/",
       "thumb": "/assets/img/np-hair-on-leather-trunk-bag-0-480.webp",
+      "page": "/hair-on-leather-trunk-bag/",
       "colors": [
         "Black",
         "Hair-on: white and gold",
@@ -242,8 +251,9 @@ window.VL_CONFIG = {
       "name": "Boho Leather Bag",
       "price": 195,
       "group": "more",
-      "url": "/products/boho-leather-bag/",
+      "url": "/boho-leather-bag/",
       "thumb": "/assets/img/np-boho-leather-bag-0-480.webp",
+      "page": "/boho-leather-bag/",
       "colors": [
         "Tan",
         "Dark Brown",
@@ -258,8 +268,9 @@ window.VL_CONFIG = {
       "name": "Half-Moon Leather Bag",
       "price": 125,
       "group": "more",
-      "url": "/products/half-moon-leather-bag/",
+      "url": "/half-moon-leather-bag/",
       "thumb": "/assets/img/np-half-moon-leather-bag-0-480.webp",
+      "page": "/half-moon-leather-bag/",
       "colors": [
         "Tan",
         "Dark Brown",
@@ -273,8 +284,9 @@ window.VL_CONFIG = {
       "name": "Leather Desk Mat",
       "price": 130,
       "group": "more",
-      "url": "/products/leather-desk-mat/",
+      "url": "/leather-desk-mat/",
       "thumb": "/assets/img/np-leather-desk-mat-0-480.webp",
+      "page": "/leather-desk-mat/",
       "colors": [
         "Tan",
         "Dark Brown",
@@ -291,8 +303,9 @@ window.VL_CONFIG = {
       "name": "Leather Laptop Sleeve",
       "price": 120,
       "group": "more",
-      "url": "/products/leather-laptop-sleeve/",
+      "url": "/leather-laptop-sleeve/",
       "thumb": "/assets/img/np-leather-laptop-sleeve-0-480.webp",
+      "page": "/leather-laptop-sleeve/",
       "colors": [
         "Tan",
         "Dark Brown",
@@ -307,8 +320,9 @@ window.VL_CONFIG = {
       "name": "Leather Travel Dopp Kit",
       "price": 95,
       "group": "more",
-      "url": "/products/leather-dopp-kit/",
+      "url": "/leather-dopp-kit/",
       "thumb": "/assets/img/np-leather-dopp-kit-0-480.webp",
+      "page": "/leather-dopp-kit/",
       "colors": [
         "Tan",
         "Dark Brown",
@@ -322,8 +336,9 @@ window.VL_CONFIG = {
       "name": "Leather Passport Holder",
       "price": 50,
       "group": "more",
-      "url": "/products/leather-passport-holder/",
+      "url": "/leather-passport-holder/",
       "thumb": "/assets/img/np-leather-passport-holder-0-480.webp",
+      "page": "/leather-passport-holder/",
       "colors": [
         "Tan",
         "Dark Brown",
@@ -339,8 +354,9 @@ window.VL_CONFIG = {
       "name": "Leather Card Holder",
       "price": 40,
       "group": "more",
-      "url": "/products/leather-card-holder/",
+      "url": "/leather-card-holder/",
       "thumb": "/assets/img/np-leather-card-holder-0-480.webp",
+      "page": "/leather-card-holder/",
       "colors": [
         "Tan",
         "Black"
@@ -351,21 +367,27 @@ window.VL_CONFIG = {
       "name": "Leather Box Bag",
       "price": 170,
       "group": "more",
-      "url": "/products/leather-box-bag/",
+      "url": "/leather-box-bag/",
       "thumb": "/assets/img/np-leather-box-bag-0-480.webp",
+      "page": "/leather-box-bag/",
       "colors": [
         "Tan",
         "Dark Brown",
         "Black"
       ],
-      "stripeOnly": true
+      "stripeOnly": true,
+      "choices": {
+        "Small": 170,
+        "Medium": 185
+      }
     },
     "900000011": {
       "name": "Leather iPad & Tablet Case",
       "price": 100,
       "group": "more",
-      "url": "/products/leather-ipad-case/",
+      "url": "/leather-ipad-case/",
       "thumb": "/assets/img/np-leather-ipad-case-0-480.webp",
+      "page": "/leather-ipad-case/",
       "colors": [
         "Tan",
         "Dark Brown"
@@ -376,8 +398,9 @@ window.VL_CONFIG = {
       "name": "Leather Mouse Pad",
       "price": 50,
       "group": "more",
-      "url": "/products/leather-mouse-pad/",
+      "url": "/leather-mouse-pad/",
       "thumb": "/assets/img/np-leather-mouse-pad-0-480.webp",
+      "page": "/leather-mouse-pad/",
       "colors": [
         "Tan",
         "Dark Brown",
@@ -389,8 +412,9 @@ window.VL_CONFIG = {
       "name": "Leather Valet Box",
       "price": 50,
       "group": "more",
-      "url": "/products/leather-valet-box/",
+      "url": "/leather-valet-box/",
       "thumb": "/assets/img/np-leather-valet-box-0-480.webp",
+      "page": "/leather-valet-box/",
       "colors": [
         "Tan",
         "Black"
@@ -401,8 +425,9 @@ window.VL_CONFIG = {
       "name": "Large Leather Envelope Case",
       "price": 85,
       "group": "more",
-      "url": "/products/leather-envelope-case/",
+      "url": "/leather-envelope-case/",
       "thumb": "/assets/img/np-leather-envelope-case-0-480.webp",
+      "page": "/leather-envelope-case/",
       "colors": [
         "Tan",
         "Dark Brown",

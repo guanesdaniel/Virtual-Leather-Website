@@ -1,7 +1,5 @@
 {
- "changed": [
-  "https://virtualleather.net/knife-case/"
- ],
+ "changed": [],
  "pages": {
   "https://virtualleather.net/about/": {
    "hash": "439cfdf7bf33fb67",
@@ -12,7 +10,7 @@
    "date": "2026-12-10"
   },
   "https://virtualleather.net/backpack/": {
-   "hash": "c1b836419959f50e",
+   "hash": "b0fe4bf7cc8d589a",
    "date": "2026-12-12"
   },
   "https://virtualleather.net/barbershop-aprons/": {
@@ -44,7 +42,7 @@
    "date": "2026-12-09"
   },
   "https://virtualleather.net/duffle-bag/": {
-   "hash": "514f9ecdd82da0c2",
+   "hash": "b97bbe525bda16b2",
    "date": "2026-12-12"
   },
   "https://virtualleather.net/full-grain-leather-aprons/": {
@@ -120,7 +118,7 @@
    "date": "2026-12-10"
   },
   "https://virtualleather.net/shop/": {
-   "hash": "8dd90000d04a9e57",
+   "hash": "bf636be9b33cff3a",
    "date": "2026-12-12"
   },
   "https://virtualleather.net/terms/": {
