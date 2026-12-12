@@ -169,6 +169,203 @@
       "group": "aprons",
       "ships": true,
       "image": "https://virtualleather.net/assets/img/p-738486114-480.webp"
+    },
+    "900000001": {
+      "name": "Leather Tote Bag",
+      "price": 185,
+      "group": "more",
+      "ships": true,
+      "image": "https://virtualleather.net/assets/img/np-leather-tote-bag-0-480.webp",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black",
+        "Hair-on: white and gold",
+        "Hair-on: brown and white"
+      ]
+    },
+    "900000002": {
+      "name": "Hair-On Leather Trunk Bag",
+      "price": 185,
+      "group": "more",
+      "ships": true,
+      "image": "https://virtualleather.net/assets/img/np-hair-on-leather-trunk-bag-0-480.webp",
+      "colors": [
+        "Black",
+        "Hair-on: white and gold",
+        "Hair-on: brown and white",
+        "Hair-on: multicolor"
+      ]
+    },
+    "900000003": {
+      "name": "Boho Leather Bag",
+      "price": 195,
+      "group": "more",
+      "ships": true,
+      "image": "https://virtualleather.net/assets/img/np-boho-leather-bag-0-480.webp",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black",
+        "Hair-on: white and gold",
+        "Hair-on: brown and white",
+        "Hair-on: multicolor"
+      ]
+    },
+    "900000004": {
+      "name": "Half-Moon Leather Bag",
+      "price": 125,
+      "group": "more",
+      "ships": true,
+      "image": "https://virtualleather.net/assets/img/np-half-moon-leather-bag-0-480.webp",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black",
+        "Hair-on: white and gold",
+        "Hair-on: brown and white"
+      ]
+    },
+    "900000005": {
+      "name": "Leather Desk Mat",
+      "price": 130,
+      "group": "more",
+      "ships": true,
+      "image": "https://virtualleather.net/assets/img/np-leather-desk-mat-0-480.webp",
+      "choices": {
+        "Small: 62 x 35 cm": 130,
+        "Medium: 70 x 40 cm": 130,
+        "Large: 80 x 40 cm": 130
+      },
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black"
+      ]
+    },
+    "900000006": {
+      "name": "Leather Laptop Sleeve",
+      "price": 120,
+      "group": "more",
+      "ships": true,
+      "image": "https://virtualleather.net/assets/img/np-leather-laptop-sleeve-0-480.webp",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black",
+        "Hair-on: white and gold",
+        "Hair-on: brown and white",
+        "Hair-on: multicolor"
+      ]
+    },
+    "900000007": {
+      "name": "Leather Travel Dopp Kit",
+      "price": 95,
+      "group": "more",
+      "ships": true,
+      "image": "https://virtualleather.net/assets/img/np-leather-dopp-kit-0-480.webp",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black",
+        "Hair-on: white and gold",
+        "Hair-on: brown and white"
+      ]
+    },
+    "900000008": {
+      "name": "Leather Passport Holder",
+      "price": 50,
+      "group": "more",
+      "ships": true,
+      "image": "https://virtualleather.net/assets/img/np-leather-passport-holder-0-480.webp",
+      "choices": {
+        "Single: one passport": 50,
+        "Double: two passports": 65
+      },
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black"
+      ]
+    },
+    "900000009": {
+      "name": "Leather Card Holder",
+      "price": 40,
+      "group": "more",
+      "ships": true,
+      "image": "https://virtualleather.net/assets/img/np-leather-card-holder-0-480.webp",
+      "colors": [
+        "Tan",
+        "Black"
+      ]
+    },
+    "900000010": {
+      "name": "Leather Box Bag",
+      "price": 170,
+      "group": "more",
+      "ships": true,
+      "image": "https://virtualleather.net/assets/img/np-leather-box-bag-0-480.webp",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black"
+      ]
+    },
+    "900000011": {
+      "name": "Leather iPad & Tablet Case",
+      "price": 100,
+      "group": "more",
+      "ships": true,
+      "image": "https://virtualleather.net/assets/img/np-leather-ipad-case-0-480.webp",
+      "colors": [
+        "Tan",
+        "Dark Brown"
+      ]
+    },
+    "900000012": {
+      "name": "Leather Mouse Pad",
+      "price": 50,
+      "group": "more",
+      "ships": true,
+      "image": "https://virtualleather.net/assets/img/np-leather-mouse-pad-0-480.webp",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black"
+      ]
+    },
+    "900000013": {
+      "name": "Leather Valet Box",
+      "price": 50,
+      "group": "more",
+      "ships": true,
+      "image": "https://virtualleather.net/assets/img/np-leather-valet-box-0-480.webp",
+      "colors": [
+        "Tan",
+        "Black"
+      ]
+    },
+    "900000014": {
+      "name": "Large Leather Envelope Case",
+      "price": 85,
+      "group": "more",
+      "ships": true,
+      "image": "https://virtualleather.net/assets/img/np-leather-envelope-case-0-480.webp",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black"
+      ]
+    },
+    "900000015": {
+      "name": "Leather Keyring",
+      "price": 20,
+      "group": "more",
+      "ships": true,
+      "image": "https://virtualleather.net/assets/img/np-leather-keyring-0-480.webp",
+      "colors": [
+        "Tan"
+      ]
     }
   }
 }

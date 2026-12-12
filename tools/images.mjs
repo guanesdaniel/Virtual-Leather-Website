@@ -61,6 +61,11 @@ for (const [style, g] of Object.entries(gallery)) {
   if (style.startsWith('_')) continue;
   g.photos.forEach(([idx], i) => { IMAGES[`gal-${style}-${i}`] = [g.id, idx, [320, 1080]]; });
 }
+// Products sold only through our own Stripe checkout (src/data/products.json "stripeOnly"): photos from Juan
+// Miguel's workshop, saved as tools/photos/np-<slug>-<n>.jpg (n = 0 is the main photo).
+for (const f of (await fs.readdir(new URL('./photos/', import.meta.url))).sort()) {
+  if (/^np-.+\.jpg$/.test(f)) IMAGES[f.slice(0, -4)] = [null, f, [480, 1080]];
+}
 // Main image of every product, for product cards.
 for (const p of products) IMAGES[`p-${p.id}`] = [p.id, 0, [480, 800]];
 

@@ -207,6 +207,218 @@ window.VL_CONFIG = {
       "url": "/products/patterned-bbq-leather-apron/",
       "thumb": "/assets/img/p-738486114-480.webp",
       "designer": "bbqpattern"
+    },
+    "900000001": {
+      "name": "Leather Tote Bag",
+      "price": 185,
+      "group": "more",
+      "url": "/products/leather-tote-bag/",
+      "thumb": "/assets/img/np-leather-tote-bag-0-480.webp",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black",
+        "Hair-on: white and gold",
+        "Hair-on: brown and white"
+      ],
+      "stripeOnly": true
+    },
+    "900000002": {
+      "name": "Hair-On Leather Trunk Bag",
+      "price": 185,
+      "group": "more",
+      "url": "/products/hair-on-leather-trunk-bag/",
+      "thumb": "/assets/img/np-hair-on-leather-trunk-bag-0-480.webp",
+      "colors": [
+        "Black",
+        "Hair-on: white and gold",
+        "Hair-on: brown and white",
+        "Hair-on: multicolor"
+      ],
+      "stripeOnly": true
+    },
+    "900000003": {
+      "name": "Boho Leather Bag",
+      "price": 195,
+      "group": "more",
+      "url": "/products/boho-leather-bag/",
+      "thumb": "/assets/img/np-boho-leather-bag-0-480.webp",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black",
+        "Hair-on: white and gold",
+        "Hair-on: brown and white",
+        "Hair-on: multicolor"
+      ],
+      "stripeOnly": true
+    },
+    "900000004": {
+      "name": "Half-Moon Leather Bag",
+      "price": 125,
+      "group": "more",
+      "url": "/products/half-moon-leather-bag/",
+      "thumb": "/assets/img/np-half-moon-leather-bag-0-480.webp",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black",
+        "Hair-on: white and gold",
+        "Hair-on: brown and white"
+      ],
+      "stripeOnly": true
+    },
+    "900000005": {
+      "name": "Leather Desk Mat",
+      "price": 130,
+      "group": "more",
+      "url": "/products/leather-desk-mat/",
+      "thumb": "/assets/img/np-leather-desk-mat-0-480.webp",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black"
+      ],
+      "stripeOnly": true,
+      "choices": {
+        "Small: 62 x 35 cm": 130,
+        "Medium: 70 x 40 cm": 130,
+        "Large: 80 x 40 cm": 130
+      }
+    },
+    "900000006": {
+      "name": "Leather Laptop Sleeve",
+      "price": 120,
+      "group": "more",
+      "url": "/products/leather-laptop-sleeve/",
+      "thumb": "/assets/img/np-leather-laptop-sleeve-0-480.webp",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black",
+        "Hair-on: white and gold",
+        "Hair-on: brown and white",
+        "Hair-on: multicolor"
+      ],
+      "stripeOnly": true
+    },
+    "900000007": {
+      "name": "Leather Travel Dopp Kit",
+      "price": 95,
+      "group": "more",
+      "url": "/products/leather-dopp-kit/",
+      "thumb": "/assets/img/np-leather-dopp-kit-0-480.webp",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black",
+        "Hair-on: white and gold",
+        "Hair-on: brown and white"
+      ],
+      "stripeOnly": true
+    },
+    "900000008": {
+      "name": "Leather Passport Holder",
+      "price": 50,
+      "group": "more",
+      "url": "/products/leather-passport-holder/",
+      "thumb": "/assets/img/np-leather-passport-holder-0-480.webp",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black"
+      ],
+      "stripeOnly": true,
+      "choices": {
+        "Single: one passport": 50,
+        "Double: two passports": 65
+      }
+    },
+    "900000009": {
+      "name": "Leather Card Holder",
+      "price": 40,
+      "group": "more",
+      "url": "/products/leather-card-holder/",
+      "thumb": "/assets/img/np-leather-card-holder-0-480.webp",
+      "colors": [
+        "Tan",
+        "Black"
+      ],
+      "stripeOnly": true
+    },
+    "900000010": {
+      "name": "Leather Box Bag",
+      "price": 170,
+      "group": "more",
+      "url": "/products/leather-box-bag/",
+      "thumb": "/assets/img/np-leather-box-bag-0-480.webp",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black"
+      ],
+      "stripeOnly": true
+    },
+    "900000011": {
+      "name": "Leather iPad & Tablet Case",
+      "price": 100,
+      "group": "more",
+      "url": "/products/leather-ipad-case/",
+      "thumb": "/assets/img/np-leather-ipad-case-0-480.webp",
+      "colors": [
+        "Tan",
+        "Dark Brown"
+      ],
+      "stripeOnly": true
+    },
+    "900000012": {
+      "name": "Leather Mouse Pad",
+      "price": 50,
+      "group": "more",
+      "url": "/products/leather-mouse-pad/",
+      "thumb": "/assets/img/np-leather-mouse-pad-0-480.webp",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black"
+      ],
+      "stripeOnly": true
+    },
+    "900000013": {
+      "name": "Leather Valet Box",
+      "price": 50,
+      "group": "more",
+      "url": "/products/leather-valet-box/",
+      "thumb": "/assets/img/np-leather-valet-box-0-480.webp",
+      "colors": [
+        "Tan",
+        "Black"
+      ],
+      "stripeOnly": true
+    },
+    "900000014": {
+      "name": "Large Leather Envelope Case",
+      "price": 85,
+      "group": "more",
+      "url": "/products/leather-envelope-case/",
+      "thumb": "/assets/img/np-leather-envelope-case-0-480.webp",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black"
+      ],
+      "stripeOnly": true
+    },
+    "900000015": {
+      "name": "Leather Keyring",
+      "price": 20,
+      "group": "more",
+      "url": "/products/leather-keyring/",
+      "thumb": "/assets/img/np-leather-keyring-0-480.webp",
+      "colors": [
+        "Tan"
+      ],
+      "stripeOnly": true
     }
   }
 };
