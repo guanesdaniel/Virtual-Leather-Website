@@ -1,0 +1,44 @@
+<!--{
+  "title": "Your cart | Virtual Leather",
+  "description": "Your Virtual Leather cart: check your order and pay securely.",
+  "noindex": true,
+  "bodyClass": "cart-page-body"
+}-->
+<div class="wrap cart-page" data-cart-page>
+  <h1>Your cart</h1>
+  <div data-cart-empty>
+    <p>Your cart is empty.</p>
+    <div class="btn-row">
+      <a class="btn btn-dark" href="/#design">Design an apron</a>
+      <a class="btn btn-ghost" href="/shop/">See all products</a>
+    </div>
+  </div>
+  <div class="cart-layout" data-cart-full hidden>
+    <div>
+      <ul class="cart-lines card" role="list" data-cart-lines></ul>
+      <p class="edit-designs" data-edit-designs hidden></p>
+      <p class="small"><a href="/shop/">Keep shopping</a></p>
+    </div>
+    <aside class="cart-summary card panel" aria-labelledby="summary-title">
+      <h2 id="summary-title" class="panel-title">Order summary</h2>
+      <fieldset class="ship-zone">
+        <legend class="small">Where should we ship it?</legend>
+        <label><input type="radio" name="ship-zone" value="world" checked> United States and the rest of the world (outside Europe)</label>
+        <label><input type="radio" name="ship-zone" value="europe"> Europe, including the UK</label>
+      </fieldset>
+      <dl class="cart-sums">
+        <div><dt>Subtotal</dt><dd data-cart-subtotal>$0</dd></div>
+        <div><dt>Shipping</dt><dd data-cart-shipping>Free</dd></div>
+        <div class="cart-total"><dt>Total (USD)</dt><dd data-cart-total>$0</dd></div>
+      </dl>
+      <p class="small muted">US orders: import duties are paid by us, nothing to pay on delivery.</p>
+      <label class="small" for="cart-notes">Notes for us (optional)</label>
+      <textarea id="cart-notes" rows="2" maxlength="1000" data-cart-notes></textarea>
+      <button type="button" class="btn btn-dark btn-block" data-checkout>Check out securely</button>
+      <p class="small" role="status" aria-live="polite" data-checkout-status></p>
+      <p class="small muted">Pay by card, Apple Pay, Google Pay or PayPal on Stripe's secure checkout page. You'll get a design proof to approve before we make anything.</p>
+      {{eta}}
+    </aside>
+  </div>
+  <noscript><p>The cart needs JavaScript. You can also order by <a href="{{site.whatsappUrl}}">WhatsApp</a> or <a href="mailto:{{site.email}}">email</a>.</p></noscript>
+</div>

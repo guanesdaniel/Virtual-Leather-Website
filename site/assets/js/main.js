@@ -324,6 +324,8 @@
       return r + (all[r].label ? ' (' + all[r].label + ')' : '') + ': ' + all[r].lines.join(' ; ');
     }).join(' || ');
   }
+  // The same text for the Stripe checkout (cart.js), which sends it with the order.
+  VL.orderFilesText = filesFor;
   function setFilesField(value) {
     window.ec = window.ec || {};
     window.ec.order = window.ec.order || {};
@@ -453,6 +455,12 @@
   var ecwidPromise = null;
   VL.loadEcwid = function () {
     if (ecwidPromise) return ecwidPromise;
+    // Stripe checkout (cart.js): our own cart answers the same calls, and Ecwid isn't loaded at all.
+    if (VL.checkout === 'stripe' && VL.localStore) {
+      ecwidPromise = Promise.resolve(VL.localStore);
+      ecwidPromise.then(function (E) { bridge(); return E; });
+      return ecwidPromise;
+    }
     ecwidPromise = new Promise(function (resolve, reject) {
       if (!C.ecwidStoreId) return reject(new Error('No Ecwid store ID'));
       window.ecwid_script_defer = true;
@@ -581,7 +589,8 @@
         VL.saved.clear();
         VL.orderFiles.clear();
         var id = String(order.vendorOrderNumber || order.orderNumber || order.id || '');
-        try { sendPlacedOrder(order, id); } catch (e) { /* never in the customer's way */ }
+        // With the Stripe checkout the order Worker hears from Stripe itself, so the page sends nothing.
+        if (!order.vlLocal) try { sendPlacedOrder(order, id); } catch (e) { /* never in the customer's way */ }
         var seenKey = 'vl_order_' + id;
         try { if (sessionStorage.getItem(seenKey)) return; sessionStorage.setItem(seenKey, '1'); } catch (e) { /* ignore */ }
         try { showReviewOptIn(order, id); } catch (e) { /* never in the customer's way */ }
@@ -611,6 +620,8 @@
       var f = $('[data-store-fallback]'); if (f) f.hidden = false;
       var l = $('[data-store-loading]'); if (l) l.hidden = true;
     });
+  } else if (VL.checkout === 'stripe') {
+    VL.loadEcwid();   // our own cart: nothing to download, so the cart count shows at once
   } else {
     var warm = function () { VL.loadEcwid().catch(function () {}); };
     if ('requestIdleCallback' in window) requestIdleCallback(function () { setTimeout(warm, 2500); });

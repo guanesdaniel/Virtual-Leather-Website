@@ -1,6 +1,6 @@
 # virtualleather.net
 
-The Virtual Leather website: a fast, hand-coded static site with the existing **Ecwid** store (ID `97299801`) embedded for cart and checkout. It needs no paid website builder. It's hosted free on GitHub Pages; the domain is registered at Hostinger.
+The Virtual Leather website: a fast, hand-coded static site with the existing **Ecwid** store (ID `97299801`) embedded for cart and checkout, or (with `"checkout": "stripe"` in `src/config.json`) its own cart and Stripe checkout instead (see `worker/README.md`, "Stripe checkout"). It needs no paid website builder. It's hosted free on GitHub Pages; the domain is registered at Hostinger.
 
 ## What's in it
 
