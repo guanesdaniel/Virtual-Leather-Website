@@ -35,10 +35,11 @@
 // Storage: the DESIGNS KV namespace.
 
 import { hit, statsPage, Stats } from './stats.js';
-import { fileInvite, markInvitePaid, sendDueInvites, reviewEndpoint, reviewAdmin, reviewsPage, approvedList } from './reviews.js';
+import { fileInvite, markInvitePaid, sendDueInvites, reviewEndpoint, reviewAdmin, reviewsPage, approvedList, sendMail } from './reviews.js';
 import { noteSale, runInsights } from './insights.js';
 import { etsyConnect, etsyCallback, pollEtsy, etsyAdmin } from './etsy.js';
 import { shipmentEndpoint } from './shipment.js';
+import { createCheckout, checkoutStatus, stripeWebhook, stripeAdmin } from './stripe.js';
 export { Stats };
 
 const DAY = 86400;
@@ -85,6 +86,13 @@ async function route(req, env, ctx) {
     if (p === '/hit') return await hit(req, env, cors(req, env));
     if (p === '/design') return await saveDesign(req, env);
     if (p === '/order') return await placedOrder(req, env, ctx);
+    // The Stripe checkout (stripe.js): open it, ask whether it was paid, and Stripe's signed notices.
+    if (p === '/checkout' || p === '/checkout/status') {
+      const h = cors(req, env);
+      if (!h) return json({ error: 'origin' }, 403);
+      return p === '/checkout' ? await createCheckout(req, env, h, deps()) : await checkoutStatus(req, env, url, h, deps());
+    }
+    if (p === '/stripe/webhook') return await stripeWebhook(req, env, ctx, deps());
     if (p === '/admin' || p === '/etsy/connect') {
       // Wrong keys are counted per visitor, so the owner's key can't be guessed by trying many.
       if (!(await limited(req, env, 'key', true))) return json({ error: 'busy' }, 429);
@@ -119,6 +127,7 @@ async function route(req, env, ctx) {
 const LIMITS = {
   '/design': { hour: 60, day: 600 },
   '/order': { hour: 10, day: 150 },
+  '/checkout': { hour: 30, day: 400 },
   '/review': { hour: 10, day: 100 },
   key: { hour: 20 }   // wrong owner keys
 };
@@ -246,21 +255,28 @@ async function placedOrder(req, env, ctx) {
   if (text.length > 32768) return json({ error: 'size' }, 413, h);
   let b;
   try { b = JSON.parse(text); } catch (e) { return json({ error: 'json' }, 400, h); }
+  const r = await intakeOrder(env, ctx, b, {});
+  return json(r.error ? { error: r.error } : r, r.error ? 400 : 200, h);
+}
+
+// One placed order, from the shop page (Ecwid) or from Stripe (opts.verified: Stripe itself said it was paid, see
+// stripe.js; opts.test: a Stripe test-mode order, only checked by MarketCenter, never made, and no review email).
+async function intakeOrder(env, ctx, b, opts) {
   const orderId = String(b.orderId || '').slice(0, 40);
-  if (!/^[A-Za-z0-9-]{1,40}$/.test(orderId)) return json({ error: 'orderId' }, 400, h);
+  if (!/^[A-Za-z0-9-]{1,40}$/.test(orderId)) return { error: 'orderId' };
   // The page says the order was placed (and paid); with an Ecwid token, Ecwid itself is asked. An order Ecwid doesn't
   // know is a fake: nothing is filed or sent, it's only logged. Ecwid's own payment status replaces the page's.
-  const check = await ecwidCheck(env, orderId);
+  const check = opts.verified ? { verdict: 'stripe' } : await ecwidCheck(env, orderId);
   if (check.verdict === 'unknown') {
     await log(env, 'not-in-ecwid', { orderId, claimed: String(b.paymentStatus || '').slice(0, 30) });
-    return json({ ok: true }, 200, h);
+    return { ok: true };
   }
   if (check.verdict === 'found') b.paymentStatus = check.paymentStatus;
   // Every order with an email gets a review invite (reviews.js), whatever it has in it.
-  try { await fileInvite(env, orderId, b); } catch (e) { await log(env, 'error', { where: 'review invite', orderId, error: String(e.message || e) }); }
+  if (!opts.test) try { await fileInvite(env, orderId, b); } catch (e) { await log(env, 'error', { where: 'review invite', orderId, error: String(e.message || e) }); }
   // Every order is also kept (what, value, country) for the owner's order email and weekly summary (insights.js).
   try { await noteSale(env, orderId, b); } catch (e) { await log(env, 'error', { where: 'order insights', orderId, error: String(e.message || e) }); }
-  if (await env.DESIGNS.get('order:' + orderId)) return json({ ok: true, duplicate: true }, 200, h);
+  if (await env.DESIGNS.get('order:' + orderId)) return { ok: true, duplicate: true };
   const s = (v, n) => String(v == null ? '' : v).slice(0, n);
   const items = [];
   for (const it of (Array.isArray(b.items) ? b.items : []).slice(0, 20)) {
@@ -277,17 +293,18 @@ async function placedOrder(req, env, ctx) {
     if (!kind) continue;
     extras.push({ kind, color: kind === 'grease' ? null : colorWord(x.color), qty: Math.max(1, Math.min(12, Number(x.qty) || 1)) });
   }
-  if (!items.length && !extras.length) return json({ ok: true, designs: 0 }, 200, h);
+  if (!items.length && !extras.length) return { ok: true, designs: 0 };
   const t = b.shipTo || {};
-  const order = { orderId, paymentStatus: s(b.paymentStatus, 30).toUpperCase(), ecwid: check.verdict, receivedAt: new Date().toISOString(),
+  const order = { orderId, paymentStatus: s(b.paymentStatus, 30).toUpperCase(), ecwid: check.verdict, test: !!opts.test, receivedAt: new Date().toISOString(),
     shipTo: { name: s(t.name, 120), street: s(t.street, 240), city: s(t.city, 120), state: s(t.state, 80), postal: s(t.postal, 30),
       country: s(t.country, 4), phone: s(t.phone, 40), email: s(b.email, 160) },
     notes: s(b.notes, 2000), items, extras };
   await env.DESIGNS.put('order:' + orderId, JSON.stringify(order), { expirationTtl: 60 * DAY });
   // Ecwid's storefront says ACCEPTED for a paid order (PAID in its newer API); QUEUED is "awaiting payment".
-  if (order.paymentStatus === 'PAID' || order.paymentStatus === 'ACCEPTED') ctx.waitUntil(sendPaid(env, orderId));
+  if (opts.test) ctx.waitUntil(sendOrder(env, orderId, { dryRun: true, kind: 'stripe-test' }));
+  else if (order.paymentStatus === 'PAID' || order.paymentStatus === 'ACCEPTED') ctx.waitUntil(sendPaid(env, orderId));
   else await log(env, 'held', { orderId, paymentStatus: order.paymentStatus || '(none)', designs: items.map((i) => i.ref), extras: extras.map((x) => x.kind) });
-  return json({ ok: true, designs: items.length, extras: extras.length }, 200, h);
+  return { ok: true, designs: items.length, extras: extras.length };
 }
 
 // Asks Ecwid about one order (secret ECWID_ORDERS_TOKEN, a token of the store's custom app that can read orders; never in
@@ -476,6 +493,7 @@ async function admin(req, env, url) {
   if (url.searchParams.has('stats')) return await statsPage(env, parseInt(url.searchParams.get('stats'), 10) || 14);
   if (url.searchParams.has('reviews')) return await reviewsPage(env, url, key);
   if (url.searchParams.has('etsy')) return json(await etsyAdmin(env, url, sendOrder, log));
+  if (url.searchParams.has('stripe') || url.searchParams.has('shop') || url.searchParams.has('carts')) return await stripeAdmin(env, url, deps());
   const send = url.searchParams.get('send');
   if (send) {
     // The owner's send includes knife rolls, bags and loose extras (v2) even before V2_LIVE, unless &v=1. An order
@@ -494,6 +512,9 @@ async function admin(req, env, url) {
 }
 
 /* ---------- Helpers ---------- */
+
+// What stripe.js needs from here (passed in, so the two files don't import each other).
+function deps() { return { json, log, sendMail, intake: intakeOrder }; }
 
 function json(o, status, headers) {
   return new Response(JSON.stringify(o, null, 1), { status: status || 200, headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, headers || {}) });
@@ -556,4 +577,4 @@ function parseWeight(text, imperial) {
   return null;
 }
 
-export { cleanApron, cleanItem, buildCalls, looseExtras, wearer };
+export { cleanApron, cleanItem, buildCalls, looseExtras, wearer, intakeOrder };

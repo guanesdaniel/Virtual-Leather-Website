@@ -35,22 +35,98 @@ window.VL_CONFIG = {
   ],
   "googleCustomerReviewsId": "5927280763",
   "extraEngravingPrice": 5,
+  "checkout": "ecwid",
+  "shipping": {
+    "world": {
+      "rate": 0,
+      "freeOver": null
+    },
+    "europe": {
+      "rate": 15,
+      "freeOver": null
+    },
+    "europeCountries": [
+      "AD",
+      "AL",
+      "AT",
+      "AX",
+      "BA",
+      "BE",
+      "BG",
+      "CH",
+      "CY",
+      "CZ",
+      "DE",
+      "DK",
+      "EE",
+      "ES",
+      "FI",
+      "FO",
+      "FR",
+      "GB",
+      "GG",
+      "GI",
+      "GR",
+      "HR",
+      "HU",
+      "IE",
+      "IM",
+      "IS",
+      "IT",
+      "JE",
+      "LI",
+      "LT",
+      "LU",
+      "LV",
+      "MC",
+      "MD",
+      "ME",
+      "MK",
+      "MT",
+      "NL",
+      "NO",
+      "PL",
+      "PT",
+      "RO",
+      "RS",
+      "SE",
+      "SI",
+      "SJ",
+      "SK",
+      "SM",
+      "TR",
+      "UA",
+      "VA",
+      "XK"
+    ]
+  },
   "products": {
     "619483308": {
       "name": "Leather Bottle Opener (apron extra)",
       "price": 15,
-      "group": "extras"
+      "group": "extras",
+      "url": "/products/leather-apron-bottle-opener/",
+      "thumb": "/assets/img/p-619483308-480.webp",
+      "colors": [
+        "Tanned or Light Brown",
+        "Dark Brown",
+        "Black"
+      ]
     },
     "619488531": {
       "name": "Minimalist Leather Backpack",
       "price": 180,
       "group": "more",
+      "url": "/backpack/",
+      "thumb": "/assets/img/p-619488531-480.webp",
       "page": "/backpack/"
     },
     "619492031": {
       "name": "Leather Knife Roll for Chefs & Butchers",
       "price": 170,
       "group": "more",
+      "url": "/knife-case/",
+      "thumb": "/assets/img/p-619492031-480.webp",
       "page": "/knife-case/",
       "choices": {
         "Small: 45cm x 36 cm": 170,
@@ -61,52 +137,75 @@ window.VL_CONFIG = {
       "name": "Barber Leather Apron",
       "price": 185,
       "group": "aprons",
+      "url": "/products/barber-leather-apron/",
+      "thumb": "/assets/img/p-619492033-480.webp",
       "designer": "barber"
     },
     "619498559": {
       "name": "Leather Care Grease, 50 ml",
       "price": 15,
-      "group": "extras"
+      "group": "extras",
+      "url": "/products/leather-care-grease/",
+      "thumb": "/assets/img/p-619498559-480.webp"
     },
     "619498560": {
       "name": "Woodworking Leather Apron",
       "price": 185,
       "group": "aprons",
+      "url": "/products/woodworking-leather-apron/",
+      "thumb": "/assets/img/p-619498560-480.webp",
       "designer": "wood"
     },
     "619498562": {
       "name": "BBQ Leather Apron with Beer Holder",
       "price": 185,
       "group": "aprons",
+      "url": "/products/bbq-leather-apron-beer-holder/",
+      "thumb": "/assets/img/p-619498562-480.webp",
       "designer": "bbq"
     },
     "619501024": {
       "name": "Leather Duffle / Gym Bag",
       "price": 180,
       "group": "more",
+      "url": "/duffle-bag/",
+      "thumb": "/assets/img/p-619501024-480.webp",
       "page": "/duffle-bag/"
     },
     "619501025": {
       "name": "Split-Leg Forging & Tattoo Apron",
       "price": 185,
       "group": "aprons",
+      "url": "/products/split-leg-leather-apron/",
+      "thumb": "/assets/img/p-619501025-480.webp",
       "designer": "split"
     },
     "619505538": {
       "name": "Simple Leather Apron",
       "price": 185,
       "group": "aprons",
+      "url": "/products/simple-leather-apron/",
+      "thumb": "/assets/img/p-619505538-480.webp",
       "designer": "simple"
     },
     "688211109": {
       "name": "Leather Wings (apron extra)",
       "price": 15,
-      "group": "extras"
+      "group": "extras",
+      "url": "/products/leather-apron-wings/",
+      "thumb": "/assets/img/p-688211109-480.webp",
+      "colors": [
+        "Tanned or Light Brown",
+        "Dark Brown",
+        "Black"
+      ]
     },
     "738486114": {
       "name": "Patterned BBQ Leather Apron with Drink Holder",
       "price": 185,
       "group": "aprons",
+      "url": "/products/patterned-bbq-leather-apron/",
+      "thumb": "/assets/img/p-738486114-480.webp",
       "designer": "bbqpattern"
     }
   }

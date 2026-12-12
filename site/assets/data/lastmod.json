@@ -1,11 +1,5 @@
 {
- "changed": [
-  "https://virtualleather.net/accessibility/",
-  "https://virtualleather.net/cookies/",
-  "https://virtualleather.net/privacy/",
-  "https://virtualleather.net/shipping-returns/",
-  "https://virtualleather.net/terms/"
- ],
+ "changed": [],
  "pages": {
   "https://virtualleather.net/about/": {
    "hash": "439cfdf7bf33fb67",
@@ -124,8 +118,8 @@
    "date": "2026-12-10"
   },
   "https://virtualleather.net/shop/": {
-   "hash": "d0ffeceb8a4a2f36",
-   "date": "2026-12-01"
+   "hash": "a741c0c3d85f0918",
+   "date": "2026-12-12"
   },
   "https://virtualleather.net/terms/": {
    "hash": "7f8af656bde26a3e",

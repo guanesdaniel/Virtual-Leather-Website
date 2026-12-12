@@ -26,6 +26,14 @@
   "_payments": "Payment methods switched on in the Ecwid checkout (Daniel, 29 Nov 2026). Shown on product pages and in llms.txt.",
   "paymentMethods": "card, PayPal, Apple Pay or Klarna",
   "currency": "USD",
+  "_checkout": "Which checkout the site uses: \"ecwid\" (the Ecwid shop) or \"stripe\" (our own cart, paid on Stripe's checkout page; see worker/README.md \"Stripe checkout\"). Changing it is the switch; changing it back undoes it. Any device can try the other one with ?checkout=stripe (and go back with ?checkout=ecwid).",
+  "checkout": "ecwid",
+  "_shipping": "Shipping charged in the Stripe checkout (Ecwid has its own settings). Two zones: Europe (these countries) and the rest of the world. rate = per order, in USD, when the order has a bag, case or apron in it (extras alone ship free). freeOver = the order total from which shipping is free (null: rate always applies).",
+  "shipping": {
+    "world": { "rate": 0, "freeOver": null },
+    "europe": { "rate": 15, "freeOver": null },
+    "europeCountries": ["AD", "AL", "AT", "AX", "BA", "BE", "BG", "CH", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FO", "FR", "GB", "GG", "GI", "GR", "HR", "HU", "IE", "IM", "IS", "IT", "JE", "LI", "LT", "LU", "LV", "MC", "MD", "ME", "MK", "MT", "NL", "NO", "PL", "PT", "RO", "RS", "SE", "SI", "SJ", "SK", "SM", "TR", "UA", "VA", "XK"]
+  },
   "ecwidStoreId": "97299801",
   "ecwidPublicToken": "public_gkdqq91XvZ1kBNSEd4ZbrsuZX3RkSgBu",
   "extraEngravingProductId": "619492030",
