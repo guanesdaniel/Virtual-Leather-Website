@@ -319,6 +319,10 @@
           if (o.paid) {
             $$('[data-order-number]', done).forEach(function (n) { n.textContent = o.orderId; });
             $$('[data-order-email]', done).forEach(function (n) { n.textContent = o.email || 'you'; });
+            if (o.proof === false) {
+              $$('[data-order-proof]', done).forEach(function (n) { n.hidden = true; });
+              $$('[data-order-noproof]', done).forEach(function (n) { n.hidden = false; });
+            }
             show('paid');
             Cart.clear();
             try { localStorage.removeItem('vl_ship_zone'); } catch (e) {}

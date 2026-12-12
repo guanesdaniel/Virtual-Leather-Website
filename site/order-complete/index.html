@@ -32,7 +32,7 @@
 
 <script src="/assets/js/config.js?v=c6dbc2d749"></script>
 <script src="/assets/js/analytics.js?v=8e40ea170a"></script>
-<script src="/assets/js/cart.js?v=a6870ab5c3" defer></script>
+<script src="/assets/js/cart.js?v=b785713888" defer></script>
 <script src="/assets/js/main.js?v=4cdd62238f" defer></script>
 </head>
 <body class="">
@@ -84,7 +84,8 @@
     <h1>Thank you! Your order is in ✓</h1>
     <p>Your order number is <strong data-order-number></strong>. We've emailed a confirmation to <span data-order-email></span>.</p>
     <h2>What happens next</h2>
-    <ol>
+    <p data-order-noproof hidden>We pack your order and email you the tracking number once it ships.</p>
+    <ol data-order-proof>
       <li>Within a working day we send you a <strong>design proof</strong> by email or WhatsApp. Nothing is made until you approve it.</li>
       <li>If your design has a logo you didn't upload, reply to that message with the file.</li>
       <li>Once you approve, it's handmade in 1 to 3 days and shipped with tracking (3 to 5 days to the US).</li>
