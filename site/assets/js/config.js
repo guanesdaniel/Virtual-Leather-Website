@@ -130,7 +130,8 @@ window.VL_CONFIG = {
       "page": "/knife-case/",
       "choices": {
         "Small: 45cm x 36 cm": 170,
-        "Large: 76cm x 52 cm": 190
+        "Large: 76cm x 52 cm": 190,
+        "Medium: 64cm x 40 cm": 180
       }
     },
     "619492033": {

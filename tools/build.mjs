@@ -63,9 +63,16 @@ function priceOf(id, choice) {
   const base = live?.price ?? allProducts.find((p) => p.id === id)?.price ?? (id === String(site.extraEngravingProductId) ? ENGRAVING_FALLBACK : null);
   if (base == null) throw new Error(`No price for product ${id}`);
   if (!choice) return base;
-  const key = Object.keys(live?.choices || {}).find((k) => squash(k).startsWith(squash(choice)));
+  const all = choicesOf(allProducts.find((p) => p.id === id) || { id }) || {};
+  const key = Object.keys(all).find((k) => squash(k).startsWith(squash(choice)));
   if (!key) throw new Error(`No price for "${choice}" on product ${id} (src/data/prices.json choices)`);
-  return live.choices[key];
+  return all[key];
+}
+// A product's sizes and their prices: from Ecwid (prices.json), or products.json "choices" for stripeOnly products,
+// plus "stripeChoices": sizes the Ecwid product doesn't have, sold only with our own Stripe checkout.
+function choicesOf(p) {
+  const c = Object.assign({}, priceData.products?.[p.id]?.choices || p.choices || {}, p.stripeChoices || {});
+  return Object.keys(c).length ? c : null;
 }
 function groupPrices(g) {
   const ps = products.filter((p) => p.group === g).map((p) => p.price);
@@ -644,8 +651,6 @@ for (const p of allProducts.filter((x) => !x.page)) {
   console.log('built', dest);
 }
 
-// A product's sizes and their prices: from Ecwid (prices.json), or products.json "choices" for stripeOnly products.
-const choicesOf = (p) => priceData.products?.[p.id]?.choices || p.choices || null;
 
 // Runtime config for the browser (only public, non-secret values).
 const pub = {
