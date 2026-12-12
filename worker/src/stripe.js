@@ -134,6 +134,7 @@ export async function createCheckout(req, env, h, deps) {
   const europe = ((cat.shipping || {}).europeCountries || []).filter((c) => COUNTRIES.includes(c));
   let countries = zone === 'europe' ? europe : COUNTRIES.filter((c) => !europe.includes(c));
   const orderId = newOrderId(), base = site(env);
+  const proof = lines.some((l) => l.ships);   // aprons, bags and cases are engraved to order; extras alone get no proof
   const days = zone === 'europe' ? [7, 11] : [5, 9];   // a working day for the proof, 1-3 to make, 3-5 to the US (+2 elsewhere)
   const params = (allowed) => ({
     mode: 'payment', locale: 'auto', client_reference_id: orderId,
@@ -150,7 +151,7 @@ export async function createCheckout(req, env, h, deps) {
     custom_text: {
       shipping_address: { message: zone === 'europe' ? 'Shipping outside Europe? Go back to your cart and choose "the rest of the world" (free shipping).'
         : 'Shipping to Europe or the UK? Go back to your cart and choose Europe.' },
-      submit: { message: 'You\'ll get a design proof to approve before we make anything.' }
+      submit: { message: proof ? 'You\'ll get a design proof to approve before we make anything.' : 'We\'ll email you the tracking number when your order ships.' }
     },
     after_expiration: { recovery: { enabled: true } }
   });
@@ -189,6 +190,7 @@ export async function checkoutStatus(req, env, url, h, deps) {
   return json({ paid, open: !paid && (cs.status === 'open' || cs.status === 'complete'),
     orderId: (rec && rec.orderId) || (cs.metadata && cs.metadata.order) || '', email: (cs.customer_details || {}).email || '',
     country: addr.country || '', total: (cs.amount_total || 0) / 100, shipping: ((cs.total_details || {}).amount_shipping || 0) / 100,
+    proof: rec ? rec.lines.some((l) => l.ships) : true,
     items: rec ? rec.lines.map((l) => ({ id: l.id, name: l.name, price: l.price, qty: l.qty })) : [] }, 200, h);
 }
 
@@ -283,7 +285,7 @@ async function fulfil(env, ctx, cs, deps) {
   const r = await intake(env, ctx, b, { verified: true, test });
   const order = { orderId, session: cs.id, paymentIntent: cs.payment_intent || '', test, paidAt: new Date().toISOString(),
     total: b.total, shipping: ((cs.total_details || {}).amount_shipping || 0) / 100, email, phone, shipTo: b.shipTo,
-    lines: lines.map((l) => ({ id: l.id, name: l.name, qty: l.qty, price: l.price, options: l.options })),
+    lines: lines.map((l) => ({ id: l.id, name: l.name, qty: l.qty, price: l.price, options: l.options, ships: !!l.ships })),
     files: rec ? rec.files : '', notes: b.notes, workshop: r && r.designs != null ? { designs: r.designs, extras: r.extras } : null };
   await env.DESIGNS.put('shoporder:' + orderId, JSON.stringify(order), { expirationTtl: 400 * DAY });
   await log(env, test ? 'stripe-test-order' : 'stripe-order', { orderId, total: b.total, lines: lines.length, designs: items.length });
@@ -298,8 +300,10 @@ async function orderEmails(env, o, sendMail, log) {
   if (o.email) {
     const first = s(String(o.shipTo.name || '').split(/\s+/)[0], 40);
     const text = `Hi${first ? ' ' + first : ''},\n\nThank you for your order ${o.orderId} with Virtual Leather!\n\n${sum.join('\n')}\nShipping: ${o.shipping ? money(o.shipping) : 'free'}\nTotal paid: ${money(o.total)} USD\n\n` +
-      `What happens next:\n1. Within a working day we send you a design proof by email or WhatsApp. Nothing is made until you approve it.\n` +
-      `2. If your design has a logo you didn't upload, reply to this email with the file.\n3. Once you approve, it's handmade in 1 to 3 days and shipped with tracking.\n\n` +
+      (o.lines.some((l) => l.ships !== false)
+        ? `What happens next:\n1. Within a working day we send you a design proof by email or WhatsApp. Nothing is made until you approve it.\n` +
+          `2. If your design has a logo you didn't upload, reply to this email with the file.\n3. Once you approve, it's handmade in 1 to 3 days and shipped with tracking.\n\n`
+        : `What happens next: we pack your order and email you the tracking number once it ships.\n\n`) +
       `Shipping to: ${[o.shipTo.name, o.shipTo.street, o.shipTo.city, o.shipTo.state, o.shipTo.postal, o.shipTo.country].filter(Boolean).join(', ')}\n\n` +
       `Questions? Just reply to this email, or WhatsApp us on +44 7552 809738.\n\nDaniel\nVirtual Leather\nhttps://virtualleather.net`;
     const r = await sendMail(env, o.email, tag + `Your Virtual Leather order ${o.orderId}`, text,

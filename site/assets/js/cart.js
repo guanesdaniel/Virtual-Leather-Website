@@ -209,7 +209,20 @@
     if (h && !/^Not given/i.test(h)) out.push('height ' + h);
     return out.join(' · ');
   }
-  function zoneOf() { try { return localStorage.getItem('vl_ship_zone') === 'europe' ? 'europe' : 'world'; } catch (e) { return 'world'; } }
+  // The buyer's own choice wins; until they make one, guess from the device's time zone (Europe/* = Europe zone).
+  function guessZone() {
+    try {
+      var tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      if (/^Europe\/(Moscow|Kaliningrad|Samara|Volgograd|Kirov|Astrakhan|Saratov|Ulyanovsk|Minsk)$/.test(tz)) return 'world';
+      if (/^Europe\//.test(tz) || /^Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe|Faeroe)$/.test(tz) || tz === 'Arctic/Longyearbyen') return 'europe';
+    } catch (e) {}
+    return 'world';
+  }
+  function zoneOf() {
+    var z = null;
+    try { z = localStorage.getItem('vl_ship_zone'); } catch (e) {}
+    return z === 'europe' || z === 'world' ? z : guessZone();
+  }
   function shippingFor(v, zone) {
     var S = C.shipping || {}, z = S[zone] || { rate: 0 };
     var ships = v.items.some(function (it) { var p = product(it.product.id); return p && p.group !== 'extras' && p.group !== 'engraving'; });
@@ -306,6 +319,10 @@
           if (o.paid) {
             $$('[data-order-number]', done).forEach(function (n) { n.textContent = o.orderId; });
             $$('[data-order-email]', done).forEach(function (n) { n.textContent = o.email || 'you'; });
+            if (o.proof === false) {
+              $$('[data-order-proof]', done).forEach(function (n) { n.hidden = true; });
+              $$('[data-order-noproof]', done).forEach(function (n) { n.hidden = false; });
+            }
             show('paid');
             Cart.clear();
             try { localStorage.removeItem('vl_ship_zone'); } catch (e) {}
