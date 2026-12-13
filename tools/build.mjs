@@ -230,17 +230,19 @@ function productCards(group, not, soon = false) {
   const list = group === 'ids' ? not.split(',').map((id) => allProducts.find((p) => p.id === id))
     : [...products, ...(soon ? hiddenProducts : [])].filter((p) => p.group === group && p.id !== not);
   return list.map((p) => {
-    // Each card opens the product's own page; aprons and products with a designer page also get a
-    // button straight into the designer.
+    // Each card opens the product's own page: the name is the one link, stretched over the whole card (CSS), so the
+    // photo isn't a second link with its long alt text as the wording. Aprons and products with a designer page
+    // also get a button straight into the designer, named after the product for screen readers and search engines.
+    // The name is bold text, not a heading, so a page of cards doesn't fill up with headings.
     const href = productUrl(p);
     const link = `href="${href}" data-track="select_item" data-id="${p.id}" data-name="${esc(p.name)}" data-price="${p.price}"`;
     const design = p.designer
-      ? `<a class="btn btn-sm btn-ghost" href="/#design" data-style="${p.designer}" data-track="select_style">Design it</a>`
-      : p.page ? `<a class="btn btn-sm btn-ghost" href="${p.page}#design" data-track="select_item" data-id="${p.id}" data-name="${esc(p.name)}" data-price="${p.price}">Design it</a>` : '';
+      ? `<a class="btn btn-sm btn-ghost" href="/#design" data-style="${p.designer}" data-track="select_style">Design it<span class="visually-hidden">: ${esc(p.name)}</span></a>`
+      : p.page ? `<a class="btn btn-sm btn-ghost" href="${p.page}#design" data-track="select_item" data-id="${p.id}" data-name="${esc(p.name)}" data-price="${p.price}">Design it<span class="visually-hidden">: ${esc(p.name)}</span></a>` : '';
     return `<article class="card product${listed(p) ? '' : ' stripe-only'}">
-  <a class="product-media" ${link} tabindex="-1">${img(p.image || `p-${p.id}`, p.imageAlt || p.name, '(min-width: 1000px) 300px, 45vw')}</a>
+  <div class="product-media">${img(p.image || `p-${p.id}`, p.imageAlt || p.name, '(min-width: 1000px) 300px, 45vw')}</div>
   <div class="product-body">
-    <h3><a ${link}>${esc(p.name)}</a></h3>
+    <div class="product-title"><a ${link}>${esc(p.name)}</a></div>
     <p>${esc(p.summary)}</p>
     <div class="product-foot"><span class="price">${money(p.price)}</span>${design}</div>
   </div>

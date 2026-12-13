@@ -131,9 +131,13 @@ main:focus { outline: none; }
 .product-media img { width: 100%; height: 100%; object-fit: cover; transition: transform .35s; }
 .product:hover .product-media img { transform: scale(1.03); }
 .product-body { display: flex; flex-direction: column; flex: 1; padding: 18px 18px 20px; }
-.product-body h3 { margin-bottom: .35em; }
-.product-body h3 a { text-decoration: none; }
-.product-body h3 a:hover { text-decoration: underline; }
+.product { position: relative; }
+.product-title { font-family: var(--sans); font-size: 1.25rem; font-weight: 650; line-height: 1.12; margin: 0 0 .35em; }
+.product-title a { text-decoration: none; }
+.product-title a:hover { text-decoration: underline; }
+/* The name's link covers the whole card, so tapping the photo opens the product too; the Design it button stays on top. */
+.product-title a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.product-foot .btn { position: relative; z-index: 1; }
 .product-body p { color: var(--muted); font-size: .95rem; }
 .product-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .price { font-weight: 700; font-size: 1.1rem; }
@@ -152,6 +156,7 @@ main:focus { outline: none; }
 .step { padding: 26px; }
 .step::before { counter-increment: step; content: "0" counter(step); display: block; font: 600 1.8rem/1 var(--display); color: var(--tan-text); margin-bottom: 14px; }
 .step p { color: var(--muted); margin: 0; }
+.step-title { font-family: var(--sans); font-size: 1.25rem; font-weight: 650; line-height: 1.12; margin: 0 0 .5em; }
 
 /* Reviews */
 .reviews { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
@@ -589,7 +594,7 @@ fieldset.panel { margin: 0; min-width: 0; }
   .grid:has(> .product) { grid-template-columns: 1fr 1fr; gap: 12px; }
   .product-media { aspect-ratio: 1 / 1; }
   .product-body { padding: 12px 12px 14px; }
-  .product-body h3 { font-size: .98rem; line-height: 1.25; }
+  .product-title { font-size: .98rem; line-height: 1.25; }
   .product-body p { font-size: .84rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .product-foot { flex-wrap: wrap; gap: 8px; }
   .product-foot .btn { flex: 1 1 100%; justify-content: center; min-height: 40px; }
