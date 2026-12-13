@@ -54,7 +54,30 @@ const PER_CALL = 4;          // MarketCenter takes up to 4 aprons per call
 const ITEM_SPOTS = {
   'estuche': { outside: 'outside', inside: 'inside' },
   'maletin-14': { front: '1', pocket: '2' },
-  'maleta-mediana': { body: '1', lid: '2' }
+  'maleta-mediana': { body: '1', lid: '2' },
+  // The other sizes, and the goods in designs/goods.js and desk-mat.js (MarketCenter /api/catalogo, 12 Dec 2026):
+  // each place is MarketCenter's piece number, in the order of its catalogue's pieces.
+  'maleta-pequena': { body: '1', lid: '2' },
+  'maleta-grande': { body: '1', lid: '2' },
+  'maletin-15': { front: '1', pocket: '2' },
+  'desk-pad-pequeno-62-35': { pad: '1' },
+  'desk-pad-mediano-70-40': { pad: '1' },
+  'desk-pad-grande-80-40': { pad: '1' },
+  'bolso-tote': { front: '1' },
+  'bolso-baul': { handle: '1', inside: '2' },
+  'bolso-boho': { tag: '1' },
+  'bolso-media-luna': { body: '1', front: '2' },
+  'estuche-de-portatil': { front: '1' },
+  'estuche-de-ipad': { front: '1' },
+  'traveldopp': { body: '1', strap: '2' },
+  'portapasaporte': { front: '1', back: '2' },
+  'portapasaporte-sencillo': { front: '1', back: '2' },
+  'tarjetero': { flap: '1' },
+  'maleta-retal-pequena': { square: '1', end: '2' },
+  'maleta-retal-mediana': { square: '1', end: '2' },
+  'pad-mouse': { pad: '1' },
+  'caja-multifuncional': { base: '1' },
+  'sobre-grande': { front: '1' }
 };
 const SIZES = ['small', 'medium', 'large'];
 // The apron extras sold in the shop (Ecwid product ids), as MarketCenter names them.

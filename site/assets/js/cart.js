@@ -188,6 +188,40 @@
   }
   relink();
 
+  /* ---------- Order forms (products without a designer: products.json "stripeOnly") ---------- */
+  // Size, leather, engraving words and an optional logo file go in the cart line; the logo is uploaded first
+  // (VL.uploadOrderFile, main.js), and if that fails the customer is asked to email it instead.
+  $$('[data-order-form]').forEach(function (form) {
+    var id = form.getAttribute('data-order-form');
+    if (!product(id)) return;
+    form.hidden = false;
+    var soon = form.parentNode.querySelector('[data-order-soon]');
+    if (soon) soon.hidden = true;
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = form.querySelector('[type=submit]'), opts = {};
+      ['Size', 'Color', 'Engraving', 'Notes'].forEach(function (k) {
+        var f = form.elements[k]; if (f && String(f.value).trim()) opts[k] = String(f.value).trim();
+      });
+      var file = form.elements.logo && form.elements.logo.files && form.elements.logo.files[0];
+      var add = function (logoUrl) {
+        if (logoUrl) opts['Logo file'] = logoUrl;
+        else if (file) opts['Logo file'] = 'Upload failed: please email ' + file.name + ' to us';
+        Cart.addProduct({ id: id, quantity: 1, options: opts, callback: function (ok) {
+          btn.disabled = false; btn.textContent = 'Add to cart';
+          if (!ok) return;
+          if (VL.toast) VL.toast('Added to your cart ✓ <a href="/cart/">View cart and check out</a>');
+          form.reset();
+        } });
+      };
+      btn.disabled = true;
+      if (!file) return add('');
+      btn.textContent = 'Uploading your logo…';
+      var up = VL.uploadOrderFile ? VL.uploadOrderFile(file, file.name, 'item-' + id) : Promise.reject(new Error('off'));
+      up.then(add, function () { add(''); });
+    });
+  });
+
   /* ---------- The shop page: our own product list instead of the Ecwid widget ---------- */
   var local = $('[data-local-shop]');
   if (local) {

@@ -631,3 +631,12 @@ fieldset.panel { margin: 0; min-width: 0; }
 .cart-summary textarea { width: 100%; margin: 4px 0 14px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; font: inherit; }
 .buy-colors { margin: 10px 0; padding: 14px; }
 .buy-colors p { margin: 0 0 8px; }
+
+/* Products sold only through our own Stripe checkout: hidden while the site is on Ecwid (cart.js adds
+   html.checkout-stripe on a device using the Stripe checkout). */
+html:not(.checkout-stripe) .stripe-only { display: none !important; }
+.order-form { display: grid; gap: 12px; margin: 18px 0; padding: 18px; }
+.order-form[hidden] { display: none; }
+.of-field { display: grid; gap: 4px; font-weight: 600; font-size: .95rem; }
+.of-field input, .of-field select, .of-field textarea { font: inherit; font-weight: 400; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; width: 100%; box-sizing: border-box; }
+.order-form .btn { justify-self: start; }

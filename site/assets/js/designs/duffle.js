@@ -13,6 +13,17 @@ window.VL_PRODUCT_DESIGN = {
   oneAdd: true,
   // Where engravings can go. zone: a box (x, y, w, h) or a circle (cx, cy, r) the engraving stays inside.
   // perMm: drawing units per millimetre there. text / logo: height in mm (min, max, starting size).
+  // Sizes. Medium is the bag the Ecwid shop sells (ecwid null: no Size option there); Small and Large are sold only
+  // with our own Stripe checkout (their buttons are .stripe-only). Juan Miguel's sizes and engraving areas
+  // (MarketCenter /api/catalogo, 12 Dec 2026): side 200 × 170 / 220 × 175 / 250 × 200 mm, round end 156 × 130 /
+  // 172 × 172 / 180 × 200 mm. The drawing stays the same; each size's mm per drawing unit follows its area.
+  sizes: [
+    { key: 'small', label: 'Small', ecwid: ['Small: 40 x 24 cm'], mc: 'maleta-pequena', price: 160, summary: 'Small, 40 × 24 cm',
+      places: { body: { perMm: 1.26 * 220 / 200, logo: [30, 130, 80] }, lid: { perMm: 0.874 * 172 / 156, logo: [30, 130, 90] } } },
+    { key: 'medium', label: 'Medium', ecwid: [null], mc: 'maleta-mediana', price: 180, summary: 'Medium, 50 × 27 cm' },
+    { key: 'large', label: 'Large', ecwid: ['Large: 57 x 31 cm'], mc: 'maleta-grande', price: 250, summary: 'Large, 57 × 31 cm',
+      places: { body: { perMm: 1.26 * 220 / 250, logo: [30, 190, 110] }, lid: { perMm: 0.874 * 172 / 180, logo: [30, 175, 110] } } }
+  ],
   places: {
     body: {
       label: 'Side', long: 'the side, between the bands',
