@@ -1,5 +1,9 @@
 {
- "changed": [],
+ "changed": [
+  "https://virtualleather.net/backpack/",
+  "https://virtualleather.net/duffle-bag/",
+  "https://virtualleather.net/knife-case/"
+ ],
  "pages": {
   "https://virtualleather.net/about/": {
    "hash": "439cfdf7bf33fb67",
@@ -10,7 +14,7 @@
    "date": "2026-12-10"
   },
   "https://virtualleather.net/backpack/": {
-   "hash": "a8d706a67ec36a64",
+   "hash": "7004b7b012036d57",
    "date": "2026-12-13"
   },
   "https://virtualleather.net/barbershop-aprons/": {
@@ -42,7 +46,7 @@
    "date": "2026-12-13"
   },
   "https://virtualleather.net/duffle-bag/": {
-   "hash": "ddce790aa4eca880",
+   "hash": "2cf22a3d0e02878b",
    "date": "2026-12-13"
   },
   "https://virtualleather.net/full-grain-leather-aprons/": {
@@ -62,7 +66,7 @@
    "date": "2026-12-13"
   },
   "https://virtualleather.net/knife-case/": {
-   "hash": "6e24c9fc6f807951",
+   "hash": "96052aa6f4b755c6",
    "date": "2026-12-13"
   },
   "https://virtualleather.net/leather-anniversary-gift/": {
