@@ -455,6 +455,28 @@ fieldset.panel { margin: 0; min-width: 0; }
 .pdp-colours .swatch:nth-child(3) { margin-right: 8px; }
 .pdp-cta { margin: 22px 0; }
 .pdp-ticks { margin-bottom: 18px; }
+.pdp-rating { margin: -4px 0 14px; font-size: .95rem; }
+.pdp-rating a { color: var(--muted); text-decoration: none; }
+.pdp-rating a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pdp-rating strong { color: var(--ink); }
+.pdp-stars { color: var(--tan, #b5592f); letter-spacing: 2px; margin-right: 6px; }
+.pdp-stars .off { color: var(--line); }
+.pdp-ship { font-weight: 600; font-size: .95rem; margin: 6px 0 0; }
+/* Phones: visitors who land here from ChatGPT or Google see the name, rating, price and free US shipping
+   before the photos, instead of two screens down. The rest of the info follows the photos. */
+@media (max-width: 899px) {
+  .pdp-phone-top .pdp-grid { gap: 0; }
+  .pdp-phone-top .pdp-info { display: contents; }
+  .pdp-phone-top .pdp-info > * { order: 3; }
+  .pdp-phone-top .pdp-info > h1 { order: 0; font-size: 1.9rem; margin-bottom: 6px; }
+  .pdp-phone-top .pdp-info > .pdp-rating { order: 0; }
+  .pdp-phone-top .pdp-info > .pdp-price, .pdp-phone-top .pdp-info > .pdp-ship { order: 1; }
+  .pdp-phone-top .pdp-info > .pdp-ship { margin: 2px 0 14px; }
+  .pdp-phone-top .pdp-gallery { order: 2; margin-bottom: 22px; }
+  .pdp-phone-top .pdp-main { aspect-ratio: 1 / 1; }
+  .pdp-phone-top .pdp-main img { object-position: 50% 60%; }
+  .pdp-phone-top .pdp-thumb { width: 60px; height: 72px; }
+}
 .pdp-more summary { padding: 16px 40px 16px 0; font-size: 1rem; }
 .pdp-more summary::after { top: 10px; }
 .pdp-more details > div { padding-bottom: 14px; }

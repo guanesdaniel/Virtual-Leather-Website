@@ -424,6 +424,11 @@ async function render(tpl, page, depth = 0) {
     .replace(/\{\{reviewsBadge\}\}/g, () => (rating && hasReviews
       ? `<p class="hero-rating"><a href="#reviews"><span class="hero-stars" aria-hidden="true">${'★'.repeat(rating.stars)}<span class="off">${'★'.repeat(5 - rating.stars)}</span></span><strong>${esc(rating.score)} out of 5</strong> from ${esc(rating.count)} Etsy reviews${site.etsySales ? ` · ${esc(site.etsySales)} orders${site.foundingYear ? ` since ${esc(site.foundingYear)}` : ''}` : ''}</a></p>`
       : ''))
+    // Product pages: the shop's rating under the title, so a visitor who arrives straight from ChatGPT or Google
+    // sees at once that real buyers rate us (otherwise the reviews are far down the page). Light background.
+    .replace(/\{\{ratingLine\}\}/g, () => (rating && hasReviews
+      ? `<p class="pdp-rating"><a href="#reviews"><span class="pdp-stars" aria-hidden="true">${'★'.repeat(rating.stars)}<span class="off">${'★'.repeat(5 - rating.stars)}</span></span><strong>${esc(rating.score)} out of 5</strong> from ${esc(rating.count)} Etsy reviews${site.etsySales ? ` · ${esc(site.etsySales)} orders${site.foundingYear ? ` since ${esc(site.foundingYear)}` : ''}` : ''}</a></p>`
+      : ''))
     .replace(/\{\{seasonBar\}\}/g, () => seasonBar())
     .replace(/\{\{eta\}\}/g, () => eta())
     .replace(/\{\{site\.(\w+)\}\}/g, (_, k) => esc(site[k]))
