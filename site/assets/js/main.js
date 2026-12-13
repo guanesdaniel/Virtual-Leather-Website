@@ -707,6 +707,7 @@
   var big = stage && stage.closest('.preview');
   if (!big || !form || !window.IntersectionObserver || !window.MutationObserver) return;
   var wide = window.matchMedia('(min-width: 980px)');
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)');
   var mini = document.createElement('button');
   mini.type = 'button';
   mini.className = 'mini-preview';
@@ -756,7 +757,19 @@
     mini.classList.toggle('is-open', on);
     mini.setAttribute('aria-expanded', String(on));
     mini.setAttribute('aria-label', on ? 'Shrink the preview' : 'Enlarge the preview');
+    // Grow or shrink with a transform only (FLIP). Animating the width made the phone redraw the whole apron,
+    // with its leather texture filters, on every frame, which looked laggy on iPhones. Now the apron is drawn
+    // once at its new size and the browser just scales that picture.
+    var first = mini.getBoundingClientRect();
     mini.style.width = on ? bigWidth() + 'px' : '';
+    var last = mini.getBoundingClientRect();
+    if (!still.matches && last.width && last.height && first.width) {
+      mini.style.transition = 'none';
+      mini.style.transform = 'scale(' + (first.width / last.width) + ',' + (first.height / last.height) + ')';
+      void mini.offsetWidth;
+      mini.style.transition = '';
+      mini.style.transform = '';
+    }
     if (on) { shade.hidden = false; requestAnimationFrame(function () { shade.classList.add('is-on'); }); }
     else { shade.classList.remove('is-on'); setTimeout(function () { if (!open) shade.hidden = true; }, 250); }
   }
@@ -767,7 +780,14 @@
     if (!show) setOpen(false);
     if (mini.hidden === show) mini.hidden = !show;
   }
-  new MutationObserver(function () { dirty = true; if (!mini.hidden) copy(); }).observe(stage, { childList: true, subtree: true, attributes: true, characterData: true });
+  // Copy at most once per frame: typing or dragging a size slider changes the big preview many times a frame.
+  var queued = false;
+  new MutationObserver(function () {
+    dirty = true;
+    if (mini.hidden || queued) return;
+    queued = true;
+    requestAnimationFrame(function () { queued = false; if (dirty && !mini.hidden) copy(); });
+  }).observe(stage, { childList: true, subtree: true, attributes: true, characterData: true });
   new IntersectionObserver(function (es) { bigVisible = es[es.length - 1].isIntersecting; sync(); }, { rootMargin: '-90px 0px 0px 0px', threshold: 0.08 }).observe(stage);
   new IntersectionObserver(function (es) { formVisible = es[es.length - 1].isIntersecting; sync(); }, { rootMargin: '-200px 0px -120px 0px' }).observe(form);
   if (wide.addEventListener) wide.addEventListener('change', sync);
