@@ -58,7 +58,7 @@
       pieces: [
         { key: 'square', label: 'A square', long: 'one of the sewn squares', w: 125, h: 130.8, area: { x: 25, y: 10.4, w: 75, h: 110 }, look: 'square' },
         { key: 'end', label: 'Round end', long: 'the round end', w: 242, h: 242, area: { x: 61, y: 61, w: 120, h: 120 }, look: 'round' }] },
-    tablet: { id: 900000011, name: 'personalized leather iPad case', label: 'Tablet case', price: 100, mc: 'estuche-de-ipad',
+    tablet: { id: 900000011, name: 'personalized leather iPad case', label: 'Tablet case', price: 95, mc: 'estuche-de-ipad',
       desc: 'The front of the leather tablet case',
       pieces: [{ key: 'front', label: 'Front', long: 'the front of the case', w: 490, h: 275, area: { x: 270, y: 60, w: 200, h: 205 }, look: 'tablet' }] },
     mousepad: { id: 900000012, name: 'personalized leather mouse pad', label: 'Mouse pad', price: 50, mc: 'pad-mouse',
@@ -67,7 +67,7 @@
     valet: { id: 900000013, name: 'personalized leather valet box', label: 'Valet box', price: 50, mc: 'caja-multifuncional',
       desc: 'The leather valet box, seen from above',
       pieces: [{ key: 'base', label: 'Base', long: 'the base, inside the box', w: 250, h: 200, area: { x: 68, y: 36, w: 114, h: 128 }, look: 'valet' }] },
-    envelope: { id: 900000014, name: 'personalized large leather envelope case', label: 'Envelope case', price: 85, mc: 'sobre-grande',
+    envelope: { id: 900000014, name: 'personalized large leather envelope case', label: 'Envelope case', price: 80, mc: 'sobre-grande',
       desc: 'The large leather envelope case, closed',
       pieces: [{ key: 'front', label: 'Front', long: 'the front', w: 400, h: 427.8, area: { x: 122.5, y: 321, w: 155, h: 65 }, look: 'envelope', lines: 1 }] }
   };

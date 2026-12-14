@@ -398,7 +398,7 @@ window.VL_CONFIG = {
     },
     "900000011": {
       "name": "Leather iPad & Tablet Case",
-      "price": 100,
+      "price": 95,
       "group": "more",
       "url": "/leather-ipad-case/",
       "thumb": "/assets/img/np-leather-ipad-case-0-480.webp",
@@ -438,7 +438,7 @@ window.VL_CONFIG = {
     },
     "900000014": {
       "name": "Large Leather Envelope Case",
-      "price": 85,
+      "price": 80,
       "group": "more",
       "url": "/leather-envelope-case/",
       "thumb": "/assets/img/np-leather-envelope-case-0-480.webp",
@@ -452,7 +452,7 @@ window.VL_CONFIG = {
     },
     "900000015": {
       "name": "Leather Keyring",
-      "price": 20,
+      "price": 15,
       "group": "more",
       "url": "/products/leather-keyring/",
       "thumb": "/assets/img/np-leather-keyring-0-480.webp",
