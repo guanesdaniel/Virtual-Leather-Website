@@ -509,17 +509,23 @@ async function sendOrder(env, orderId, opts) {
 // &check=products: for each product the website sends to MarketCenter, a dry run (MarketCenter only checks it and
 // creates nothing), with a small "TEST" text on every piece, so the owner can see MarketCenter takes every product
 // key and piece number before customers order them.
-async function checkProducts(env) {
+// MarketCenter takes about 12 calls in a row, then answers 429 "rate": wait and try again (&only=a,b checks just those).
+async function checkProducts(env, only) {
+  const wanted = String(only || '').split(',').map((k) => k.trim()).filter((k) => ITEM_SPOTS[k]);
   const shipTo = { name: 'Website check', street: '1 Test Street', city: 'Leeds', state: '', postal: 'LS1 1AA', country: 'GB', phone: '', email: '' };
   const results = [];
-  for (const product of Object.keys(ITEM_SPOTS)) {
+  for (const product of wanted.length ? wanted : Object.keys(ITEM_SPOTS)) {
     const spots = Object.values(ITEM_SPOTS[product]).map((spot) => ({ spot, mode: 'text', text: 'TEST', font: 'montserrat', mm: { h: 10, w: 30, font: 10 } }));
     const item = { ref: 'VL-CHECK', qty: 1, product, main: 'tan', spots, description: 'Website check (dry run), please ignore' };
     if (product === 'estuche') item.size = 'medium';
     const body = { v: 2, shop: 'ecwid', dryRun: true, clientApproved: false, orderId: 'WEB-CHECK-' + product,
       paidAt: new Date().toISOString(), shipTo, notes: '', items: [item] };
     let res;
-    try { res = await postMC(env, body); } catch (e) { res = { status: 0, reply: String(e.message || e) }; }
+    for (let tries = 0; tries < 6; tries++) {
+      try { res = await postMC(env, body); } catch (e) { res = { status: 0, reply: String(e.message || e) }; }
+      if (res.status !== 429) break;
+      await new Promise((r) => setTimeout(r, 15000));
+    }
     results.push({ product, ok: res.status === 200, status: res.status, reply: res.reply });
   }
   const failed = results.filter((r) => !r.ok).map((r) => r.product);
@@ -546,7 +552,7 @@ async function admin(req, env, url) {
   if (url.searchParams.has('reviews')) return await reviewsPage(env, url, key);
   if (url.searchParams.has('etsy')) return json(await etsyAdmin(env, url, sendOrder, log));
   if (url.searchParams.has('stripe') || url.searchParams.has('shop') || url.searchParams.has('carts')) return await stripeAdmin(env, url, deps());
-  if (url.searchParams.get('check') === 'products') return json(await checkProducts(env));
+  if (url.searchParams.get('check') === 'products') return json(await checkProducts(env, url.searchParams.get('only')));
   const send = url.searchParams.get('send');
   if (send) {
     // The owner's send includes knife rolls, bags and loose extras (v2) even before V2_LIVE, unless &v=1. An order
