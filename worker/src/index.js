@@ -10,7 +10,8 @@
 //                   cart (bottle opener, wings, grease). A PAID order goes to MarketCenter with the saved designs; any
 //                   other is kept and logged ("held") for the owner to send from /admin.
 // 3. Every 15 min   Orders MarketCenter couldn't take yet (busy, rate limit) are sent again.
-// 4. GET /admin     For the shop owner (?key=ADMIN_KEY): the latest events, and ?send=<order id> to send (or with
+// 4. GET /admin     For the shop owner (?key=ADMIN_KEY): the latest events, &check=products (a MarketCenter dry run of
+//                   every product the website sends), and ?send=<order id> to send (or with
 //                   DRY_RUN on, test) one order now and see MarketCenter's reply. &stats=14: the visitor count.
 // 5. POST /hit      Our own visitor count, without cookies (stats.js), kept apart from the orders.
 // 6. Reviews        Verified reviews from website buyers (reviews.js): /review (the review page), /review-admin
@@ -505,6 +506,27 @@ async function sendOrder(env, orderId, opts) {
   return out;
 }
 
+// &check=products: for each product the website sends to MarketCenter, a dry run (MarketCenter only checks it and
+// creates nothing), with a small "TEST" text on every piece, so the owner can see MarketCenter takes every product
+// key and piece number before customers order them.
+async function checkProducts(env) {
+  const shipTo = { name: 'Website check', street: '1 Test Street', city: 'Leeds', state: '', postal: 'LS1 1AA', country: 'GB', phone: '', email: '' };
+  const results = [];
+  for (const product of Object.keys(ITEM_SPOTS)) {
+    const spots = Object.values(ITEM_SPOTS[product]).map((spot) => ({ spot, mode: 'text', text: 'TEST', font: 'montserrat', mm: { h: 10, w: 30, font: 10 } }));
+    const item = { ref: 'VL-CHECK', qty: 1, product, main: 'tan', spots, description: 'Website check (dry run), please ignore' };
+    if (product === 'estuche') item.size = 'medium';
+    const body = { v: 2, shop: 'ecwid', dryRun: true, clientApproved: false, orderId: 'WEB-CHECK-' + product,
+      paidAt: new Date().toISOString(), shipTo, notes: '', items: [item] };
+    let res;
+    try { res = await postMC(env, body); } catch (e) { res = { status: 0, reply: String(e.message || e) }; }
+    results.push({ product, ok: res.status === 200, status: res.status, reply: res.reply });
+  }
+  const failed = results.filter((r) => !r.ok).map((r) => r.product);
+  await log(env, 'product-check', { checked: results.length, failed });
+  return { dryRun: true, checked: results.length, allOk: !failed.length, failed, results };
+}
+
 /* ---------- 3. Retries ---------- */
 
 async function retryPending(env) {
@@ -524,6 +546,7 @@ async function admin(req, env, url) {
   if (url.searchParams.has('reviews')) return await reviewsPage(env, url, key);
   if (url.searchParams.has('etsy')) return json(await etsyAdmin(env, url, sendOrder, log));
   if (url.searchParams.has('stripe') || url.searchParams.has('shop') || url.searchParams.has('carts')) return await stripeAdmin(env, url, deps());
+  if (url.searchParams.get('check') === 'products') return json(await checkProducts(env));
   const send = url.searchParams.get('send');
   if (send) {
     // The owner's send includes knife rolls, bags and loose extras (v2) even before V2_LIVE, unless &v=1. An order
