@@ -448,7 +448,7 @@
     clearTimeout(draftTimer);
     draftTimer = setTimeout(function () {
       try {
-        localStorage.setItem(DRAFT, JSON.stringify({ main: val('main'), straps: val('straps'), size: val('size'), plain: isPlain(),
+        localStorage.setItem(DRAFT, JSON.stringify({ layout: P.layout || 1, main: val('main'), straps: val('straps'), size: val('size'), plain: isPlain(),
           for: document.getElementById('pd-for').value, notes: document.getElementById('pd-notes').value,
           email: form.elements.email.value, phone: form.elements.phone.value,
           items: items.map(function (it) { return { kind: it.kind, place: it.place, text: it.text, font: it.font, size: it.size, x: it.x, y: it.y, note: it.note, src: it.src, idea: it.idea }; }) }));
@@ -465,10 +465,13 @@
     document.getElementById('pd-notes').value = d.notes || '';
     form.elements.email.value = d.email || '';
     form.elements.phone.value = d.phone || '';
+    // A draft saved before the drawing changed (P.layout) keeps its engravings but starts them centred again,
+    // since its positions belong to the old drawing.
+    var samePlaces = (d.layout || 1) === (P.layout || 1);
     items = d.items.filter(function (it) { return P.places[it.place] && (it.kind === 'text' || it.kind === 'logo'); }).map(function (it) {
       var n = newItem(it.kind, it.place), r = pl(it.place)[it.kind];
       n.text = String(it.text || ''); n.font = FONTS[it.font] ? it.font : 'montserrat'; n.note = String(it.note || '');
-      n.size = Math.min(r[1], Math.max(r[0], Number(it.size) || r[2])); n.x = Number(it.x) || n.x; n.y = Number(it.y) || n.y;
+      n.size = Math.min(r[1], Math.max(r[0], Number(it.size) || r[2])); if (samePlaces) { n.x = Number(it.x) || n.x; n.y = Number(it.y) || n.y; }
       if (IDEAS.length && ['own', 'idea', 'create'].indexOf(it.src) !== -1) n.src = it.src;
       if (IDEAS.some(function (d) { return d.key === it.idea; })) n.idea = it.idea;
       return n;
