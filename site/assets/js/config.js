@@ -343,7 +343,8 @@ window.VL_CONFIG = {
         "Dark Brown",
         "Black",
         "Hair-on: white and gold",
-        "Hair-on: brown and white"
+        "Hair-on: brown and white",
+        "Hair-on: multicolor"
       ],
       "stripeOnly": true
     },

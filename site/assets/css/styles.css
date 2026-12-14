@@ -490,7 +490,7 @@ fieldset.panel { margin: 0; min-width: 0; }
 .pd-preview svg { max-width: 640px; touch-action: manipulation; }
 .pd-item { cursor: grab; touch-action: none; outline: none; }
 .pd-item:active { cursor: grabbing; }
-.pd-sel { stroke: #fff; stroke-width: 2.5; stroke-dasharray: 7 5; filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, .7)); }
+.pd-sel { stroke: #fff; stroke-width: 1.8; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, .7)); }
 .pd-item:focus-visible + .pd-sel, .pd-item:focus-visible ~ .pd-sel { stroke: var(--focus); }
 .pd-add { margin: 4px 0 8px; }
 .pd-item-actions { gap: 18px; margin-top: 6px; font-size: .92rem; }
