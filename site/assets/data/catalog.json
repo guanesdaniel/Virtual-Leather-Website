@@ -362,7 +362,7 @@
     },
     "900000011": {
       "name": "Leather iPad & Tablet Case",
-      "price": 100,
+      "price": 95,
       "group": "more",
       "ships": true,
       "main": true,
@@ -399,7 +399,7 @@
     },
     "900000014": {
       "name": "Large Leather Envelope Case",
-      "price": 85,
+      "price": 80,
       "group": "more",
       "ships": true,
       "main": true,
@@ -412,7 +412,7 @@
     },
     "900000015": {
       "name": "Leather Keyring",
-      "price": 20,
+      "price": 15,
       "group": "more",
       "ships": true,
       "main": false,
