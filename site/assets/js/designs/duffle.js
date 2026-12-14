@@ -26,6 +26,8 @@
     price: 180,
     // layout: bump when the drawing changes, so drafts saved on this device start their engravings centred again.
     layout: 2,
+    // oneLogo: one image or logo per place (side, round end), as in the workshop's own designer.
+    oneLogo: true,
     viewBox: '0 0 1000 ' + 2 * H,
     desc: 'The duffle bag from the side, and turned to show its round end',
     // One "add an engraving" button: each engraving picks text or image/logo, and the side or the round end.

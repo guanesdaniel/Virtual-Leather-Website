@@ -330,14 +330,35 @@
     return out + '<div class="field logo-file"><label for="' + id + '-file">Your image or logo <span class="muted">(to see it here; it\'s sent to us with your order)</span></label>' +
       '<input id="' + id + '-file" type="file" accept="image/*" data-k="file"></div>';
   }
+  // oneLogo: like the workshop, each place takes one image or logo (texts are free).
+  function logoTaken(place, it) {
+    return !!P.oneLogo && items.some(function (o) { return o !== it && o.kind === 'logo' && o.place === place; });
+  }
+  // Moves a second logo on a place to a free place, or makes it a text when every place has one.
+  function oneLogoEach() {
+    if (!P.oneLogo) return;
+    var used = {};
+    items.forEach(function (it) {
+      if (it.kind !== 'logo') return;
+      if (used[it.place]) {
+        var free = PLACES.filter(function (k) { return !used[k]; })[0], ctr;
+        if (free) { it.place = free; ctr = zoneCentre(free); it.x = ctr.x; it.y = ctr.y; } else it.kind = 'text';
+        it.size = range(it)[2];
+      }
+      if (it.kind === 'logo') used[it.place] = true;
+    });
+  }
   function card(it, i) {
     var id = 'pd-e' + it.key, r = range(it);
     // oneAdd: the engraving's card picks what it is (text, or image or logo), next to where it goes.
+    var noLogo = it.kind !== 'logo' && logoTaken(it.place, it);
     var kinds = P.oneAdd ? '<fieldset class="option-group"><legend>What</legend><div class="options">' + [['text', 'Text'], ['logo', 'Image or logo']].map(function (o) {
-      return '<label class="opt"><input type="radio" name="' + id + '-kind" value="' + o[0] + '" data-k="kind"' + (o[0] === it.kind ? ' checked' : '') + '><span>' + o[1] + '</span></label>';
-    }).join('') + '</div></fieldset>' : '';
+      var off = o[0] === 'logo' && noLogo;
+      return '<label class="opt"><input type="radio" name="' + id + '-kind" value="' + o[0] + '" data-k="kind"' + (o[0] === it.kind ? ' checked' : '') + (off ? ' disabled' : '') + '><span>' + o[1] + '</span></label>';
+    }).join('') + '</div>' + (noLogo ? '<p class="hint">This place already has an image or logo (one per place).</p>' : '') + '</fieldset>' : '';
     var places = PLACES.map(function (k) {
-      return '<label class="opt"><input type="radio" name="' + id + '-place" value="' + k + '" data-k="place"' + (k === it.place ? ' checked' : '') + '><span>' + esc(pl(k).label) + '</span></label>';
+      var off = it.kind === 'logo' && k !== it.place && logoTaken(k, it);
+      return '<label class="opt"><input type="radio" name="' + id + '-place" value="' + k + '" data-k="place"' + (k === it.place ? ' checked' : '') + (off ? ' disabled' : '') + '><span>' + esc(pl(k).label) + '</span></label>';
     }).join('');
     var body = it.kind === 'text'
       ? '<div class="field"><label for="' + id + '-text">Text</label>' +
@@ -476,6 +497,7 @@
       if (IDEAS.some(function (d) { return d.key === it.idea; })) n.idea = it.idea;
       return n;
     });
+    oneLogoEach();
     return true;
   }
 

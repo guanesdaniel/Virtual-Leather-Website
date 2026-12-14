@@ -233,6 +233,8 @@ fieldset.panel { margin: 0; min-width: 0; }
 .opt span { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; font-size: .95rem; }
 .opt input:checked + span { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 650; }
 .opt input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+.opt input:disabled { cursor: not-allowed; }
+.opt input:disabled + span { opacity: .45; text-decoration: line-through; }
 .swatch { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .25); flex: none; }
 .style-opts .opt span { border-radius: 14px; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 14px; }
 .style-opts small { color: var(--muted); font-weight: 400; }
