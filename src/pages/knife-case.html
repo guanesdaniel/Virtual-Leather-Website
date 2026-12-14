@@ -27,7 +27,7 @@
   </nav>
 </div>
 
-<section class="pdp" aria-labelledby="pdp-title">
+<section class="pdp pdp-phone-top" aria-labelledby="pdp-title">
   <div class="wrap pdp-grid">
     <div class="pdp-gallery" data-gallery>
       <div class="pdp-main">
@@ -52,9 +52,11 @@
     <div class="pdp-info">
       <p class="eyebrow">Kitchen &amp; BBQ · 100% full-grain leather</p>
       <h1 id="pdp-title">Custom leather knife roll</h1>
+      {{ratingLine}}
       <p class="pdp-lead">A roll-up leather knife bag that carries your knives safely to work, to class or to the grill, for chefs, culinary students, butchers and pitmasters. Personalized with a name on the outside and a name or logo inside the flap.</p>
       <p class="pdp-price"><strong>From {{price 619492031 Small}}</strong></p>
       <p class="pdp-price-note">Outside and inside engraving included.</p>
+      <p class="pdp-ship">Free US shipping, import duties paid · $15 to Europe</p>
 
       <dl class="pdp-size">
         <div><dt>Small · {{price 619492031 Small}}</dt><dd>45 × 36 cm open, holds 6 knives</dd></div>
@@ -116,6 +118,7 @@
             <legend><span class="num">1</span> Choose the size</legend>
             <div class="options style-opts">
               <label class="opt"><input type="radio" name="size" value="small" checked><span>Small · {{price 619492031 Small}}<small>45 × 36 cm open, 6 knives</small></span></label>
+              <label class="opt stripe-only"><input type="radio" name="size" value="medium"><span>Medium · {{price 619492031 Medium}}<small>64 × 40 cm open, 8 knives, shoulder strap</small></span></label>
               <label class="opt"><input type="radio" name="size" value="large"><span>Large · {{price 619492031 Large}}<small>76 × 52 cm open, 7 knives, shoulder strap</small></span></label>
             </div>
           </fieldset>
@@ -329,5 +332,5 @@
 </section>
 
 <script src="/assets/js/design-art.js?v=1" defer></script>
-<script src="/assets/js/designs/knife-case.js?v=2" defer></script>
-<script src="/assets/js/product-designer.js?v=6" defer></script>
+<script src="/assets/js/designs/knife-case.js?v=3" defer></script>
+<script src="/assets/js/product-designer.js?v=7" defer></script>

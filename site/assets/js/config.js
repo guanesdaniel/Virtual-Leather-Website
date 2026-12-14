@@ -35,79 +35,416 @@ window.VL_CONFIG = {
   ],
   "googleCustomerReviewsId": "5927280763",
   "extraEngravingPrice": 5,
+  "checkout": "ecwid",
+  "shipping": {
+    "world": {
+      "rate": 0,
+      "freeOver": null
+    },
+    "europe": {
+      "rate": 15,
+      "freeOver": null
+    },
+    "europeCountries": [
+      "AD",
+      "AL",
+      "AT",
+      "AX",
+      "BA",
+      "BE",
+      "BG",
+      "CH",
+      "CY",
+      "CZ",
+      "DE",
+      "DK",
+      "EE",
+      "ES",
+      "FI",
+      "FO",
+      "FR",
+      "GB",
+      "GG",
+      "GI",
+      "GR",
+      "HR",
+      "HU",
+      "IE",
+      "IM",
+      "IS",
+      "IT",
+      "JE",
+      "LI",
+      "LT",
+      "LU",
+      "LV",
+      "MC",
+      "MD",
+      "ME",
+      "MK",
+      "MT",
+      "NL",
+      "NO",
+      "PL",
+      "PT",
+      "RO",
+      "RS",
+      "SE",
+      "SI",
+      "SJ",
+      "SK",
+      "SM",
+      "TR",
+      "UA",
+      "VA",
+      "XK"
+    ]
+  },
   "products": {
     "619483308": {
       "name": "Leather Bottle Opener (apron extra)",
       "price": 15,
-      "group": "extras"
+      "group": "extras",
+      "url": "/products/leather-apron-bottle-opener/",
+      "thumb": "/assets/img/p-619483308-480.webp",
+      "colors": [
+        "Tanned or Light Brown",
+        "Dark Brown",
+        "Black"
+      ]
     },
     "619488531": {
       "name": "Minimalist Leather Backpack",
       "price": 180,
       "group": "more",
-      "page": "/backpack/"
+      "url": "/backpack/",
+      "thumb": "/assets/img/p-619488531-480.webp",
+      "page": "/backpack/",
+      "choices": {
+        "Tall: 28 x 41 cm": 200
+      }
     },
     "619492031": {
       "name": "Leather Knife Roll for Chefs & Butchers",
       "price": 170,
       "group": "more",
+      "url": "/knife-case/",
+      "thumb": "/assets/img/p-619492031-480.webp",
       "page": "/knife-case/",
       "choices": {
         "Small: 45cm x 36 cm": 170,
-        "Large: 76cm x 52 cm": 190
+        "Large: 76cm x 52 cm": 190,
+        "Medium: 64cm x 40 cm": 180
       }
     },
     "619492033": {
       "name": "Barber Leather Apron",
       "price": 185,
       "group": "aprons",
+      "url": "/products/barber-leather-apron/",
+      "thumb": "/assets/img/p-619492033-480.webp",
       "designer": "barber"
     },
     "619498559": {
       "name": "Leather Care Grease, 50 ml",
       "price": 15,
-      "group": "extras"
+      "group": "extras",
+      "url": "/products/leather-care-grease/",
+      "thumb": "/assets/img/p-619498559-480.webp"
     },
     "619498560": {
       "name": "Woodworking Leather Apron",
       "price": 185,
       "group": "aprons",
+      "url": "/products/woodworking-leather-apron/",
+      "thumb": "/assets/img/p-619498560-480.webp",
       "designer": "wood"
     },
     "619498562": {
       "name": "BBQ Leather Apron with Beer Holder",
       "price": 185,
       "group": "aprons",
+      "url": "/products/bbq-leather-apron-beer-holder/",
+      "thumb": "/assets/img/p-619498562-480.webp",
       "designer": "bbq"
     },
     "619501024": {
       "name": "Leather Duffle / Gym Bag",
       "price": 180,
       "group": "more",
-      "page": "/duffle-bag/"
+      "url": "/duffle-bag/",
+      "thumb": "/assets/img/p-619501024-480.webp",
+      "page": "/duffle-bag/",
+      "choices": {
+        "Small: 40 x 24 cm": 160,
+        "Large: 57 x 31 cm": 250
+      }
     },
     "619501025": {
       "name": "Split-Leg Forging & Tattoo Apron",
       "price": 185,
       "group": "aprons",
+      "url": "/products/split-leg-leather-apron/",
+      "thumb": "/assets/img/p-619501025-480.webp",
       "designer": "split"
     },
     "619505538": {
       "name": "Simple Leather Apron",
       "price": 185,
       "group": "aprons",
+      "url": "/products/simple-leather-apron/",
+      "thumb": "/assets/img/p-619505538-480.webp",
       "designer": "simple"
     },
     "688211109": {
       "name": "Leather Wings (apron extra)",
       "price": 15,
-      "group": "extras"
+      "group": "extras",
+      "url": "/products/leather-apron-wings/",
+      "thumb": "/assets/img/p-688211109-480.webp",
+      "colors": [
+        "Tanned or Light Brown",
+        "Dark Brown",
+        "Black"
+      ]
     },
     "738486114": {
       "name": "Patterned BBQ Leather Apron with Drink Holder",
       "price": 185,
       "group": "aprons",
+      "url": "/products/patterned-bbq-leather-apron/",
+      "thumb": "/assets/img/p-738486114-480.webp",
       "designer": "bbqpattern"
+    },
+    "900000001": {
+      "name": "Leather Tote Bag",
+      "price": 185,
+      "group": "more",
+      "url": "/leather-tote-bag/",
+      "thumb": "/assets/img/np-leather-tote-bag-0-480.webp",
+      "page": "/leather-tote-bag/",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black",
+        "Hair-on: white and gold",
+        "Hair-on: brown and white"
+      ],
+      "stripeOnly": true
+    },
+    "900000002": {
+      "name": "Hair-On Leather Trunk Bag",
+      "price": 185,
+      "group": "more",
+      "url": "/hair-on-leather-trunk-bag/",
+      "thumb": "/assets/img/np-hair-on-leather-trunk-bag-0-480.webp",
+      "page": "/hair-on-leather-trunk-bag/",
+      "colors": [
+        "Black",
+        "Hair-on: white and gold",
+        "Hair-on: brown and white",
+        "Hair-on: multicolor"
+      ],
+      "stripeOnly": true
+    },
+    "900000003": {
+      "name": "Boho Leather Bag",
+      "price": 195,
+      "group": "more",
+      "url": "/boho-leather-bag/",
+      "thumb": "/assets/img/np-boho-leather-bag-0-480.webp",
+      "page": "/boho-leather-bag/",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black",
+        "Hair-on: white and gold",
+        "Hair-on: brown and white",
+        "Hair-on: multicolor"
+      ],
+      "stripeOnly": true
+    },
+    "900000004": {
+      "name": "Half-Moon Leather Bag",
+      "price": 125,
+      "group": "more",
+      "url": "/half-moon-leather-bag/",
+      "thumb": "/assets/img/np-half-moon-leather-bag-0-480.webp",
+      "page": "/half-moon-leather-bag/",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black",
+        "Hair-on: white and gold",
+        "Hair-on: brown and white"
+      ],
+      "stripeOnly": true
+    },
+    "900000005": {
+      "name": "Leather Desk Mat",
+      "price": 130,
+      "group": "more",
+      "url": "/leather-desk-mat/",
+      "thumb": "/assets/img/np-leather-desk-mat-0-480.webp",
+      "page": "/leather-desk-mat/",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black"
+      ],
+      "stripeOnly": true,
+      "choices": {
+        "Small: 62 x 35 cm": 130,
+        "Medium: 70 x 40 cm": 130,
+        "Large: 80 x 40 cm": 130
+      }
+    },
+    "900000006": {
+      "name": "Leather Laptop Sleeve",
+      "price": 120,
+      "group": "more",
+      "url": "/leather-laptop-sleeve/",
+      "thumb": "/assets/img/np-leather-laptop-sleeve-0-480.webp",
+      "page": "/leather-laptop-sleeve/",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black",
+        "Hair-on: white and gold",
+        "Hair-on: brown and white",
+        "Hair-on: multicolor"
+      ],
+      "stripeOnly": true
+    },
+    "900000007": {
+      "name": "Leather Travel Dopp Kit",
+      "price": 95,
+      "group": "more",
+      "url": "/leather-dopp-kit/",
+      "thumb": "/assets/img/np-leather-dopp-kit-0-480.webp",
+      "page": "/leather-dopp-kit/",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black",
+        "Hair-on: white and gold",
+        "Hair-on: brown and white"
+      ],
+      "stripeOnly": true
+    },
+    "900000008": {
+      "name": "Leather Passport Holder",
+      "price": 50,
+      "group": "more",
+      "url": "/leather-passport-holder/",
+      "thumb": "/assets/img/np-leather-passport-holder-0-480.webp",
+      "page": "/leather-passport-holder/",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black"
+      ],
+      "stripeOnly": true,
+      "choices": {
+        "Single: one passport": 50,
+        "Double: two passports": 65
+      }
+    },
+    "900000009": {
+      "name": "Leather Card Holder",
+      "price": 40,
+      "group": "more",
+      "url": "/leather-card-holder/",
+      "thumb": "/assets/img/np-leather-card-holder-0-480.webp",
+      "page": "/leather-card-holder/",
+      "colors": [
+        "Tan",
+        "Black"
+      ],
+      "stripeOnly": true
+    },
+    "900000010": {
+      "name": "Leather Box Bag",
+      "price": 170,
+      "group": "more",
+      "url": "/leather-box-bag/",
+      "thumb": "/assets/img/np-leather-box-bag-0-480.webp",
+      "page": "/leather-box-bag/",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black"
+      ],
+      "stripeOnly": true,
+      "choices": {
+        "Small": 170,
+        "Medium": 185
+      }
+    },
+    "900000011": {
+      "name": "Leather iPad & Tablet Case",
+      "price": 100,
+      "group": "more",
+      "url": "/leather-ipad-case/",
+      "thumb": "/assets/img/np-leather-ipad-case-0-480.webp",
+      "page": "/leather-ipad-case/",
+      "colors": [
+        "Tan",
+        "Dark Brown"
+      ],
+      "stripeOnly": true
+    },
+    "900000012": {
+      "name": "Leather Mouse Pad",
+      "price": 50,
+      "group": "more",
+      "url": "/leather-mouse-pad/",
+      "thumb": "/assets/img/np-leather-mouse-pad-0-480.webp",
+      "page": "/leather-mouse-pad/",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black"
+      ],
+      "stripeOnly": true
+    },
+    "900000013": {
+      "name": "Leather Valet Box",
+      "price": 50,
+      "group": "more",
+      "url": "/leather-valet-box/",
+      "thumb": "/assets/img/np-leather-valet-box-0-480.webp",
+      "page": "/leather-valet-box/",
+      "colors": [
+        "Tan",
+        "Black"
+      ],
+      "stripeOnly": true
+    },
+    "900000014": {
+      "name": "Large Leather Envelope Case",
+      "price": 85,
+      "group": "more",
+      "url": "/leather-envelope-case/",
+      "thumb": "/assets/img/np-leather-envelope-case-0-480.webp",
+      "page": "/leather-envelope-case/",
+      "colors": [
+        "Tan",
+        "Dark Brown",
+        "Black"
+      ],
+      "stripeOnly": true
+    },
+    "900000015": {
+      "name": "Leather Keyring",
+      "price": 20,
+      "group": "more",
+      "url": "/products/leather-keyring/",
+      "thumb": "/assets/img/np-leather-keyring-0-480.webp",
+      "colors": [
+        "Tan"
+      ],
+      "stripeOnly": true
     }
   }
 };

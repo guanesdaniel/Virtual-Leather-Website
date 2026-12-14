@@ -29,10 +29,17 @@ const json = async (p) => JSON.parse(await read(p));
 
 const site = await json('src/config.json');
 const images = await json('tools/images.json');
-const products = await json('src/data/products.json');
+const allProducts = await json('src/data/products.json');
+// Products sold only through our own Stripe checkout ("stripeOnly": the Ecwid plan can't hold more products). While
+// the site is on Ecwid ("checkout": "ecwid"), they are left out of every list, feed and sitemap, and their pages are
+// built but not indexed; the shop shows their cards only on a device trying the Stripe checkout (?checkout=stripe,
+// CSS .stripe-only). Switching "checkout" to "stripe" lists them everywhere.
+const listed = (p) => !p.stripeOnly || site.checkout === 'stripe';
+const products = allProducts.filter(listed);
+const hiddenProducts = allProducts.filter((p) => !listed(p));
 // Live prices from the Ecwid store (tools/ecwid-prices.mjs); products.json's prices are the fall-back.
 const priceData = await json('src/data/prices.json').catch(() => ({ products: {} }));
-for (const p of products) {
+for (const p of allProducts) {
   const live = priceData.products?.[p.id]?.price;
   if (live > 0) p.price = live;
 }
@@ -53,12 +60,19 @@ const squash = (s) => String(s).replace(/[\s​-‏﻿]+/g, ' ').trim().toLowerC
 function priceOf(id, choice) {
   if (id === 'engraving') id = String(site.extraEngravingProductId || '');
   const live = priceData.products?.[id];
-  const base = live?.price ?? products.find((p) => p.id === id)?.price ?? (id === String(site.extraEngravingProductId) ? ENGRAVING_FALLBACK : null);
+  const base = live?.price ?? allProducts.find((p) => p.id === id)?.price ?? (id === String(site.extraEngravingProductId) ? ENGRAVING_FALLBACK : null);
   if (base == null) throw new Error(`No price for product ${id}`);
   if (!choice) return base;
-  const key = Object.keys(live?.choices || {}).find((k) => squash(k).startsWith(squash(choice)));
+  const all = choicesOf(allProducts.find((p) => p.id === id) || { id }) || {};
+  const key = Object.keys(all).find((k) => squash(k).startsWith(squash(choice)));
   if (!key) throw new Error(`No price for "${choice}" on product ${id} (src/data/prices.json choices)`);
-  return live.choices[key];
+  return all[key];
+}
+// A product's sizes and their prices: from Ecwid (prices.json), or products.json "choices" for stripeOnly products,
+// plus "stripeChoices": sizes the Ecwid product doesn't have, sold only with our own Stripe checkout.
+function choicesOf(p) {
+  const c = Object.assign({}, priceData.products?.[p.id]?.choices || p.choices || {}, p.stripeChoices || {});
+  return Object.keys(c).length ? c : null;
 }
 function groupPrices(g) {
   const ps = products.filter((p) => p.group === g).map((p) => p.price);
@@ -211,21 +225,24 @@ const imgUrl = (name, largest = true) => {
   return `${site.siteUrl}/assets/img/${name}-${largest ? ws[ws.length - 1] : ws[0]}.webp`;
 };
 
-function productCards(group, not) {
+function productCards(group, not, soon = false) {
   // group 'ids' takes a comma-separated list of product ids instead ({{products ids 1,2,3}}), in that order.
-  const list = group === 'ids' ? not.split(',').map((id) => products.find((p) => p.id === id)) : products.filter((p) => p.group === group && p.id !== not);
+  const list = group === 'ids' ? not.split(',').map((id) => allProducts.find((p) => p.id === id))
+    : [...products, ...(soon ? hiddenProducts : [])].filter((p) => p.group === group && p.id !== not);
   return list.map((p) => {
-    // Each card opens the product's own page; aprons and products with a designer page also get a
-    // button straight into the designer.
+    // Each card opens the product's own page: the name is the one link, stretched over the whole card (CSS), so the
+    // photo isn't a second link with its long alt text as the wording. Aprons and products with a designer page
+    // also get a button straight into the designer, named after the product for screen readers and search engines.
+    // The name is bold text, not a heading, so a page of cards doesn't fill up with headings.
     const href = productUrl(p);
     const link = `href="${href}" data-track="select_item" data-id="${p.id}" data-name="${esc(p.name)}" data-price="${p.price}"`;
     const design = p.designer
-      ? `<a class="btn btn-sm btn-ghost" href="/#design" data-style="${p.designer}" data-track="select_style">Design it</a>`
-      : p.page ? `<a class="btn btn-sm btn-ghost" href="${p.page}#design" data-track="select_item" data-id="${p.id}" data-name="${esc(p.name)}" data-price="${p.price}">Design it</a>` : '';
-    return `<article class="card product">
-  <a class="product-media" ${link} tabindex="-1">${img(p.image || `p-${p.id}`, p.imageAlt || p.name, '(min-width: 1000px) 300px, 45vw')}</a>
+      ? `<a class="btn btn-sm btn-ghost" href="/#design" data-style="${p.designer}" data-track="select_style">Design it<span class="visually-hidden">: ${esc(p.name)}</span></a>`
+      : p.page ? `<a class="btn btn-sm btn-ghost" href="${p.page}#design" data-track="select_item" data-id="${p.id}" data-name="${esc(p.name)}" data-price="${p.price}">Design it<span class="visually-hidden">: ${esc(p.name)}</span></a>` : '';
+    return `<article class="card product${listed(p) ? '' : ' stripe-only'}">
+  <div class="product-media">${img(p.image || `p-${p.id}`, p.imageAlt || p.name, '(min-width: 1000px) 300px, 45vw')}</div>
   <div class="product-body">
-    <h3><a ${link}>${esc(p.name)}</a></h3>
+    <div class="product-title"><a ${link}>${esc(p.name)}</a></div>
     <p>${esc(p.summary)}</p>
     <div class="product-foot"><span class="price">${money(p.price)}</span>${design}</div>
   </div>
@@ -395,7 +412,7 @@ async function render(tpl, page, depth = 0) {
   return prices(ifFlags(out))
     .replace(/\{\{img ([^}]+)\}\}/g, (_, a) => img(...a.split('|').map((s) => s.trim())))
     .replace(/\{\{products ids ([\d,]+)\}\}/g, (_, ids) => productCards('ids', ids))
-    .replace(/\{\{products (\w+)(?: not (\d+))?\}\}/g, (_, g, not) => productCards(g, not))
+    .replace(/\{\{products (\w+)(?: not (\d+))?( soon)?\}\}/g, (_, g, not, soon) => productCards(g, not, !!soon))
     .replace(/\{\{productLinks\}\}/g, () => productLinks())
     .replace(/\{\{reviews\}\}/g, () => reviews())
     .replace(/\{\{reviews (\d+)\}\}/g, (_, id) => productReviews(id))
@@ -408,6 +425,11 @@ async function render(tpl, page, depth = 0) {
     // Hero line under "Design your apron", linking to the reviews (only when they're on the page).
     .replace(/\{\{reviewsBadge\}\}/g, () => (rating && hasReviews
       ? `<p class="hero-rating"><a href="#reviews"><span class="hero-stars" aria-hidden="true">${'★'.repeat(rating.stars)}<span class="off">${'★'.repeat(5 - rating.stars)}</span></span><strong>${esc(rating.score)} out of 5</strong> from ${esc(rating.count)} Etsy reviews${site.etsySales ? ` · ${esc(site.etsySales)} orders${site.foundingYear ? ` since ${esc(site.foundingYear)}` : ''}` : ''}</a></p>`
+      : ''))
+    // Product pages: the shop's rating under the title, so a visitor who arrives straight from ChatGPT or Google
+    // sees at once that real buyers rate us (otherwise the reviews are far down the page). Light background.
+    .replace(/\{\{ratingLine\}\}/g, () => (rating && hasReviews
+      ? `<p class="pdp-rating"><a href="#reviews"><span class="pdp-stars" aria-hidden="true">${'★'.repeat(rating.stars)}<span class="off">${'★'.repeat(5 - rating.stars)}</span></span><strong>${esc(rating.score)} out of 5</strong> from ${esc(rating.count)} Etsy reviews${site.etsySales ? ` · ${esc(site.etsySales)} orders${site.foundingYear ? ` since ${esc(site.foundingYear)}` : ''}` : ''}</a></p>`
       : ''))
     .replace(/\{\{seasonBar\}\}/g, () => seasonBar())
     .replace(/\{\{eta\}\}/g, () => eta())
@@ -463,6 +485,8 @@ for (const file of pageFiles) {
   const slug = file.replace(/\.html$/, '');
   page.path = slug === 'index' ? '/' : slug === '404' ? '/404.html' : `/${slug}/`;
   page.canonical = site.siteUrl + (page.path === '/404.html' ? '/' : page.path);
+  // A page for a product sold only with the Stripe checkout: not indexed while the site is on Ecwid.
+  if (page.stripeOnly && site.checkout !== 'stripe') page.noindex = true;
   page.robots = page.noindex ? 'noindex, follow' : 'index, follow';
   page.ogType ||= 'website';
   page.title = fitTitle(page.title);
@@ -494,12 +518,36 @@ const SPLIT_USE = 'Worn every day by blacksmiths, forgers and tattoo artists. It
 function productFacts(p) {
   if (p.group === 'aprons') return ['Made to measure from the wearer\'s height and build', 'Full-grain Colombian cowhide, 1.6 mm thick, handmade', 'Weighs about 800 g (1.8 lb) with its bag and accessories', engravingLine,
     'Tan, dark brown or black leather, with pockets and straps in a matching or contrasting color', 'Free live preview online, then a design proof to approve before we start', 'Made in 1 to 3 days after you approve, then tracked shipping (3 to 5 days to the US)', 'Free shipping to the US with import duties paid (nothing to pay on delivery); $15 per order to Europe', AFTERCARE, ...(p.id === '619501025' ? [SPLIT_USE] : [])];
+  if (p.stripeOnly) return ['Full-grain Colombian cowhide, handmade', ...(p.colors && p.colors.some((c) => /^Hair-on/.test(c)) ? ['Also in hair-on cowhide'] : []),
+    'Personalized with your name, initials, a phrase or your logo, included', 'Design proof to approve before we start',
+    'Made in 1 to 3 days after you approve, then tracked shipping (3 to 5 days to the US)', AFTERCARE];
   if (p.group === 'more') return ['Full-grain Colombian cowhide, 1.6 mm thick, handmade', 'Personalized with your name, phrase or logo',
     'Design proof to approve before we start', 'Made in 1 to 3 days after you approve, then tracked shipping (3 to 5 days to the US)', 'Free shipping to the US with import duties paid (nothing to pay on delivery); $15 per order to Europe', AFTERCARE];
   return ['Shipped from Colombia with tracking', 'Ships free with your order'];
 }
 
+// Products with a leather colour to choose (the apron extras): the store's spelling of each choice (Ecwid "Color").
+const EXTRA_COLORS = { 619483308: ['Tanned or Light Brown', 'Dark Brown', 'Black'], 688211109: ['Tanned or Light Brown', 'Dark Brown', 'Black'] };
+
+// Products without a designer of their own (stripeOnly): a short order form (size, leather, engraving, logo file)
+// that cart.js turns into a cart line. On Ecwid it can't be ordered yet, so it says so.
+function orderForm(p) {
+  const id = `of-${p.id}`;
+  const sel = (name, label, opts) => `<label class="of-field"><span>${label}</span><select name="${name}" required>${opts.map((o) => `<option value="${esc(o)}">${esc(o)}</option>`).join('')}</select></label>`;
+  return `<form class="order-form card panel" data-order-form="${p.id}" hidden>
+        ${p.choices ? sel('Size', 'Size', Object.keys(p.choices).map((k) => k)) : ''}
+        ${p.colors ? sel('Color', 'Leather', p.colors) : ''}
+        <label class="of-field"><span>Engraving (name, initials or phrase)</span><input name="Engraving" maxlength="120" placeholder="e.g. J.M.R. or Happy travels, love Ana"></label>
+        <label class="of-field"><span>Logo or design (optional)</span><input type="file" name="logo" accept="image/*,.pdf,.svg,.ai,.eps"></label>
+        <label class="of-field"><span>Anything else we should know (optional)</span><textarea name="Notes" rows="2" maxlength="600" placeholder="Where to put the engraving, font, your laptop model..."></textarea></label>
+        <button class="btn btn-dark" type="submit">Add to cart</button>
+        <p class="small muted">We send you a design proof to approve before we make it.</p>
+      </form>
+      <p class="small muted" data-order-soon>This product is coming soon to our online shop. To order it now, message us on WhatsApp.</p>`;
+}
+
 function productCta(p) {
+  if (p.stripeOnly) return `<a class="btn btn-ghost" href="${site.whatsappUrl}?text=${encodeURIComponent(`Hi Virtual Leather, I have a question about the ${p.name}.`)}" target="_blank" rel="noopener" data-track="contact" data-channel="whatsapp" data-location="product">Ask us on WhatsApp</a>`;
   const shop = `<a class="btn btn-dark" href="/shop/#!/p/${p.id}" data-track="select_item" data-id="${p.id}" data-name="${esc(p.name)}" data-price="${p.price}">Order in our shop</a>`;
   const wa = `<a class="btn btn-ghost" href="${site.whatsappUrl}?text=${encodeURIComponent(`Hi Virtual Leather, I have a question about the ${p.name}.`)}" target="_blank" rel="noopener" data-track="contact" data-channel="whatsapp" data-location="product">Ask us on WhatsApp</a>`;
   if (p.designer) return `<a class="btn btn-dark" href="/?style=${p.designer}#design" data-track="select_style" data-style="${p.designer}">Design yours and see a preview</a>${wa}`;
@@ -509,6 +557,7 @@ function productCta(p) {
 }
 
 const productPhotos = (p) => [[p.image || `p-${p.id}`, p.imageAlt || p.name],
+  ...(p.photos || []),
   ...((galleryData[p.gallery] || {}).photos || []).map(([, alt], i) => [`gal-${p.gallery}-${i}`, alt])];
 
 // Engraving ideas on apron pages: real engraved aprons, each opening the designer for this style.
@@ -547,12 +596,12 @@ ${photos.length > 1 ? `      <ul class="product-thumbs" role="list">${photos.sli
     <div class="product-info">
       <p class="eyebrow">${esc(GROUP_LABEL[p.group])}</p>
       <h1>${esc(p.name)}</h1>
-      <p class="product-price"><strong>${money(p.price)}</strong> <span class="muted">USD${p.group === 'aprons' ? ' · free US shipping' : ''}</span></p>
+      <p class="product-price"><strong>${p.choices && new Set(Object.values(p.choices)).size > 1 ? 'From ' : ''}${money(p.price)}</strong> <span class="muted">USD${p.group === 'aprons' ? ' · free US shipping' : ''}</span></p>
       <p class="product-lead">${esc(about)}</p>
       <ul class="hero-facts product-facts" role="list">${productFacts(p).map((f) => `
         <li>${tick}${esc(f)}</li>`).join('')}
       </ul>
-      <div class="btn-row">${productCta(p)}</div>
+      ${p.stripeOnly ? orderForm(p) : ''}<div class="btn-row">${productCta(p)}</div>
       {{eta}}
       ${site.paymentMethods ? `<p class="small muted">Pay securely by ${esc(site.paymentMethods)}.</p>
 ` : ''}${p.group === 'aprons' ? `      <p class="small muted">Ordering for a restaurant, shop or team? See <a href="/custom-logo-aprons/">logo aprons for business</a>, in any quantity.</p>
@@ -570,7 +619,7 @@ ${p.designer ? engravingIdeas(p) : ''}${hasReviews ? `  <section class="product-
 ` : ''}${related.length ? `  <section class="product-related" aria-labelledby="related-title">
     <h2 id="related-title" class="subhead">You might also like</h2>
     <div class="grid">
-${productCards(p.group, p.id)}
+${productCards(p.group, p.id, !listed(p))}
     </div>
   </section>` : ''}
 </div>`;
@@ -596,10 +645,10 @@ function productJsonld(p, url, mainJpeg) {
 }
 
 await fs.rm(path.join(outDir, 'products'), { recursive: true, force: true });
-for (const p of products.filter((x) => !x.page)) {
+for (const p of allProducts.filter((x) => !x.page)) {
   if (!p.slug) throw new Error(`products.json: ${p.id} has no slug`);
   const page = { title: fitTitle(`${p.title || p.name} | ${site.siteName}`), description: prices(p.description || p.summary), bodyClass: 'product-page-body',
-    path: productUrl(p), robots: 'index, follow', ogType: 'product' };
+    path: productUrl(p), robots: listed(p) ? 'index, follow' : 'noindex, follow', ogType: 'product' };
   page.canonical = site.siteUrl + page.path;
   await setOgImage(page, productPhotos(p)[0][0], productPhotos(p)[0][1]);
   page.jsonldTag = `<script type="application/ld+json">${JSON.stringify(productJsonld(p, page.canonical, page.ogImage)).replace(/</g, '\\u003c')}</script>`;
@@ -607,9 +656,10 @@ for (const p of products.filter((x) => !x.page)) {
   const dest = `products/${p.slug}/index.html`;
   await fs.mkdir(path.dirname(path.join(outDir, dest)), { recursive: true });
   await fs.writeFile(path.join(outDir, dest), await render(await read('src/partials/layout.html'), page));
-  sitemap.push(page.canonical);
+  if (listed(p)) sitemap.push(page.canonical);
   console.log('built', dest);
 }
+
 
 // Runtime config for the browser (only public, non-secret values).
 const pub = {
@@ -621,9 +671,30 @@ const pub = {
   etaHolidays: site.etaHolidays || [],
   googleCustomerReviewsId: site.googleCustomerReviewsId || '',
   extraEngravingPrice: priceOf('engraving'),
-  products: Object.fromEntries(products.map((p) => [p.id, Object.assign({ name: p.name, price: p.price, group: p.group }, p.designer ? { designer: p.designer } : {}, p.page ? { page: p.page } : {},
-    priceData.products?.[p.id]?.choices ? { choices: priceData.products[p.id].choices } : {})])),
+  // "ecwid" (the Ecwid shop) or "stripe" (our own cart, paid on Stripe's checkout page through the order Worker;
+  // see site/assets/js/cart.js and worker/src/stripe.js). ?checkout=stripe on any page tries the other one on that
+  // device only, ?checkout=ecwid goes back.
+  checkout: site.checkout === 'stripe' ? 'stripe' : 'ecwid',
+  shipping: site.shipping || null,
+  products: Object.fromEntries(allProducts.map((p) => [p.id, Object.assign({ name: p.name, price: p.price, group: p.group, url: productUrl(p),
+    thumb: `/assets/img/${p.image || `p-${p.id}`}-${images[p.image || `p-${p.id}`].widths[0]}.webp` }, p.designer ? { designer: p.designer } : {}, p.page ? { page: p.page } : {},
+    EXTRA_COLORS[p.id] || p.colors ? { colors: EXTRA_COLORS[p.id] || p.colors } : {},
+    p.stripeOnly ? { stripeOnly: true } : {},
+    choicesOf(p) ? { choices: choicesOf(p) } : {})])),
 };
+// The price list the order Worker charges from at checkout (worker/src/stripe.js): it reads this published copy, so
+// the price the customer pays is always the site's, worked out on the server (never taken from the browser).
+await fs.mkdir(path.join(outDir, 'assets/data'), { recursive: true });
+await fs.writeFile(path.join(outDir, 'assets/data/catalog.json'), JSON.stringify({
+  _comment: 'Generated by tools/build.mjs. Prices from src/data/prices.json (Ecwid) or src/data/products.json.',
+  currency: site.currency, shipping: site.shipping || null,
+  products: Object.fromEntries([...allProducts.map((p) => [p.id, { name: p.name, price: p.price, group: p.group,
+    // Only the main products are shipped as parcels; the extras travel with them (Ecwid: "doesn't require shipping").
+    ships: p.group !== 'extras', image: imgUrl(p.image || `p-${p.id}`, false),
+    ...(choicesOf(p) ? { choices: choicesOf(p) } : {}),
+    ...(EXTRA_COLORS[p.id] || p.colors ? { colors: EXTRA_COLORS[p.id] || p.colors } : {}) }]),
+    ...(site.extraEngravingProductId ? [[String(site.extraEngravingProductId), { name: 'Extra engraving', price: priceOf('engraving'), group: 'engraving', ships: false }]] : [])]),
+}, null, 2) + '\n');
 await fs.writeFile(path.join(outDir, 'assets/js/config.js'),
   `// Generated by tools/build.mjs from src/config.json. Do not edit by hand.\nwindow.VL_CONFIG = ${JSON.stringify(pub, null, 2)};\n`);
 
@@ -805,6 +876,7 @@ const changed = [];
 const pageImages = {};
 function sitemapImages(html) {
   const out = [];
+  html = html.replace(/<article class="card product stripe-only">[\s\S]*?<\/article>/g, '');   // not for sale yet
   const og = html.match(/<meta property="og:image" content="([^"]+)"/);
   if (og) out.push(og[1]);
   for (const [, attrs] of html.matchAll(/<img([^>]*)>/g)) {

@@ -13,6 +13,13 @@ window.VL_PRODUCT_DESIGN = {
   extraEngravings: false,  // every engraving is included in the price
   // Where engravings can go. zone: a box (x, y, w, h) the engraving stays inside.
   // perMm: drawing units per millimetre there. text / logo: height in mm (min, max, starting size).
+  // Sizes: the Standard is the one the Ecwid shop sells (ecwid null: no Size option there); the Tall one (Juan
+  // Miguel's "maletín 15 pulgadas", 41 cm tall, same front and pocket areas) is sold only with our own Stripe
+  // checkout (its button is .stripe-only).
+  sizes: [
+    { key: 'standard', label: 'Standard', ecwid: [null], mc: 'maletin-14', price: 180, summary: 'Standard, 28 × 38 × 11 cm' },
+    { key: 'tall', label: 'Tall', ecwid: ['Tall: 28 x 41 cm'], mc: 'maletin-15', price: 200, summary: 'Tall, 28 × 41 × 11 cm' }
+  ],
   places: {
     front: {
       label: 'Top front', long: 'the top of the front',

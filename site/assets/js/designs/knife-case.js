@@ -26,6 +26,15 @@ window.VL_PRODUCT_DESIGN = {
   sizes: [
     { key: 'small', label: 'Small', ecwid: ['Small: 45cm x 36 cm', 'Small: 45cm x 36 cm​'], price: 170, scale: 1,
       summary: 'Small, 45 × 36 cm open, 6 knives' },
+    // Medium: sold only with our own Stripe checkout (the Ecwid product has no Medium; its radio button is .stripe-only).
+    // Juan Miguel's "Mediano" (estuche.js, read 12 Dec 2026): flap 471.5 × 236 mm, 8 knives, shoulder strap, a logo
+    // inside up to 180 × 180 mm; the straps are as far apart as on the other sizes.
+    { key: 'medium', label: 'Medium', ecwid: ['Medium: 64cm x 40 cm'], price: 180, scale: 45 / 64,
+      summary: 'Medium, 64 × 40 cm open, 8 knives, shoulder strap',
+      places: {
+        outside: { perMm: 1.42 },
+        inside: { perMm: 418 / 471.5, zone: { x: 391, y: 479, w: 400, h: 191 }, logo: [12, 180, 110], logoBox: [180, 180] }
+      } },
     { key: 'large', label: 'Large', ecwid: ['Large: 76cm x 52 cm'], price: 190, scale: 45 / 76,
       summary: 'Large, 76 × 52 cm open, 7 knives, shoulder strap',
       places: {
@@ -74,7 +83,7 @@ window.VL_PRODUCT_DESIGN = {
   // each has hex, hi (highlight), edge (shadow). h.el(name, attrs, parent) makes an SVG element;
   // h.size is the chosen size's key.
   draw: function (g, t, s, h) {
-    var el = h.el, defs = el('defs', {}, g), large = h.size === 'large';
+    var el = h.el, defs = el('defs', {}, g), large = h.size === 'large', strap = h.size === 'large' || h.size === 'medium';
     function grad(id, tone, stops, across) {
       var gr = el('linearGradient', across ? { id: id, x1: 0, y1: 0, x2: 1, y2: 0 } : { id: id, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
       stops.forEach(function (st) { el('stop', { offset: st[0], 'stop-color': tone[st[1]], 'stop-opacity': st[2] == null ? 1 : st[2] }, gr); });
@@ -116,7 +125,7 @@ window.VL_PRODUCT_DESIGN = {
     var X0 = 170, X1 = 810, T = 150, B = 340, CY = (T + B) / 2;
     el('ellipse', { cx: (X0 + X1) / 2 + 10, cy: B + 14, rx: (X1 - X0) / 2 + 30, ry: 13, fill: '#000', opacity: '.13' }, g);
     // Shoulder strap (large case): from one end over the top to the other.
-    if (large) {
+    if (strap) {
       var sh = 'M' + (X0 + 44) + ',' + (T + 6) + ' C' + (X0 + 90) + ',-24 ' + (X1 - 110) + ',-24 ' + (X1 - 40) + ',' + (T + 6);
       el('path', { d: sh, fill: 'none', stroke: s.edge, 'stroke-width': 22, 'stroke-linecap': 'round' }, g);
       el('path', { d: sh, fill: 'none', stroke: s.hex, 'stroke-width': 17, 'stroke-linecap': 'round' }, g);
@@ -162,7 +171,7 @@ window.VL_PRODUCT_DESIGN = {
     /* ---- Open (the inside) ---- */
     // Drawn 120 units lower than its own numbers, below the rolled-up view.
     g = el('g', { transform: 'translate(0,120)' }, g);
-    var L = 200, R = 800, T = 350, B = 810, FX = 382, FB = 623, pockets = large ? 7 : 6;
+    var L = 200, R = 800, T = 350, B = 810, FX = 382, FB = 623, pockets = large ? 7 : h.size === 'medium' ? 8 : 6;
     // Strap ends showing at the sides.
     [440, 712].forEach(function (y) {
       el('rect', { x: L - 22, y: y - 14, width: 30, height: 28, rx: 9, fill: 'url(#pd-strapv)', stroke: s.edge, 'stroke-width': 1.2 }, g);

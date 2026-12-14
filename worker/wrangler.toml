@@ -39,6 +39,9 @@ REVIEW_DAYS_AFTER_DELIVERY = "2"
 REVIEW_FROM = "Daniel at Virtual Leather <danielguanes@virtualleather.info>"
 OWNER_EMAIL = "danielguanes@virtualleather.info"
 WORKER_URL = "https://vl-orders.virtualleather.workers.dev"
+# Stripe checkout (src/stripe.js): the website whose price list (assets/data/catalog.json) the checkout charges from,
+# and where Stripe sends customers back. Needs the STRIPE_SECRET_KEY secret; see README "Stripe checkout".
+SITE_URL = "https://virtualleather.net"
 # Order emails (src/insights.js): each new website order is emailed to OWNER_EMAIL with where the buyer came from,
 # and a weekly summary goes out on Monday at 08:00 UK. "0" turns both off.
 ORDER_EMAILS = "1"

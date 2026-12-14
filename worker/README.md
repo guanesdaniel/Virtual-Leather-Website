@@ -190,3 +190,46 @@ Without the secret nothing changes. To set it up: Ecwid admin > Apps > My apps >
 **secret token** (`secret_…`; the app needs the `read_orders` access), then Cloudflare > Workers & Pages > vl-orders >
 Settings > Variables and Secrets > Add > type **Secret**, name `ECWID_ORDERS_TOKEN`, paste, Deploy. Never put it in this
 repository or in GitHub. (`ECWID_STORE_ID` is in `wrangler.toml`; it isn't secret.)
+
+## Stripe checkout (instead of Ecwid)
+
+The website can take payment itself, without Ecwid: our own cart (`site/assets/js/cart.js`) and Stripe's checkout page,
+opened by this Worker (`src/stripe.js`). No monthly fee, no product limit; Stripe charges per payment. It's switched by
+one setting: `"checkout"` in `src/config.json` (`"ecwid"` or `"stripe"`). Any device can try it before the switch by
+opening the site with `?checkout=stripe` (and go back with `?checkout=ecwid`).
+
+How it works:
+1. The designers put products in our cart through the same calls they use with Ecwid (`VL.localStore`), so nothing in
+   them changes. Product pages for the extras get an "add to cart" (with a colour choice), and the shop page lists
+   every product itself.
+2. **Cart page** (`/cart/`): quantities, remove, where to ship (rest of the world, or Europe), notes. "Check out
+   securely" sends the cart to `POST /checkout`. The Worker prices every line from the site's own price list
+   (`/assets/data/catalog.json`, written by the build), adds shipping (`"shipping"` in `src/config.json`: Europe $15
+   per order when it has a bag, case or apron; the rest of the world free; `freeOver` can make shipping free from an
+   order total), and opens Stripe's checkout page in USD. Stripe asks for the address (only countries of the zone
+   chosen), email and phone, and shows whatever payment methods are switched on in the Stripe Dashboard (card, Apple
+   Pay, Google Pay, PayPal, Klarna). Order numbers look like `WEB-K7P2QX`.
+3. **Paid**: Stripe tells the Worker (`POST /stripe/webhook`, signed). The order goes the same way as an Ecwid order:
+   MarketCenter (with the designs), review invite, the owner's "new order" email with where the buyer came from. Also:
+   the customer gets a confirmation email (what they ordered, the proof comes next), and the owner an email with the
+   whole order (address, phone, every option, logo file links, notes, link to the payment in Stripe). The customer
+   comes back to `/order-complete/`, which confirms the order and empties the cart.
+4. **Abandoned carts**: a checkout not paid within 24 hours is kept 60 days, with the email if the customer typed one
+   and Stripe's link that reopens the same cart (to send them if you like).
+5. **Test mode**: with a test key (`sk_test_…`), orders are real in every way except MarketCenter only checks them (dry
+   run, nothing is made), emails say `[TEST]`, and no review email goes.
+
+Owner's page (same key as `/admin`):
+- `&stripe=1`: is it set up (key, webhook, price list);
+- `&stripe=setup`: connects Stripe's notices to this Worker (once for the test key, once again for the live key);
+- `&shop=1`: the latest website orders; `&carts=1`: abandoned carts.
+
+Setup (once):
+1. Open a Stripe account (stripe.com, UK sole trader). In the Dashboard: Settings > Payment methods: switch on Apple
+   Pay, Google Pay, PayPal (and Klarna if wanted). Settings > Public details: business name and support email.
+2. Developers > API keys: copy the **Secret key** (test mode first). In Cloudflare: Workers & Pages > vl-orders >
+   Settings > Variables and Secrets > Add, type **Secret**, name `STRIPE_SECRET_KEY`. Never paste it anywhere else.
+3. Open `/admin?key=ADMIN_KEY&stripe=setup`, then `&stripe=1` to check.
+4. Test on the site with `?checkout=stripe` and Stripe's test card 4242 4242 4242 4242 (any future date, any CVC).
+5. Switch: live secret key in Cloudflare (replace the test one), `&stripe=setup` again, then `"checkout": "stripe"` in
+   `src/config.json`. To go back to Ecwid, set it to `"ecwid"`.

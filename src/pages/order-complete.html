@@ -1,0 +1,33 @@
+<!--{
+  "title": "Thank you for your order | Virtual Leather",
+  "description": "Your Virtual Leather order is confirmed.",
+  "noindex": true
+}-->
+<article class="wrap prose" data-order-complete>
+  <div data-order-state="checking">
+    <h1>Confirming your order…</h1>
+    <p>One moment while we check your payment.</p>
+  </div>
+  <div data-order-state="paid" hidden>
+    <h1>Thank you! Your order is in ✓</h1>
+    <p>Your order number is <strong data-order-number></strong>. We've emailed a confirmation to <span data-order-email></span>.</p>
+    <h2>What happens next</h2>
+    <p data-order-noproof hidden>We pack your order and email you the tracking number once it ships.</p>
+    <ol data-order-proof>
+      <li>Within a working day we send you a <strong>design proof</strong> by email or WhatsApp. Nothing is made until you approve it.</li>
+      <li>If your design has a logo you didn't upload, reply to that message with the file.</li>
+      <li>Once you approve, it's handmade in 1 to 3 days and shipped with tracking (3 to 5 days to the US).</li>
+    </ol>
+    <p>Questions? Message us on <a href="{{site.whatsappUrl}}">WhatsApp</a> or email <a href="mailto:{{site.email}}">{{site.email}}</a>, with your order number.</p>
+    <p><a class="btn btn-ghost" href="/">Back to the home page</a></p>
+  </div>
+  <div data-order-state="waiting" hidden>
+    <h1>Your payment is being processed</h1>
+    <p>Some payment methods take a little longer to confirm. You'll get an email as soon as it's through. If it doesn't arrive within an hour, message us on <a href="{{site.whatsappUrl}}">WhatsApp</a>.</p>
+  </div>
+  <div data-order-state="unknown" hidden>
+    <h1>We couldn't find this order</h1>
+    <p>If you've paid, don't worry: your order is safe and you'll get a confirmation email. If you have any doubt, message us on <a href="{{site.whatsappUrl}}">WhatsApp</a> or email <a href="mailto:{{site.email}}">{{site.email}}</a>.</p>
+    <p><a class="btn btn-ghost" href="/cart/">Back to your cart</a></p>
+  </div>
+</article>

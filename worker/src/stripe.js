@@ -1,0 +1,392 @@
+// Stripe checkout for virtualleather.net (used when the site's src/config.json has "checkout": "stripe").
+//
+// 1. POST /checkout          The cart page (site/assets/js/cart.js) sends the cart. Every line is priced here from the
+//                            site's own price list (catalog.json, published by tools/build.mjs), never from the browser,
+//                            shipping is added by the rules in that list (Europe or the rest of the world), and Stripe
+//                            opens its checkout page (card, Apple Pay, Google Pay, PayPal, Klarna: whatever is switched
+//                            on in the Stripe Dashboard). The cart, with each design's ref and the device's key for it,
+//                            is kept for 3 days under the checkout's id.
+// 2. GET /checkout/status    The thank-you page asks whether the payment went through (and shows the order number).
+// 3. POST /stripe/webhook    Stripe tells us (signed) when an order is paid: it goes through the same path as the Ecwid
+//                            orders (MarketCenter, review invite, owner's order email), and the customer gets a
+//                            confirmation and the owner the full order by email. A checkout left unpaid for 24 hours
+//                            becomes an "abandoned cart" on the owner's page.
+// 4. Owner's page            /admin?key=…&stripe=1 (is it set up), &stripe=setup (connects the webhook: once per
+//                            Stripe mode, test and live), &shop=1 (the latest orders), &carts=1 (abandoned carts).
+//
+// Secret (Cloudflare, never in this repository): STRIPE_SECRET_KEY (test key sk_test_/rk_test_ while testing, then the
+// live one). The webhook's signing secret is made by &stripe=setup and kept in KV (or set STRIPE_WEBHOOK_SECRET).
+// Test-mode orders are only checked by MarketCenter (dry run), never made, and get no review email.
+
+const DAY = 86400;
+const API = 'https://api.stripe.com/v1/';
+const DESC = 'Description For Personalization';
+const REF = /\bVL-[A-Z0-9]{4,8}\b/;
+const EXTRA_IDS = [619483308, 688211109, 619498559];
+// The countries Stripe's checkout can ship to (Stripe's list, without Russia and Belarus). If Stripe ever refuses one,
+// the refused codes are dropped and the checkout tried again (see open()).
+const COUNTRIES = ('AC AD AE AF AG AI AL AM AO AQ AR AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BZ CA ' +
+  'CD CF CG CH CI CK CL CM CN CO CR CV CW CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FO FR GA GB GD GE GF GG GH ' +
+  'GI GL GM GN GP GQ GR GS GT GU GW GY HK HN HR HT HU ID IE IL IM IN IO IQ IS IT JE JM JO JP KE KG KH KI KM KN KR KW KY KZ ' +
+  'LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MK ML MM MN MO MQ MR MS MT MU MV MW MX MY MZ NA NC NE NG NI NL NO NP ' +
+  'NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PY QA RE RO RS RW SA SB SC SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX ' +
+  'SZ TA TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VN VU WF WS XK YE YT ZA ZM ZW').split(' ');
+
+const s = (v, n) => String(v == null ? '' : v).slice(0, n);
+const squash = (v) => String(v).replace(/\s+/g, ' ').trim().toLowerCase();
+const site = (env) => String(env.SITE_URL || 'https://virtualleather.net').replace(/\/+$/, '');
+const modeOf = (env) => (/^(sk|rk)_live_/.test(env.STRIPE_SECRET_KEY || '') ? 'live' : /^(sk|rk)_test_/.test(env.STRIPE_SECRET_KEY || '') ? 'test' : null);
+const money = (n) => '$' + (Math.round(n * 100) % 100 ? n.toFixed(2) : String(Math.round(n)));
+const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ---------- The price list ---------- */
+
+let catalogCache = null;
+async function catalog(env) {
+  if (catalogCache && Date.now() - catalogCache.at < 300000) return catalogCache.data;
+  const r = await fetch(site(env) + '/assets/data/catalog.json', { cf: { cacheTtl: 300 } });
+  if (!r.ok) throw new Error('catalog ' + r.status);
+  const data = await r.json();
+  if (!data || !data.products) throw new Error('catalog empty');
+  catalogCache = { at: Date.now(), data };
+  return data;
+}
+// A line's price in dollars: the product's, or its size's (the knife roll), matched as the site matches them.
+function linePrice(p, options) {
+  const size = options.Size || options.size;
+  if (size && p.choices) {
+    const k = Object.keys(p.choices).find((c) => { const a = squash(c), b = squash(size); return a.startsWith(b) || b.startsWith(a); });
+    if (k) return Number(p.choices[k]);
+  }
+  return Number(p.price);
+}
+// Shipping for the order: the zone's rate when something in it ships as a parcel, unless the order reaches freeOver.
+export function shippingFor(cat, zone, subtotal, ships) {
+  const z = (cat.shipping || {})[zone] || { rate: 0 };
+  if (!ships || !z.rate) return 0;
+  if (z.freeOver != null && subtotal >= Number(z.freeOver)) return 0;
+  return Number(z.rate) || 0;
+}
+// What the customer sees under a line on Stripe's page: its leathers, size and design ref.
+function details(options) {
+  const out = [];
+  Object.keys(options).forEach((k) => {
+    if (/colou?r/i.test(k) || /^size$/i.test(k)) out.push(String(options[k]).replace('Tanned or Light Brown', 'Tan').replace('Tanned (Light Brown)', 'Tan'));
+  });
+  const m = REF.exec(Object.values(options).join(' '));
+  if (m) out.push('design ' + m[0]);
+  return out.join(' · ').slice(0, 300);
+}
+
+/* ---------- Stripe's API ---------- */
+
+// Stripe takes form fields, with nested names: line_items[0][price_data][currency]=usd.
+function form(obj, prefix, out) {
+  out = out || new URLSearchParams();
+  Object.keys(obj).forEach((k) => {
+    const v = obj[k], key = prefix ? `${prefix}[${k}]` : k;
+    if (v == null) return;
+    if (typeof v === 'object') form(v, key, out);
+    else out.append(key, String(v));
+  });
+  return out;
+}
+async function stripe(env, method, path, params) {
+  const r = await fetch(API + path, { method, headers: { Authorization: 'Bearer ' + env.STRIPE_SECRET_KEY,
+    'Content-Type': 'application/x-www-form-urlencoded' }, body: params ? form(params).toString() : undefined });
+  let j = null;
+  try { j = await r.json(); } catch (e) { j = null; }
+  return { ok: r.ok, status: r.status, data: j };
+}
+
+/* ---------- 1. Opening the checkout ---------- */
+
+function newOrderId() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', a = new Uint8Array(6);
+  crypto.getRandomValues(a);
+  return 'WEB-' + [...a].map((b) => chars[b % chars.length]).join('');
+}
+
+export async function createCheckout(req, env, h, deps) {
+  const { json, log } = deps;
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: Object.assign({ 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type' }, h) });
+  if (req.method !== 'POST') return json({ error: 'method' }, 405, h);
+  if (!env.STRIPE_SECRET_KEY) return json({ error: 'not set up' }, 503, h);
+  const text = await req.text();
+  if (text.length > 131072) return json({ error: 'size' }, 413, h);
+  let b;
+  try { b = JSON.parse(text); } catch (e) { return json({ error: 'json' }, 400, h); }
+  const cat = await catalog(env);
+  const lines = [];
+  for (const it of (Array.isArray(b.items) ? b.items : []).slice(0, 30)) {
+    const id = s(it && it.id, 20), p = cat.products[id];
+    if (!p) return json({ error: 'product ' + id }, 400, h);
+    const options = {};
+    Object.keys(it.options && typeof it.options === 'object' ? it.options : {}).slice(0, 15).forEach((k) => { options[s(k, 80)] = s(it.options[k], 4000); });
+    const price = linePrice(p, options);
+    if (!(price > 0)) return json({ error: 'price ' + id }, 400, h);
+    lines.push({ id, name: p.name, price, qty: Math.max(1, Math.min(50, parseInt(it.quantity, 10) || 1)), options, ships: !!p.ships, image: p.image });
+  }
+  if (!lines.length) return json({ error: 'empty' }, 400, h);
+  const zone = b.zone === 'europe' ? 'europe' : 'world';
+  const subtotal = lines.reduce((t, l) => t + l.price * l.qty, 0);
+  const shipping = shippingFor(cat, zone, subtotal, lines.some((l) => l.ships));
+  const europe = ((cat.shipping || {}).europeCountries || []).filter((c) => COUNTRIES.includes(c));
+  let countries = zone === 'europe' ? europe : COUNTRIES.filter((c) => !europe.includes(c));
+  const orderId = newOrderId(), base = site(env);
+  const proof = lines.some((l) => l.ships);   // aprons, bags and cases are engraved to order; extras alone get no proof
+  const days = zone === 'europe' ? [7, 11] : [5, 9];   // a working day for the proof, 1-3 to make, 3-5 to the US (+2 elsewhere)
+  const params = (allowed) => ({
+    mode: 'payment', locale: 'auto', client_reference_id: orderId,
+    success_url: base + '/order-complete/?session_id={CHECKOUT_SESSION_ID}', cancel_url: base + '/cart/',
+    metadata: { order: orderId, zone }, payment_intent_data: { description: 'Virtual Leather order ' + orderId, metadata: { order: orderId } },
+    line_items: lines.map((l) => ({ quantity: l.qty, price_data: { currency: 'usd', unit_amount: Math.round(l.price * 100),
+      product_data: Object.assign({ name: s(l.name + (l.options.Size ? ' (' + String(l.options.Size).split(':')[0] + ')' : ''), 250), metadata: { id: l.id } },
+        details(l.options) ? { description: details(l.options) } : {}, l.image ? { images: [l.image] } : {}) } })),
+    phone_number_collection: { enabled: true },
+    shipping_address_collection: { allowed_countries: allowed },
+    shipping_options: [{ shipping_rate_data: { type: 'fixed_amount', fixed_amount: { amount: Math.round(shipping * 100), currency: 'usd' },
+      display_name: shipping ? 'Tracked shipping (FedEx or DHL)' : 'Free tracked shipping (FedEx or DHL)',
+      delivery_estimate: { minimum: { unit: 'business_day', value: days[0] }, maximum: { unit: 'business_day', value: days[1] } } } }],
+    custom_text: {
+      shipping_address: { message: zone === 'europe' ? 'Shipping outside Europe? Go back to your cart and choose "the rest of the world" (free shipping).'
+        : 'Shipping to Europe or the UK? Go back to your cart and choose Europe.' },
+      submit: { message: proof ? 'You\'ll get a design proof to approve before we make anything.' : 'We\'ll email you the tracking number when your order ships.' }
+    },
+    after_expiration: { recovery: { enabled: true } }
+  });
+  let r = await stripe(env, 'POST', 'checkout/sessions', params(countries));
+  // A country code Stripe doesn't take: its message lists the ones it does; keep only those and try once more.
+  const err = r.data && r.data.error;
+  if (!r.ok && err && /allowed_countries/.test(err.param || '') && /one of/.test(err.message || '')) {
+    const ok = (err.message.match(/\b[A-Z]{2}\b/g) || []);
+    countries = countries.filter((c) => ok.includes(c));
+    r = await stripe(env, 'POST', 'checkout/sessions', params(countries));
+  }
+  if (!r.ok || !r.data || !r.data.url) {
+    await log(env, 'error', { where: 'stripe checkout', orderId, status: r.status, error: s(r.data && r.data.error && r.data.error.message, 300) });
+    return json({ error: 'stripe' }, 502, h);
+  }
+  const keys = {};
+  Object.keys(b.keys && typeof b.keys === 'object' ? b.keys : {}).slice(0, 30).forEach((ref) => {
+    if (/^VL-[A-Z0-9]{4,8}$/.test(ref) && /^[0-9a-f]{32}$/.test(String(b.keys[ref]))) keys[ref] = String(b.keys[ref]);
+  });
+  await env.DESIGNS.put('checkout:' + r.data.id, JSON.stringify({ orderId, zone, lines, subtotal, shipping, keys,
+    files: s(b.files, 4000), notes: s(b.notes, 1000), owner: !!b.owner, at: new Date().toISOString() }), { expirationTtl: 3 * DAY });
+  return json({ url: r.data.url, orderId }, 200, h);
+}
+
+/* ---------- 2. Did it go through (the thank-you page) ---------- */
+
+export async function checkoutStatus(req, env, url, h, deps) {
+  const { json } = deps;
+  const id = url.searchParams.get('session_id') || '';
+  if (!/^cs_(test|live)_[A-Za-z0-9]{10,200}$/.test(id) || !env.STRIPE_SECRET_KEY) return json({ error: 'id' }, 400, h);
+  const rec = await env.DESIGNS.get('checkout:' + id, 'json');
+  const r = await stripe(env, 'GET', 'checkout/sessions/' + id);
+  if (!r.ok || !r.data) return json({ error: 'unknown' }, 404, h);
+  const cs = r.data, paid = cs.payment_status === 'paid' || cs.payment_status === 'no_payment_required';
+  const addr = shipAddress(cs);
+  return json({ paid, open: !paid && (cs.status === 'open' || cs.status === 'complete'),
+    orderId: (rec && rec.orderId) || (cs.metadata && cs.metadata.order) || '', email: (cs.customer_details || {}).email || '',
+    country: addr.country || '', total: (cs.amount_total || 0) / 100, shipping: ((cs.total_details || {}).amount_shipping || 0) / 100,
+    proof: rec ? rec.lines.some((l) => l.ships) : true,
+    items: rec ? rec.lines.map((l) => ({ id: l.id, name: l.name, price: l.price, qty: l.qty })) : [] }, 200, h);
+}
+
+/* ---------- 3. Stripe's notices ---------- */
+
+async function hmacHex(secret, text) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(text));
+  return [...new Uint8Array(sig)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+// Stripe signs each notice: "t=<time>,v1=<HMAC of 't.body'>". Too old (5 minutes) or not matching: refused.
+export async function verifySignature(header, body, secrets, now) {
+  const parts = String(header || '').split(',').map((p) => p.split('='));
+  const t = (parts.find((p) => p[0] === 't') || [])[1];
+  const sigs = parts.filter((p) => p[0] === 'v1').map((p) => p[1]);
+  if (!t || !sigs.length || Math.abs((now || Date.now()) / 1000 - Number(t)) > 300) return false;
+  for (const secret of secrets.filter(Boolean)) {
+    const want = await hmacHex(secret, t + '.' + body);
+    if (sigs.some((v) => v.length === want.length && [...v].reduce((d, c, i) => d | (c.charCodeAt(0) ^ want.charCodeAt(i)), 0) === 0)) return true;
+  }
+  return false;
+}
+async function webhookSecrets(env) {
+  const list = [env.STRIPE_WEBHOOK_SECRET];
+  for (const m of ['test', 'live']) { const w = await env.DESIGNS.get('stripe:webhook:' + m, 'json'); if (w) list.push(w.secret); }
+  return list;
+}
+
+export async function stripeWebhook(req, env, ctx, deps) {
+  const { json, log } = deps;
+  if (req.method !== 'POST') return json({ error: 'method' }, 405);
+  const body = await req.text();
+  if (body.length > 262144) return json({ error: 'size' }, 413);
+  if (!(await verifySignature(req.headers.get('Stripe-Signature'), body, await webhookSecrets(env)))) {
+    await log(env, 'stripe-bad-signature', {});
+    return json({ error: 'signature' }, 400);
+  }
+  const ev = JSON.parse(body), cs = ev.data && ev.data.object;
+  if (!cs || cs.object !== 'checkout.session') return json({ ok: true });
+  if (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') {
+    if (cs.payment_status === 'paid' || cs.payment_status === 'no_payment_required') await fulfil(env, ctx, cs, deps);
+    else await log(env, 'stripe-awaiting-payment', { orderId: (cs.metadata || {}).order, method: (cs.payment_method_types || []).join(',') });
+  } else if (ev.type === 'checkout.session.async_payment_failed') {
+    await log(env, 'stripe-payment-failed', { orderId: (cs.metadata || {}).order });
+  } else if (ev.type === 'checkout.session.expired') {
+    await abandoned(env, cs);
+  }
+  return json({ ok: true });
+}
+
+function shipAddress(cs) {
+  const sd = (cs.collected_information && cs.collected_information.shipping_details) || cs.shipping_details || cs.shipping || {};
+  const a = sd.address || {};
+  return { name: sd.name || '', street: [a.line1, a.line2].filter(Boolean).join(', '), city: a.city || '', state: a.state || '',
+    postal: a.postal_code || '', country: a.country || '' };
+}
+
+// The order as the shop page sent Ecwid orders (index.js intakeOrder): each designed product's ref with this
+// device's key for it, the apron extras, every product, the address. Then the emails and the owner's list.
+async function fulfil(env, ctx, cs, deps) {
+  const { log, intake, sendMail } = deps;
+  // Stripe can send the same notice more than once (and "completed" then "async succeeded"): each checkout is taken once.
+  if (await env.DESIGNS.get('paid:' + cs.id)) return;
+  await env.DESIGNS.put('paid:' + cs.id, '1', { expirationTtl: 30 * DAY });
+  const rec = await env.DESIGNS.get('checkout:' + cs.id, 'json');
+  const orderId = (rec && rec.orderId) || (cs.metadata && cs.metadata.order) || ('WEB-' + cs.id.slice(-6).toUpperCase());
+  if (await env.DESIGNS.get('shoporder:' + orderId)) return;
+  const test = cs.livemode === false;
+  const cd = cs.customer_details || {}, addr = shipAddress(cs);
+  const lines = rec ? rec.lines : [];
+  const keys = (rec && rec.keys) || {}, items = [], extras = [], products = [];
+  const known = (v) => { v = String(v || '').trim(); return /^Not given/i.test(v) ? '' : v; };
+  for (const l of lines) {
+    const o = l.options || {};
+    const size = Object.keys(o).find((k) => /^size$/i.test(k));
+    products.push({ id: l.id, name: l.name, qty: l.qty, size: size ? s(o[size], 40) : '' });
+    if (EXTRA_IDS.includes(Number(l.id))) {
+      const ck = Object.keys(o).find((k) => /colou?r/i.test(k));
+      extras.push({ id: Number(l.id), color: ck ? o[ck] : '', qty: l.qty });
+      continue;
+    }
+    const desc = REF.test(o[DESC] || '') ? o[DESC] : Object.values(o).find((v) => REF.test(v)) || '';
+    const m = REF.exec(desc);
+    if (m && keys[m[0]]) items.push({ ref: m[0], key: keys[m[0]], qty: l.qty, height: known(o['Customer Height']), weight: known(o['Customer Weight']), description: desc });
+  }
+  // The phone and email Stripe took, or else the ones the customer gave in the designer.
+  const given = (re) => { for (const l of lines) for (const k of Object.keys(l.options || {})) { const v = known(l.options[k]); if (re.test(k) && v) return v; } return ''; };
+  const email = cd.email || given(/e-?mail/i), phone = cd.phone || given(/phone/i);
+  const b = { orderId, paymentStatus: 'PAID', email, notes: rec ? rec.notes : '', items, extras, products,
+    total: (cs.amount_total || 0) / 100, countId: orderId, owner: test || !!(rec && rec.owner),
+    shipTo: Object.assign({}, addr, { name: addr.name || cd.name || '', phone }) };
+  const r = await intake(env, ctx, b, { verified: true, test });
+  const order = { orderId, session: cs.id, paymentIntent: cs.payment_intent || '', test, paidAt: new Date().toISOString(),
+    total: b.total, shipping: ((cs.total_details || {}).amount_shipping || 0) / 100, email, phone, shipTo: b.shipTo,
+    lines: lines.map((l) => ({ id: l.id, name: l.name, qty: l.qty, price: l.price, options: l.options, ships: !!l.ships })),
+    files: rec ? rec.files : '', notes: b.notes, workshop: r && r.designs != null ? { designs: r.designs, extras: r.extras } : null };
+  await env.DESIGNS.put('shoporder:' + orderId, JSON.stringify(order), { expirationTtl: 400 * DAY });
+  await log(env, test ? 'stripe-test-order' : 'stripe-order', { orderId, total: b.total, lines: lines.length, designs: items.length });
+  ctx.waitUntil(orderEmails(env, order, sendMail, log));
+}
+
+async function orderEmails(env, o, sendMail, log) {
+  if (!env.SMTP2GO_API_KEY) return;
+  const tag = o.test ? '[TEST] ' : '';
+  const sum = o.lines.map((l) => `${l.qty} × ${l.name}${details(l.options) ? ' (' + details(l.options) + ')' : ''}: ${money(l.price * l.qty)}`);
+  // The customer: what they ordered and what happens next (the proof first).
+  if (o.email) {
+    const first = s(String(o.shipTo.name || '').split(/\s+/)[0], 40);
+    const text = `Hi${first ? ' ' + first : ''},\n\nThank you for your order ${o.orderId} with Virtual Leather!\n\n${sum.join('\n')}\nShipping: ${o.shipping ? money(o.shipping) : 'free'}\nTotal paid: ${money(o.total)} USD\n\n` +
+      (o.lines.some((l) => l.ships !== false)
+        ? `What happens next:\n1. Within a working day we send you a design proof by email or WhatsApp. Nothing is made until you approve it.\n` +
+          `2. If your design has a logo you didn't upload, reply to this email with the file.\n3. Once you approve, it's handmade in 1 to 3 days and shipped with tracking.\n\n`
+        : `What happens next: we pack your order and email you the tracking number once it ships.\n\n`) +
+      `Shipping to: ${[o.shipTo.name, o.shipTo.street, o.shipTo.city, o.shipTo.state, o.shipTo.postal, o.shipTo.country].filter(Boolean).join(', ')}\n\n` +
+      `Questions? Just reply to this email, or WhatsApp us on +44 7552 809738.\n\nDaniel\nVirtual Leather\nhttps://virtualleather.net`;
+    const r = await sendMail(env, o.email, tag + `Your Virtual Leather order ${o.orderId}`, text,
+      '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1c1714">' + esc(text).replace(/\n/g, '<br>') + '</div>');
+    if (!r.ok) await log(env, 'error', { where: 'order confirmation email', orderId: o.orderId, error: r.error });
+  }
+  // The owner: everything needed to send the proof and check the workshop order.
+  if (env.OWNER_EMAIL) {
+    const full = o.lines.map((l) => `${l.qty} × ${l.name} — ${money(l.price * l.qty)}\n` + Object.keys(l.options || {}).map((k) => `   ${k}: ${l.options[k]}`).join('\n'));
+    const text = `${tag}New website order ${o.orderId}: ${money(o.total)} USD (shipping ${o.shipping ? money(o.shipping) : 'free'})\n\n` +
+      `Customer: ${o.shipTo.name}\nEmail: ${o.email || '-'}\nPhone: ${o.phone || '-'}\nShip to: ${[o.shipTo.street, o.shipTo.city, o.shipTo.state, o.shipTo.postal, o.shipTo.country].filter(Boolean).join(', ')}\n\n` +
+      full.join('\n\n') + (o.files ? `\n\nDesign files: ${o.files}` : '') + (o.notes ? `\n\nCustomer's notes: ${o.notes}` : '') +
+      `\n\nWorkshop (MarketCenter): ${o.test ? 'test order, only checked (dry run)' : o.workshop ? `${o.workshop.designs} design(s) and ${o.workshop.extras} extra(s) sent` : 'nothing to send automatically: enter by hand'}.` +
+      `\nStripe payment: https://dashboard.stripe.com/${o.test ? 'test/' : ''}payments/${o.paymentIntent}`;
+    const r = await sendMail(env, env.OWNER_EMAIL, text.split('\n')[0], text, '<pre style="font-family:Arial,sans-serif;font-size:14px;white-space:pre-wrap">' + esc(text) + '</pre>');
+    if (!r.ok) await log(env, 'error', { where: 'owner order email', orderId: o.orderId, error: r.error });
+  }
+}
+
+// A checkout left unpaid (Stripe closes it after 24 hours): kept 60 days for the owner's page, with the email if the
+// customer typed one and Stripe's link that reopens the same cart.
+async function abandoned(env, cs) {
+  const rec = await env.DESIGNS.get('checkout:' + cs.id, 'json');
+  const orderId = (rec && rec.orderId) || (cs.metadata && cs.metadata.order) || '';
+  if (await env.DESIGNS.get('paid:' + cs.id) || (orderId && await env.DESIGNS.get('shoporder:' + orderId))) return;
+  const cd = cs.customer_details || {};
+  await env.DESIGNS.put('cart:' + new Date().toISOString() + ':' + (orderId || cs.id.slice(-8)), JSON.stringify({
+    at: new Date().toISOString(), orderId, test: cs.livemode === false, email: cd.email || '', name: cd.name || '', phone: cd.phone || '',
+    total: (cs.amount_total || 0) / 100, zone: rec ? rec.zone : '', recovery: (cs.after_expiration && cs.after_expiration.recovery && cs.after_expiration.recovery.url) || '',
+    lines: rec ? rec.lines.map((l) => ({ name: l.name, qty: l.qty, price: l.price, details: details(l.options) })) : [] }), { expirationTtl: 60 * DAY });
+  if (rec) await env.DESIGNS.delete('checkout:' + cs.id);
+}
+
+/* ---------- 4. The owner's page ---------- */
+
+const page = (title, body) => new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>${esc(title)}</title><style>body{font:15px/1.5 system-ui,sans-serif;margin:20px;color:#1c1714;background:#f6f0e7}
+table{border-collapse:collapse;width:100%;background:#fff}td,th{border:1px solid #ddd;padding:8px;text-align:left;vertical-align:top}th{background:#efe6d8}
+.t{color:#8b4a1c;font-weight:600}small{color:#666}</style></head><body><h1>${esc(title)}</h1>${body}</body></html>`,
+{ headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+
+async function latest(env, prefix, n) {
+  const list = await env.DESIGNS.list({ prefix, limit: 1000 });
+  const names = list.keys.map((k) => k.name).sort().reverse().slice(0, n);
+  return (await Promise.all(names.map((k) => env.DESIGNS.get(k, 'json')))).filter(Boolean);
+}
+
+export async function stripeAdmin(env, url, deps) {
+  const { json } = deps;
+  const what = url.searchParams.get('stripe');
+  if (what === 'setup') {
+    const mode = modeOf(env);
+    if (!mode) return json({ error: 'Add the secret STRIPE_SECRET_KEY in Cloudflare first.' });
+    const have = await env.DESIGNS.get('stripe:webhook:' + mode, 'json');
+    if (have && url.searchParams.get('again') !== '1') return json({ ok: true, mode, webhook: have.id, note: 'Already connected. &again=1 makes a new one.' });
+    const r = await stripe(env, 'POST', 'webhook_endpoints', { url: String(env.WORKER_URL || '').replace(/\/+$/, '') + '/stripe/webhook',
+      description: 'virtualleather.net orders (order Worker)',
+      enabled_events: ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.async_payment_failed', 'checkout.session.expired'] });
+    if (!r.ok || !r.data || !r.data.secret) return json({ error: 'Stripe refused', status: r.status, reply: r.data && r.data.error && r.data.error.message });
+    await env.DESIGNS.put('stripe:webhook:' + mode, JSON.stringify({ id: r.data.id, secret: r.data.secret, at: new Date().toISOString() }));
+    return json({ ok: true, mode, webhook: r.data.id });
+  }
+  if (what != null) {
+    const mode = modeOf(env), w = mode && await env.DESIGNS.get('stripe:webhook:' + mode, 'json');
+    let cat = null;
+    try { cat = await catalog(env); } catch (e) { cat = null; }
+    return json({ key: mode || 'not set', webhook: w ? w.id : env.STRIPE_WEBHOOK_SECRET ? 'secret set' : 'not connected: open &stripe=setup',
+      priceList: cat ? Object.keys(cat.products).length + ' products' : 'not found', shipping: cat ? cat.shipping : null });
+  }
+  if (url.searchParams.has('carts')) {
+    const list = await latest(env, 'cart:', 100);
+    return page('Abandoned carts (last 60 days)', list.length ? `<table><tr><th>When</th><th>Customer</th><th>Cart</th><th>Total</th><th>Reopen</th></tr>${list.map((c) =>
+      `<tr><td>${esc(c.at.slice(0, 16).replace('T', ' '))}${c.test ? ' <span class="t">TEST</span>' : ''}</td><td>${esc(c.name)}<br>${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : '<small>no email typed</small>'}${c.phone ? '<br>' + esc(c.phone) : ''}</td>` +
+      `<td>${c.lines.map((l) => `${l.qty} × ${esc(l.name)}${l.details ? ` <small>${esc(l.details)}</small>` : ''}`).join('<br>')}</td><td>${money(c.total || c.lines.reduce((t, l) => t + l.price * l.qty, 0))}</td>` +
+      `<td>${c.recovery ? `<a href="${esc(c.recovery)}">checkout link</a><br><small>send it to the customer: it reopens the same cart</small>` : ''}</td></tr>`).join('')}</table>`
+      : '<p>No abandoned carts yet. A checkout that isn\'t paid shows here 24 hours later.</p>');
+  }
+  const list = await latest(env, 'shoporder:', 100);
+  // Keys are by order number, not date: newest first by payment time.
+  list.sort((a, b) => String(b.paidAt).localeCompare(String(a.paidAt)));
+  return page('Website orders (Stripe)', list.length ? `<table><tr><th>Paid</th><th>Order</th><th>Customer</th><th>What</th><th>Total</th></tr>${list.slice(0, 50).map((o) =>
+    `<tr><td>${esc(o.paidAt.slice(0, 16).replace('T', ' '))}</td><td>${esc(o.orderId)}${o.test ? ' <span class="t">TEST</span>' : ''}<br><a href="https://dashboard.stripe.com/${o.test ? 'test/' : ''}payments/${esc(o.paymentIntent)}">Stripe</a></td>` +
+    `<td>${esc(o.shipTo.name)}<br>${esc(o.email)}<br>${esc(o.phone)}<br><small>${esc([o.shipTo.city, o.shipTo.state, o.shipTo.country].filter(Boolean).join(', '))}</small></td>` +
+    `<td>${o.lines.map((l) => `${l.qty} × ${esc(l.name)} <small>${esc(details(l.options))}</small>`).join('<br>')}</td><td>${money(o.total)}</td></tr>`).join('')}</table>`
+    : '<p>No Stripe orders yet.</p>');
+}

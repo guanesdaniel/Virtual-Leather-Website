@@ -47,6 +47,8 @@
     brown: { label: 'Dark brown', ecwid: 'Dark Brown', hex: '#5b3c35', hi: '#7a5650', edge: '#2e1c18', engrave: '#1c100c' },
     black: { label: 'Black', ecwid: 'Black', hex: '#262322', hi: '#45403d', edge: '#0e0d0c', engrave: '#0b0a09' }
   };
+  // More leathers a product can offer (P.colors, e.g. hair-on cowhide in designs/goods.js), with the same fields.
+  Object.keys(P.colors || {}).forEach(function (k) { COLORS[k] = P.colors[k]; });
   // Engraving fonts (the apron designer's). scale evens out how big each one looks at the same size.
   var FONTS = {
     montserrat: { label: 'Montserrat', family: 'Montserrat, Arial, sans-serif', weight: 700, scale: 1 },
@@ -400,6 +402,8 @@
   }
   function describe(ref) {
     var parts = (curSize() ? ['Size: ' + curSize().label] : []).concat(hasStraps ? [ACCENT[0] + ': ' + COLORS[val('straps')].label] : []);
+    // A leather MarketCenter has no tone word for (hair-on cowhide): named here, so the order says it.
+    if (!/^(tan|brown|black)$/.test(val('main')) && COLORS[val('main')]) parts.unshift('Leather: ' + COLORS[val('main')].label);
     var list = engraved();
     if (!list.length) parts.push('Engraving: none (plain)');
     list.forEach(function (it, i) { parts.push(line(it, i + 1)); });
@@ -682,14 +686,15 @@
             var o = it.options || {};
             if (it.product && Number(it.product.id) === P.id && Object.keys(o).some(function (k) { return String(o[k]).indexOf(ref) !== -1; })) at = i;
           });
-          if (at !== -1 && items[at].options.Size === name) return resolve(true);
+          if (at !== -1 && (items[at].options.Size === name || (!name && !items[at].options.Size))) return resolve(true);
           if (at === -1) return resolve(false);
           E.Cart.removeProduct(at, function () { resolve(false); });
         });
       });
     }
     function attempt(i) {
-      if (z) options.Size = names[i];
+      // (A size with no store spelling, null, is the product as the store has it: no Size option.)
+      if (z) { if (names[i]) options.Size = names[i]; else delete options.Size; }
       var last = i === names.length - 1;
       return addProduct(E, P.id, options, 1).then(function () {
         if (last) return;
@@ -713,7 +718,7 @@
       else { o.logoUrl = urls['idea-' + it.key] || (it.src === 'own' && it.url) || null; o.inkCropped = !!urls['idea-' + it.key]; }
       return o;
     });
-    var z = curSize(), o = { product: P.mc, main: val('main'), spots: spots, description: describe(ref), designPicture: urls.picture || null };
+    var z = curSize(), o = { product: (z && z.mc) || P.mc, main: val('main'), spots: spots, description: describe(ref), designPicture: urls.picture || null };
     if (z) o.size = z.key;
     if (hasStraps) o.acc = straps();
     return o;
@@ -770,7 +775,7 @@
         'Phone Number for shipping confirmation': form.elements.phone.value.trim() || 'Not given: use the checkout phone'
       };
       options[P.colorOption || 'Main Color'] = COLORS[val('main')].ecwid;
-      if (curSize()) options.Size = [].concat(curSize().ecwid)[0];
+      if (curSize() && [].concat(curSize().ecwid)[0]) options.Size = [].concat(curSize().ecwid)[0];
       // A product whose store options differ maps them itself (P.cartOptions).
       if (P.cartOptions) options = P.cartOptions(options, { straps: COLORS[straps()], description: options['Description For Personalization'], lines: linesOn });
       setStatus('Adding to your cart…');
