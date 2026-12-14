@@ -39,7 +39,7 @@ import { fileInvite, markInvitePaid, sendDueInvites, reviewEndpoint, reviewAdmin
 import { noteSale, runInsights } from './insights.js';
 import { etsyConnect, etsyCallback, pollEtsy, etsyAdmin } from './etsy.js';
 import { shipmentEndpoint } from './shipment.js';
-import { createCheckout, checkoutStatus, stripeWebhook, stripeAdmin } from './stripe.js';
+import { createCheckout, checkoutStatus, stripeWebhook, stripeAdmin, sendDueDeclines } from './stripe.js';
 import { sendExtras, rememberApronOrder, webBuyer } from './addons.js';
 export { Stats };
 
@@ -97,6 +97,8 @@ export default {
     if (new Date(event.scheduledTime).getUTCMinutes() < 15) ctx.waitUntil(sendDueInvites(env, log).catch((e) => log(env, 'error', { where: 'review emails', error: String(e.message || e) })));
     // New orders emailed to the owner with where the buyer came from, and on Monday morning the weekly summary.
     ctx.waitUntil(runInsights(env, event.scheduledTime, log).catch((e) => log(env, 'error', { where: 'order insights', error: String(e.message || e) })));
+    // Declined card payments (Ecwid's or ours) that weren't retried: the owner gets an email (stripe.js).
+    ctx.waitUntil(sendDueDeclines(env, deps()).catch((e) => log(env, 'error', { where: 'declined payments', error: String(e.message || e) })));
   }
 };
 

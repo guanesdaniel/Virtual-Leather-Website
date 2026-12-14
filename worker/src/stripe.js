@@ -10,7 +10,9 @@
 // 3. POST /stripe/webhook    Stripe tells us (signed) when an order is paid: it goes through the same path as the Ecwid
 //                            orders (MarketCenter, review invite, owner's order email), and the customer gets a
 //                            confirmation and the owner the full order by email. A checkout left unpaid for 24 hours
-//                            becomes an "abandoned cart" on the owner's page.
+//                            becomes an "abandoned cart" on the owner's page (and an email to the owner if the buyer
+//                            typed an email). A declined card, from this checkout or Ecwid's (same Stripe account), is
+//                            emailed to the owner 20 minutes later unless the buyer paid meanwhile (sendDueDeclines).
 // 4. Owner's page            /admin?key=…&stripe=1 (is it set up), &stripe=setup (connects the webhook: once per
 //                            Stripe mode, test and live), &shop=1 (the latest orders), &carts=1 (abandoned carts).
 //
@@ -19,6 +21,9 @@
 // Test-mode orders are only checked by MarketCenter (dry run), never made, and get no review email.
 
 const DAY = 86400;
+// The notices Stripe sends to /stripe/webhook (set by &stripe=setup).
+const EVENTS = ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.async_payment_failed',
+  'checkout.session.expired', 'payment_intent.payment_failed', 'payment_intent.succeeded'];
 const API = 'https://api.stripe.com/v1/';
 const DESC = 'Description For Personalization';
 const REF = /\bVL-[A-Z0-9]{4,8}\b/;
@@ -229,6 +234,7 @@ export async function stripeWebhook(req, env, ctx, deps) {
     return json({ error: 'signature' }, 400);
   }
   const ev = JSON.parse(body), cs = ev.data && ev.data.object;
+  if (cs && cs.object === 'payment_intent') { await paymentNotice(env, ev, deps); return json({ ok: true }); }
   if (!cs || cs.object !== 'checkout.session') return json({ ok: true });
   if (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') {
     if (cs.payment_status === 'paid' || cs.payment_status === 'no_payment_required') await fulfil(env, ctx, cs, deps);
@@ -236,7 +242,7 @@ export async function stripeWebhook(req, env, ctx, deps) {
   } else if (ev.type === 'checkout.session.async_payment_failed') {
     await log(env, 'stripe-payment-failed', { orderId: (cs.metadata || {}).order });
   } else if (ev.type === 'checkout.session.expired') {
-    await abandoned(env, cs);
+    await abandoned(env, cs, deps);
   }
   return json({ ok: true });
 }
@@ -255,6 +261,7 @@ async function fulfil(env, ctx, cs, deps) {
   // Stripe can send the same notice more than once (and "completed" then "async succeeded"): each checkout is taken once.
   if (await env.DESIGNS.get('paid:' + cs.id)) return;
   await env.DESIGNS.put('paid:' + cs.id, '1', { expirationTtl: 30 * DAY });
+  if ((cs.customer_details || {}).email) await env.DESIGNS.put(mailKey(cs.customer_details.email), String(Date.now()), { expirationTtl: 3 * DAY });
   const rec = await env.DESIGNS.get('checkout:' + cs.id, 'json');
   const orderId = (rec && rec.orderId) || (cs.metadata && cs.metadata.order) || ('WEB-' + cs.id.slice(-6).toUpperCase());
   if (await env.DESIGNS.get('shoporder:' + orderId)) return;
@@ -325,7 +332,7 @@ async function orderEmails(env, o, sendMail, log) {
 
 // A checkout left unpaid (Stripe closes it after 24 hours): kept 60 days for the owner's page, with the email if the
 // customer typed one and Stripe's link that reopens the same cart.
-async function abandoned(env, cs) {
+async function abandoned(env, cs, deps) {
   const rec = await env.DESIGNS.get('checkout:' + cs.id, 'json');
   const orderId = (rec && rec.orderId) || (cs.metadata && cs.metadata.order) || '';
   if (await env.DESIGNS.get('paid:' + cs.id) || (orderId && await env.DESIGNS.get('shoporder:' + orderId))) return;
@@ -335,6 +342,123 @@ async function abandoned(env, cs) {
     total: (cs.amount_total || 0) / 100, zone: rec ? rec.zone : '', recovery: (cs.after_expiration && cs.after_expiration.recovery && cs.after_expiration.recovery.url) || '',
     lines: rec ? rec.lines.map((l) => ({ name: l.name, qty: l.qty, price: l.price, details: details(l.options) })) : [] }), { expirationTtl: 60 * DAY });
   if (rec) await env.DESIGNS.delete('checkout:' + cs.id);
+  // The owner hears about it when there's someone to write to (and they haven't paid since with the same email).
+  if (cd.email && deps && env.OWNER_EMAIL && env.SMTP2GO_API_KEY && !(await env.DESIGNS.get(mailKey(cd.email)))) {
+    const lines = rec ? rec.lines.map((l) => `${l.qty} × ${l.name}${details(l.options) ? ' (' + details(l.options) + ')' : ''}: ${money(l.price * l.qty)}`) : [];
+    const recovery = (cs.after_expiration && cs.after_expiration.recovery && cs.after_expiration.recovery.url) || '';
+    const text = `${cs.livemode === false ? '[TEST] ' : ''}Unpaid checkout: ${cd.name || cd.email}, ${money((cs.amount_total || 0) / 100)}\n\n` +
+      `Customer: ${cd.name || '-'}\nEmail: ${cd.email}\nPhone: ${cd.phone || '-'}\n\n${lines.join('\n') || '(cart not kept)'}\n\n` +
+      `They started paying 24 hours ago and didn't finish.` + (recovery ? `\nLink that reopens the same cart (send it to them): ${recovery}` : '') +
+      `\n\nAll unpaid checkouts: ${String(env.WORKER_URL || '').replace(/\/+$/, '')}/admin?key=YOUR-KEY&carts=1`;
+    const r = await deps.sendMail(env, env.OWNER_EMAIL, text.split('\n')[0], text, '<pre style="font-family:Arial,sans-serif;font-size:14px;white-space:pre-wrap">' + esc(text) + '</pre>');
+    if (!r.ok) await deps.log(env, 'error', { where: 'unpaid checkout email', orderId, error: r.error });
+  }
+}
+
+/* ---------- Declined payments: tell the owner, so a buyer whose bank said no isn't lost ---------- */
+//
+// Ecwid's checkout and ours both take payments on this Stripe account, so a declined card from either arrives here
+// (payment_intent.payment_failed). The decline waits DECLINE_WAIT minutes (the buyer often just tries another card);
+// if that payment, or anything paid with the same email, goes through meanwhile, nothing is sent. Otherwise the owner
+// gets the order, the buyer's details, the bank's reason and a message ready to send. Kept in one KV key (no listing).
+
+const DECLINE_WAIT = 20 * 60 * 1000;
+const PENDING = 'declines:pending';
+const REASONS = {
+  transaction_not_allowed: 'the bank blocked this kind of payment on the card (often online or international payments)',
+  insufficient_funds: 'not enough money on the card',
+  do_not_honor: 'the bank refused it without giving a reason',
+  generic_decline: 'the bank refused it without giving a reason',
+  card_declined: 'the bank refused it',
+  expired_card: 'the card has expired',
+  incorrect_cvc: 'the security code (CVC) was wrong',
+  incorrect_number: 'the card number was wrong',
+  card_velocity_exceeded: 'the card hit its spending limit',
+  withdrawal_count_limit_exceeded: 'the card hit its spending limit',
+  authentication_required: 'the bank wanted the buyer to confirm in their banking app and it wasn\'t done',
+  payment_intent_authentication_failure: 'the buyer didn\'t complete the bank\'s confirmation step (3D Secure)',
+  currency_not_supported: 'the card can\'t pay in US dollars',
+  card_not_supported: 'the card doesn\'t support this kind of payment',
+  processing_error: 'a temporary error at the bank',
+  try_again_later: 'a temporary error at the bank',
+  fraudulent: 'Stripe or the bank suspected fraud',
+  lost_card: 'the bank says the card was reported lost',
+  stolen_card: 'the bank says the card was reported stolen',
+  pickup_card: 'the bank says the card shouldn\'t be used',
+};
+const SUSPICIOUS = ['fraudulent', 'lost_card', 'stolen_card', 'pickup_card'];
+const mailKey = (e) => 'paidemail:' + String(e || '').trim().toLowerCase();
+
+function declineOf(pi) {
+  const err = pi.last_payment_error || {}, pm = err.payment_method || {}, bd = pm.billing_details || {}, md = pi.metadata || {};
+  const card = pm.card || {};
+  const code = err.decline_code || err.code || 'declined';
+  return {
+    pi: pi.id, at: Date.now(), test: pi.livemode === false, amount: (pi.amount || 0) / 100, currency: String(pi.currency || 'usd').toUpperCase(),
+    order: s(md.order || md.order_id || md.orderId || '', 40), shop: md.order ? 'website (Stripe)' : md.order_id || md.purchased_items ? 'website (Ecwid)' : 'Stripe',
+    items: s(md.purchased_items || pi.description || '', 400),
+    name: s(md.customer_name || bd.name || (pi.shipping || {}).name || '', 80), email: s(md.customer_email || pi.receipt_email || bd.email || '', 120),
+    phone: s(bd.phone || (pi.shipping || {}).phone || '', 40),
+    code: s(code, 60), reason: REASONS[code] || s(err.message || 'the payment was declined', 200),
+    card: [card.brand, card.funding, card.country].filter(Boolean).join(' '), method: pm.type || '',
+  };
+}
+
+async function readPending(env) { return (await env.DESIGNS.get(PENDING, 'json')) || []; }
+
+// Stripe's payment notices (Ecwid's and ours). A success clears that payment, and marks the email as paid for 3 days.
+async function paymentNotice(env, ev, deps) {
+  const pi = ev.data.object;
+  if (ev.type === 'payment_intent.succeeded') {
+    await env.DESIGNS.put('paidpi:' + pi.id, '1', { expirationTtl: 3 * DAY });
+    const email = (pi.metadata || {}).customer_email || pi.receipt_email;
+    if (email) await env.DESIGNS.put(mailKey(email), String(Date.now()), { expirationTtl: 3 * DAY });
+    return;
+  }
+  if (ev.type !== 'payment_intent.payment_failed') return;
+  const d = declineOf(pi);
+  const all = await readPending(env);
+  const list = all.filter((x) => x.pi !== d.pi), first = all.find((x) => x.pi === d.pi);
+  if (first) d.at = first.at;   // the same payment tried again: one email, from the first try, with the latest reason
+  list.push(d);
+  await env.DESIGNS.put(PENDING, JSON.stringify(list.slice(-50)), { expirationTtl: 7 * DAY });
+  await deps.log(env, 'payment-declined', { pi: d.pi, order: d.order, code: d.code, amount: d.amount, test: d.test });
+}
+
+// Every 15 minutes (index.js scheduled): the declines old enough, not paid since, go to the owner.
+export async function sendDueDeclines(env, deps, now) {
+  now = now || Date.now();
+  const list = await readPending(env);
+  if (!list.length) return;
+  const keep = [];
+  for (const d of list) {
+    if (now - d.at < DECLINE_WAIT) { keep.push(d); continue; }
+    const paidSince = await env.DESIGNS.get('paidpi:' + d.pi) || (d.email && Number(await env.DESIGNS.get(mailKey(d.email))) > d.at);
+    if (paidSince) { await deps.log(env, 'decline-recovered', { pi: d.pi, order: d.order }); continue; }
+    const r = await declineEmail(env, d, deps.sendMail);
+    if (!r.ok && now - d.at < DAY * 1000) { keep.push(d); continue; }   // email failed: try again next time, for a day
+    await deps.log(env, r.ok ? 'decline-emailed' : 'error', r.ok ? { pi: d.pi, order: d.order } : { where: 'decline email', pi: d.pi, error: r.error });
+  }
+  await env.DESIGNS.put(PENDING, JSON.stringify(keep), { expirationTtl: 7 * DAY });
+}
+
+async function declineEmail(env, d, sendMail) {
+  if (!env.OWNER_EMAIL || !env.SMTP2GO_API_KEY) return { ok: true };
+  const first = String(d.name || '').split(/\s+/)[0];
+  const suspicious = SUSPICIOUS.includes(d.code);
+  const what = d.items || (d.order ? 'order ' + d.order : 'their order');
+  const note = suspicious ? '' :
+    `\n\nMessage ready to send (email or WhatsApp):\n---\nHi${first ? ' ' + first : ''}, it's Daniel from Virtual Leather. I saw your order for ${what} didn't go through: ` +
+    `your bank declined the card. Nothing was charged. It usually works with another card, Apple Pay, Google Pay or PayPal, or after a quick OK in your banking app. ` +
+    `Here's the shop again: ${site(env)}/shop/ . If anything is unclear, just reply and I'll help.\n---`;
+  const text = `${d.test ? '[TEST] ' : ''}Payment declined: ${d.name || d.email || 'a customer'}, ${money(d.amount)} ${d.currency}\n\n` +
+    `Where: ${d.shop}${d.order ? ', order ' + d.order : ''}\nWhat: ${what}\nAmount: ${money(d.amount)} ${d.currency}\n` +
+    `Customer: ${d.name || '-'}\nEmail: ${d.email || '-'}\nPhone: ${d.phone || '-'}\n` +
+    `Why: ${d.reason} (bank code: ${d.code})${d.card ? '\nCard: ' + d.card : ''}\n` +
+    `They haven't paid in the ${DECLINE_WAIT / 60000} minutes since.` +
+    (suspicious ? '\n\nThis decline points to a possibly stolen card: better not to chase this one.' : note) +
+    `\n\nStripe: https://dashboard.stripe.com/${d.test ? 'test/' : ''}payments/${d.pi}`;
+  return sendMail(env, env.OWNER_EMAIL, text.split('\n')[0], text, '<pre style="font-family:Arial,sans-serif;font-size:14px;white-space:pre-wrap">' + esc(text) + '</pre>');
 }
 
 /* ---------- 4. The owner's page ---------- */
@@ -358,10 +482,13 @@ export async function stripeAdmin(env, url, deps) {
     const mode = modeOf(env);
     if (!mode) return json({ error: 'Add the secret STRIPE_SECRET_KEY in Cloudflare first.' });
     const have = await env.DESIGNS.get('stripe:webhook:' + mode, 'json');
-    if (have && url.searchParams.get('again') !== '1') return json({ ok: true, mode, webhook: have.id, note: 'Already connected. &again=1 makes a new one.' });
+    if (have && url.searchParams.get('again') !== '1') {
+      // Already connected: make sure it gets every notice this file uses (older connections lacked the payment ones).
+      const u = await stripe(env, 'POST', 'webhook_endpoints/' + have.id, { enabled_events: EVENTS });
+      return json({ ok: u.ok, mode, webhook: have.id, events: u.ok ? EVENTS.length : undefined, note: u.ok ? 'Already connected; notices updated.' : 'Already connected, but Stripe refused the update: ' + (u.data && u.data.error && u.data.error.message) });
+    }
     const r = await stripe(env, 'POST', 'webhook_endpoints', { url: String(env.WORKER_URL || '').replace(/\/+$/, '') + '/stripe/webhook',
-      description: 'virtualleather.net orders (order Worker)',
-      enabled_events: ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.async_payment_failed', 'checkout.session.expired'] });
+      description: 'virtualleather.net orders (order Worker)', enabled_events: EVENTS });
     if (!r.ok || !r.data || !r.data.secret) return json({ error: 'Stripe refused', status: r.status, reply: r.data && r.data.error && r.data.error.message });
     await env.DESIGNS.put('stripe:webhook:' + mode, JSON.stringify({ id: r.data.id, secret: r.data.secret, at: new Date().toISOString() }));
     return json({ ok: true, mode, webhook: r.data.id });
