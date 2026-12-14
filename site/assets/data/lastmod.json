@@ -1,9 +1,5 @@
 {
- "changed": [
-  "https://virtualleather.net/backpack/",
-  "https://virtualleather.net/duffle-bag/",
-  "https://virtualleather.net/knife-case/"
- ],
+ "changed": [],
  "pages": {
   "https://virtualleather.net/about/": {
    "hash": "439cfdf7bf33fb67",

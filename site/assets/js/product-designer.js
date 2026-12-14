@@ -173,8 +173,10 @@
   function hexRgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16) / 255; }); }
   function drawBase(main, straps) {
     var size = curSize() ? curSize().key : '';
-    if (drawn === main + straps + size) return;
-    drawn = main + straps + size;
+    // P.drawKey(size): what else changes the drawing (the desk mat's custom width and height).
+    var key = main + straps + size + (P.drawKey ? P.drawKey(size) : '');
+    if (drawn === key) return;
+    drawn = key;
     while (base.firstChild) base.removeChild(base.firstChild);
     P.draw(base, COLORS[main], COLORS[straps], { el: el, size: size });
     drawClips();

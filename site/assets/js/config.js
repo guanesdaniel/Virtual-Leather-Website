@@ -294,9 +294,9 @@ window.VL_CONFIG = {
       ],
       "stripeOnly": true,
       "choices": {
-        "Small: 62 x 35 cm": 130,
+        "Small: 62 x 35 cm": 115,
         "Medium: 70 x 40 cm": 130,
-        "Large: 80 x 40 cm": 130
+        "Large: 80 x 40 cm": 145
       }
     },
     "900000006": {
