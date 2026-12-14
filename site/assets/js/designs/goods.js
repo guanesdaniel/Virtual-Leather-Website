@@ -17,8 +17,8 @@
     tote: { id: 900000001, name: 'personalized leather tote bag', label: 'Tote bag', price: 185, mc: 'bolso-tote',
       desc: 'The front of the leather tote bag',
       pieces: [{ key: 'front', label: 'Front', long: 'the front of the bag', w: 470, h: 400, area: { x: 171, y: 47, w: 128, h: 102 }, look: 'tote' }] },
-    trunk: { id: 900000002, name: 'personalized hair-on leather trunk bag', label: 'Trunk bag', price: 185, mc: 'bolso-baul',
-      desc: 'The trunk bag: its handle and the leather inside it',
+    trunk: { id: 900000002, name: 'personalized hair-on leather trunk bag', label: 'Trunk bag', price: 185, mc: 'bolso-baul', accent: ['Smooth leather', 'smooth leather'],
+      desc: 'The hair-on trunk bag with its braided strap and top handle, and its leather inside',
       pieces: [
         { key: 'handle', label: 'Handle', long: 'the top handle', w: 143.2, h: 14.7, area: { x: 18, y: 1.8, w: 107.2, h: 11.1 }, look: 'strap', lines: 1 },
         { key: 'inside', label: 'Inside', long: 'the leather inside the bag', w: 333.5, h: 395.6, area: { x: 97, y: 84, w: 139, h: 77 }, look: 'inside', lines: 1 }] },
@@ -357,7 +357,130 @@
       }
     };
   })();
-  var ASM = { dopp: DOPP, boho: BOHO_DRAW }[which];
+
+  /* The trunk bag (always hair-on: the workshop's "soloPeludo"), seen from the front and a little from above: its
+     body (front 158.8 × 74 mm, lid and flap, in the hair) with the round smooth sides, the turn clasp, the braided strap
+     on its gold hooks, and the smooth handle on the lid (piece 1, engraved). Inside (piece 2, the smooth lining, read
+     the right way up): the lid open behind, engraved inside it (zone z1), and the floor (its main area). */
+  var BAUL_DRAW = (function () {
+    var W = 158.8, top = 98 * 0.5, front = 74 * 0.866, flap = 53.6 * 0.866, e = 1.5, at = { x: (W - 143.2) / 2, y: top / 2 - 14.7 / 2 - 3 };
+    var side = { r: 37.1 / 2, rx: 6.5, cy: top + 0.42 * front, xs: [-e - 1.4, W + e + 1.4] }, m = 0.1 * W;
+    var rr = 4.2, ry = side.cy - side.r - rr * 0.35, sw = 0.095 * W, rise = 0.95 * W;
+    var tw = sw * 0.8, hw = tw / 2, hl = hw * 17 / 8, th = tw * 1.3, hy1 = ry + rr * 0.55, hy0 = hy1 - hl, eyeY1 = hy0 - hw * 0.3, eyeY0 = eyeY1 - hw * 0.75;
+    var tab = { y0: eyeY0 + hw * 0.75 * 0.55 - th, y1: eyeY0 + hw * 0.75 * 0.55 }, base = tab.y0;
+    // inside: the lining strip 158.8 wide (x 87.3 to 246.1 of the piece): lid 241 to 395.6 (shown open, at the top), floor 74 to 171
+    var Wi = 158.8, band = 8, lid = 395.6 - 241, floor0 = lid + band, floor1 = floor0 + 171 - 74, rim = 8, mi = 0.08 * Wi;
+    function flip(a, aty) { return { x: -87.4 + 333.5 - a.x - a.w, y: aty + 395.6 - a.y - a.h, w: a.w, h: a.h }; }
+    return {
+      rh: 1000, layout: 2,
+      views: [
+        { key: 'outside', label: 'With its handle', win: { x0: side.xs[0] - sw * 0.75 - m, y0: base - rise - sw * 0.75 - m, x1: side.xs[1] + sw * 0.75 + m, y1: top + front + m } },
+        { key: 'inside', label: 'Inside', win: { x0: -rim - mi, y0: -mi, x1: Wi + rim + mi, y1: floor1 + rim + mi } }],
+      places: {
+        handle: { label: 'Handle', long: 'the top handle', view: 0, area: { x: at.x + 18, y: at.y + 1.8, w: 107.2, h: 11.1 }, n: 1, lines: 1, start: 7 },
+        inside: { label: 'Inside', long: 'the leather inside the bag', view: 1, area: flip({ x: 97, y: 84, w: 139, h: 77 }, floor0 - (395.6 - 171)), n: 2, lines: 1, start: 12 },
+        lid: { label: 'Inside the lid', long: 'the inside of the lid', view: 1, area: flip({ x: 102, y: 304, w: 129, h: 66 }, 0), n: 2, zone: 'z1', lines: 1, start: 12 }},
+      ink: function () { return 'straps'; },
+      art: function (K, g, v, t, s) {
+        var el = K.el, b = shades(t), sb = shades(s), sc = W / 250;
+        function rrect(x0, y0, x1, y1, a, c) {
+          return 'M' + fx(x0 + a) + ',' + fx(y0) + 'H' + fx(x1 - a) + 'Q' + fx(x1) + ',' + fx(y0) + ' ' + fx(x1) + ',' + fx(y0 + a) + 'V' + fx(y1 - c) + 'Q' + fx(x1) + ',' + fx(y1) + ' ' + fx(x1 - c) + ',' + fx(y1) +
+            'H' + fx(x0 + c) + 'Q' + fx(x0) + ',' + fx(y1) + ' ' + fx(x0) + ',' + fx(y1 - c) + 'V' + fx(y0 + a) + 'Q' + fx(x0) + ',' + fx(y0) + ' ' + fx(x0 + a) + ',' + fx(y0) + 'Z';
+        }
+        var smooth = K.grad([[0, sb[0]], [0.4, sb[1]], [1, sb[2]]], 0.6, 1);
+        function liso(d, fill) { K.leather(d, fill || smooth, null); el('path', { d: d, fill: 'none', stroke: s.edge, 'stroke-width': '.8', 'stroke-linejoin': 'round' }, K.g); }
+        function goldRivet(x, y, r) {
+          el('circle', { cx: fx(x + 0.3), cy: fx(y + 0.5), r: fx(r + 0.5), fill: '#000', opacity: '.32' }, g);
+          el('circle', { cx: fx(x), cy: fx(y), r: fx(r), fill: K.gold, stroke: '#5A4214', 'stroke-opacity': '.6', 'stroke-width': '.3' }, g);
+        }
+        if (v === 1) {
+          // Inside: the hair-on rim of the body round the mouth, the lid open behind (hair outside, smooth lining
+          // inside, with the handle's two rivets through it and the clasp plate near its tip) and the smooth floor.
+          var R = 0.3 * Wi, ee = 1.6;
+          el('ellipse', { cx: fx(Wi / 2), cy: fx(floor1 + rim), rx: fx(Wi * 0.62), ry: fx(0.04 * Wi), fill: K.shadow }, g);
+          var body = rrect(-rim, lid - band * 0.4, Wi + rim, floor1 + rim, rim, 1.6 * rim);
+          el('path', { d: body, fill: '#000', opacity: '.22', transform: 'translate(1.2 2.4)' }, g);
+          K.leather(body, K.grad([[0, b[0]], [0.45, b[1]], [1, b[2]]], 0.6, 1), t, { x: -rim, y: lid - band, w: Wi + 2 * rim, h: floor1 - lid + 2 * rim }, sc);
+          el('path', { d: body, fill: 'none', stroke: t.edge, 'stroke-width': '.8' }, g);
+          var outer = rrect(-ee, -ee, Wi + ee, lid + 0.5, R + ee, 0), inner = rrect(0, 0, Wi, lid, R, 0);
+          el('path', { d: outer, fill: '#000', opacity: '.25', transform: 'translate(1 2)' }, g);
+          K.leather(outer, K.grad([[0, b[0]], [0.45, b[1]], [1, b[2]]], 0.6, 1), t, { x: -ee, y: -ee, w: Wi + 2 * ee, h: lid + ee }, sc);
+          liso(inner);
+          el('rect', { x: 0, y: fx(lid - 5), width: fx(Wi), height: 5, fill: '#000', opacity: '.16' }, g);
+          [[246.1 - 113.8, 395.6 - 296.4], [246.1 - 219.7, 395.6 - 296.4]].forEach(function (q) { goldRivet(q[0], q[1], 2); });
+          var cx = 246.1 - 166.8, cy = 395.6 - 382.8;
+          el('rect', { x: fx(cx - 8), y: fx(cy - 4.5), width: 16, height: 9, rx: 1.6, fill: K.gold, stroke: '#5A4214', 'stroke-opacity': '.6', 'stroke-width': '.35' }, g);
+          [-1, 1].forEach(function (k) { goldRivet(cx + k * 5.4, cy, 1.3); });
+          var floor = rrect(0, floor0, Wi, floor1, 3, 3);
+          liso(floor);
+          el('path', { d: floor, fill: K.grad([[0, '#000', 0.42], [0.22, '#000', 0.08], [0.8, '#000', 0], [1, '#000', 0.18]], 0, 1) }, g);
+          el('path', { d: floor, fill: K.grad([[0, '#000', 0.3], [0.12, '#000', 0], [0.88, '#000', 0], [1, '#000', 0.3]], 1, 0) }, g);
+          return;
+        }
+        var r = 7, R2 = 20, y1 = top + front, fy = top + flap;
+        el('ellipse', { cx: fx(W / 2), cy: fx(y1 + 0.01 * W), rx: fx(W * 0.62), ry: fx(0.045 * W), fill: K.shadow }, g);
+        // the round smooth sides, seen edge-on
+        side.xs.forEach(function (x, i) {
+          var d = 'M' + fx(x) + ',' + fx(side.cy - side.r) + 'A' + side.rx + ',' + fx(side.r) + ' 0 1 ' + (i ? 1 : 0) + ' ' + fx(x) + ',' + fx(side.cy + side.r) + 'A' + fx(side.rx * 0.35) + ',' + fx(side.r) + ' 0 1 ' + (i ? 1 : 0) + ' ' + fx(x) + ',' + fx(side.cy - side.r) + 'Z';
+          el('path', { d: d, fill: '#000', opacity: '.25', transform: 'translate(.8 1.6)' }, g);
+          liso(d, K.grad([[0, sb[2]], [0.5, sb[1]], [1, sb[2]]], 1, 0));
+        });
+        // the body in the hair: the front, the lid on top and its flap down the front
+        var cara = 'M0,' + fx(top) + 'H' + fx(W) + 'V' + fx(y1 - r) + 'Q' + fx(W) + ',' + fx(y1) + ' ' + fx(W - r) + ',' + fx(y1) + 'H' + r + 'Q0,' + fx(y1) + ' 0,' + fx(y1 - r) + 'Z';
+        var k = 0.05 * W, lidD = 'M' + fx(-e + k) + ',2Q' + fx(-e + k) + ',0 ' + fx(k + 2) + ',0H' + fx(W - k - 2) + 'Q' + fx(W + e - k) + ',0 ' + fx(W + e - k) + ',2L' + fx(W + e) + ',' + fx(top) + 'H' + fx(-e) + 'Z';
+        var sol = 'M' + fx(-e) + ',' + fx(top) + 'H' + fx(W + e) + 'V' + fx(fy - R2) + 'Q' + fx(W + e) + ',' + fx(fy) + ' ' + fx(W + e - R2) + ',' + fx(fy) + 'H' + fx(R2 - e) + 'Q' + fx(-e) + ',' + fx(fy) + ' ' + fx(-e) + ',' + fx(fy - R2) + 'Z';
+        var hair = K.grad([[0, b[0]], [0.4, b[1]], [1, b[2]]], 0.6, 1), box = { x: -e, y: 0, w: W + 2 * e, h: y1 };
+        el('path', { d: cara, fill: '#000', opacity: '.22', transform: 'translate(1.2 2.4)' }, g);
+        K.leather(cara, hair, t, box, sc);
+        el('path', { d: cara, fill: '#000', opacity: '.06' }, g);
+        K.leather(lidD, K.grad([[0, b[0]], [1, b[1]]], 0, 1), t, box, sc);
+        el('path', { d: sol, fill: '#000', opacity: '.3', transform: 'translate(.8 2.2)' }, g);
+        K.leather(sol, hair, t, box, sc);
+        [cara, lidD].forEach(function (d) { el('path', { d: d, fill: 'none', stroke: t.edge, 'stroke-opacity': '.7', 'stroke-width': '.8', 'stroke-linejoin': 'round' }, g); });
+        // the smooth lining showing at the edge of the flap
+        var rimD = 'M' + fx(W + e) + ',' + fx(top) + 'V' + fx(fy - R2) + 'Q' + fx(W + e) + ',' + fx(fy) + ' ' + fx(W + e - R2) + ',' + fx(fy) + 'H' + fx(R2 - e) + 'Q' + fx(-e) + ',' + fx(fy) + ' ' + fx(-e) + ',' + fx(fy - R2) + 'V' + fx(top);
+        el('path', { d: rimD, fill: 'none', stroke: s.hex, 'stroke-width': 1.5, 'stroke-linejoin': 'round' }, g);
+        el('path', { d: rimD, fill: 'none', stroke: s.edge, 'stroke-width': '.6' }, g);
+        // the braided strap, ring to ring over the bag, on its gold hooks
+        var pts = [];
+        for (var i = 0; i <= 120; i++) {
+          var u = i / 120, cs = Math.cos(Math.PI * u), sn = Math.sin(Math.PI * u);
+          pts.push(fx((side.xs[0] + side.xs[1]) / 2 - (side.xs[1] - side.xs[0]) / 2 * Math.sign(cs) * Math.pow(Math.abs(cs), 0.8)) + ',' + fx(base - rise * Math.pow(sn, 0.8)));
+        }
+        var arc = 'M' + pts.join('L');
+        el('path', { d: arc, fill: 'none', stroke: '#000', 'stroke-opacity': '.25', 'stroke-width': fx(sw), transform: 'translate(1 2.5)' }, g);
+        el('path', { d: arc, fill: 'none', stroke: s.edge, 'stroke-width': fx(sw) }, g);
+        // (its links: blocks of smooth leather and of the hair, as in the workshop's photos)
+        var L = sw * 0.62;
+        el('path', { d: arc, fill: 'none', stroke: s.hex, 'stroke-width': fx(sw * 0.86) }, g);
+        el('path', { d: arc, fill: 'none', stroke: t.hex, 'stroke-width': fx(sw * 0.86), 'stroke-dasharray': fx(5 * L) + ' ' + fx(5 * L), 'stroke-dashoffset': fx(2.5 * L) }, g);
+        if (t.pelo !== 'vaca') el('path', { d: arc, fill: 'none', stroke: t.pelo === 'oro' ? '#D6AA48' : '#8A47C8', 'stroke-opacity': '.55', 'stroke-width': fx(sw * 0.25), 'stroke-dasharray': fx(0.4) + ' ' + fx(L * 1.3), 'stroke-linecap': 'round' }, g);
+        else el('path', { d: arc, fill: 'none', stroke: t.spot, 'stroke-width': fx(sw * 0.86), 'stroke-dasharray': fx(2 * L) + ' ' + fx(8 * L), 'stroke-dashoffset': fx(1.5 * L) }, g);
+        el('path', { d: arc, fill: 'none', stroke: '#000', 'stroke-opacity': '.45', 'stroke-width': fx(sw * 0.86), 'stroke-dasharray': '.7 ' + fx(L - 0.7) }, g);
+        el('path', { d: arc, fill: 'none', stroke: s.hi, 'stroke-opacity': '.45', 'stroke-width': fx(sw * 0.12), transform: 'translate(0 ' + fx(-sw * 0.25) + ')' }, g);
+        side.xs.forEach(function (x) {
+          var tabD = rrect(x - tw / 2, tab.y0 - 2, x + tw / 2, tab.y1, 1.5, 2.5);
+          liso(tabD);
+          goldRivet(x, (tab.y0 + tab.y1) / 2, 1.3);
+          el('rect', { x: fx(x - hw * 0.43), y: fx(eyeY0), width: fx(hw * 0.86), height: fx(eyeY1 - eyeY0), rx: 1.2, fill: 'none', stroke: K.gold, 'stroke-width': 1.3 }, g);
+          el('path', { d: 'M' + fx(x - hw * 0.3) + ',' + fx(hy0) + 'L' + fx(x - hw / 2) + ',' + fx(hy1 - hw / 2) + 'A' + fx(hw / 2) + ',' + fx(hw / 2) + ' 0 0 0 ' + fx(x + hw / 2) + ',' + fx(hy1 - hw / 2) + 'L' + fx(x + hw * 0.3) + ',' + fx(hy0) + 'Z',
+            fill: K.gold, stroke: '#5A4214', 'stroke-opacity': '.6', 'stroke-width': '.3' }, g);
+          el('circle', { cx: fx(x), cy: fx(ry), r: rr, fill: 'none', stroke: K.gold, 'stroke-width': 1.4 }, g);
+        });
+        // the gold turn clasp under the edge of the flap
+        var cw = 15, ch = 11, cy0 = fy - 3.5;
+        el('rect', { x: fx(W / 2 - cw / 2 + 0.5), y: fx(cy0 + 1.2), width: cw, height: ch, rx: 1.5, fill: '#000', opacity: '.3' }, g);
+        el('rect', { x: fx(W / 2 - cw / 2), y: fx(cy0), width: cw, height: ch, rx: 1.5, fill: K.gold, stroke: '#5A4214', 'stroke-opacity': '.6', 'stroke-width': '.35' }, g);
+        el('rect', { x: fx(W / 2 - 3.2), y: fx(cy0 + ch * 0.3), width: 6.4, height: fx(ch * 0.5), rx: 1.2, fill: K.metal, stroke: '#5A4214', 'stroke-opacity': '.7', 'stroke-width': '.3' }, g);
+        // the handle on the lid (raised: its shadow falls lower), smooth, with its two gold rivets
+        var hd = rrect(at.x, at.y, at.x + 143.2, at.y + 14.7, 7.35, 7.35);
+        el('path', { d: hd, fill: '#000', opacity: '.22', transform: 'translate(1 5)' }, g);
+        liso(hd);
+        [9.7, 133.5].forEach(function (x) { goldRivet(at.x + x, at.y + 7.35, 2); });
+      }
+    };
+  })();
+  var ASM = { dopp: DOPP, boho: BOHO_DRAW, trunk: BAUL_DRAW }[which];
 
   /* ---------- Layout: each piece in its own region, at its own scale ---------- */
   var RW = 1000, RH = 640, PAD = 40;   // a region (drawing units) and the room around the piece

@@ -255,7 +255,6 @@ window.VL_CONFIG = {
       "thumb": "/assets/img/np-hair-on-leather-trunk-bag-0-480.webp",
       "page": "/hair-on-leather-trunk-bag/",
       "colors": [
-        "Black",
         "Hair-on: white and gold",
         "Hair-on: brown and white",
         "Hair-on: multicolor"
