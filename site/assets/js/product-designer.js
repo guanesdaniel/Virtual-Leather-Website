@@ -254,9 +254,11 @@
           'font-family': f.family, 'font-weight': f.weight, 'font-size': (it.size * perMm(it.place) / .7 * f.scale).toFixed(1),
           opacity: empty ? .35 : .92 }, hit);
         node.textContent = empty ? 'Your name' : it.text;
-        var bb = node.getBBox(), bw = bb.width, r = room(it, it.y);
+        var bb = node.getBBox(), bw = bb.width, r = room(it, it.y), tb = pl(it.place).textBox ? pl(it.place).logoBox : null;
         // Too long for the place at this size: shrink it to fit (we tell the customer in the form).
         if (bw > r[0] * .96) fit = r[0] * .96 / bw;
+        // textBox: a text is held to the logoBox too (the workshop's limit for one engraving, the desk mat's).
+        if (tb && bw * fit > tb[0] * perMm(it.place)) fit = tb[0] * perMm(it.place) / bw;
         w = bw * fit; h = it.size * perMm(it.place) * fit;
       } else {
         var bx = boxOf(it), r2 = room(it, it.y), lb = pl(it.place).logoBox;

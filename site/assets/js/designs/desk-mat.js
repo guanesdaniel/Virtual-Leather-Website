@@ -29,7 +29,7 @@
     var m = dims(key), f = frame(key), a = MATS[key === 'custom' ? tierFor(m.w, m.h) : key].area;
     var bw = Math.min(a.w, m.w - 2 * EDGE), bh = Math.min(a.h, m.h - 2 * EDGE);
     return { zone: { x: f.x + EDGE * K, y: f.y + EDGE * K, w: f.W - 2 * EDGE * K, h: f.H - 2 * EDGE * K }, perMm: K,
-      logo: [15, Math.min(bw, bh), 70], logoBox: [bw, bh] };
+      logo: [15, Math.min(bw, bh), 70], logoBox: [bw, bh], textBox: true };
   }
   function cm(mm) { return String(Math.round(mm) / 10).replace(/\.0$/, ''); }
   var mid = place('medium');
@@ -72,7 +72,7 @@
       pad: {
         label: 'Mat', long: 'the mat',
         zone: mid.zone, perMm: K,
-        text: [8, 60, 20], logo: mid.logo, logoBox: mid.logoBox
+        text: [8, 60, 20], logo: mid.logo, logoBox: mid.logoBox, textBox: true
       }
     },
     // Draws the desk and the mat into g. t = the leather tone; h.size = the size chosen.
