@@ -228,7 +228,6 @@
       "main": true,
       "image": "https://virtualleather.net/assets/img/np-hair-on-leather-trunk-bag-0-480.webp",
       "colors": [
-        "Black",
         "Hair-on: white and gold",
         "Hair-on: brown and white",
         "Hair-on: multicolor"
@@ -311,7 +310,8 @@
         "Dark Brown",
         "Black",
         "Hair-on: white and gold",
-        "Hair-on: brown and white"
+        "Hair-on: brown and white",
+        "Hair-on: multicolor"
       ]
     },
     "900000008": {

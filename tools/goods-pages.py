@@ -28,16 +28,16 @@ G = [
   faq=[('Can I engrave the hair-on tote?', "The laser engraves smooth leather, not hair. On a hair-on tote we engrave the smooth leather parts; we'll show you where in your design proof.")],
   category='Apparel & Accessories > Handbags, Wallets & Cases > Handbags', title='Personalized Leather Tote Bag', meta='Full-grain leather tote bag with braided handles, engraved with your name or initials. See a live preview before you order.'),
  dict(key='trunk', id='900000002', slug='hair-on-leather-trunk-bag', what='trunk bag', eyebrow='Bags', h1='Hair-on leather trunk bag',
-  lead='A structured shoulder bag in hair-on cowhide with a braided leather strap, personalized with a name or a phrase engraved on the leather inside and on its handle.',
-  facts=[('Finish', 'Hair-on cowhide outside, smooth leather inside'), ('Strap', 'Braided leather shoulder strap and a top handle')],
-  colors=['black'] + HAIR, where='on the leather inside the bag, and on its top handle', good='A statement bag, a birthday or an anniversary',
-  faq=[('Where does the engraving go?', 'Inside the bag, on its smooth leather lining, and on the top handle: a hidden message only its owner sees.')],
+  lead='A structured shoulder bag in hair-on cowhide with a braided leather strap, personalized with a name or a phrase engraved on its top handle, inside the bag or inside its lid.',
+  facts=[('Finish', 'Hair-on cowhide outside, smooth leather handle, sides and lining'), ('Strap', 'Braided leather shoulder strap on gold hooks, and a top handle')],
+  colors=HAIR, accent=('The bag', 'Handle, sides and strap'), where='on its top handle, inside the bag, or inside its lid', good='A statement bag, a birthday or an anniversary',
+  faq=[('Where does the engraving go?', 'On the smooth leather top handle, where everyone sees it, or inside: on the lining at the bottom of the bag or inside the lid, a hidden message only its owner sees.')],
   category='Apparel & Accessories > Handbags, Wallets & Cases > Handbags', title='Hair-On Cowhide Leather Trunk Bag', meta='Hair-on cowhide trunk bag with a braided strap, personalized with a phrase engraved inside. See a live preview.'),
  dict(key='boho', id='900000003', slug='boho-leather-bag', what='boho bag', eyebrow='Bags', h1='Boho leather bag',
   lead='A soft, slouchy shoulder bag in full-grain leather or hair-on cowhide, with a leather tag engraved with a name or initials.',
   facts=[('Style', 'Soft and slouchy, worn on the shoulder'), ('Personalization', 'A name or initials on its leather tag')],
-  colors=LEATHER + HAIR, where='on the leather tag that hangs from the bag', good='Everyday use and a gift for her',
-  faq=[('Is it engraved on the bag itself?', 'The engraving goes on the leather tag that hangs from the bag, so the bag itself stays clean.')],
+  colors=LEATHER + HAIR, where='on the leather tag folded over the top edge of the bag, at the front', good='Everyday use and a gift for her',
+  faq=[('Is it engraved on the bag itself?', 'The engraving goes on the leather tag folded over the top edge of the bag, at the front, so the bag itself stays clean. On a hair-on bag the tag is smooth tan leather.')],
   category='Apparel & Accessories > Handbags, Wallets & Cases > Handbags', title='Boho Leather Shoulder Bag with Engraved Tag', meta='Soft boho shoulder bag in full-grain leather or hair-on cowhide, with an engraved tag. See a live preview.'),
  dict(key='halfmoon', id='900000004', slug='half-moon-leather-bag', what='half-moon bag', eyebrow='Bags', h1='Personalized half-moon leather bag',
   lead='A crossbody half-moon bag with a braided strap, engraved with a name on its flap and a phrase along its body. In smooth leather or hair-on cowhide.',
@@ -51,10 +51,10 @@ G = [
   faq=[('How do you make it fit my laptop?', 'Write your laptop model (for example "MacBook Air 13 M2") in "Anything else?" when you design it. We cut the sleeve to its size and confirm it in your design proof.')],
   category='Electronics > Electronics Accessories > Computer Accessories > Laptop Cases', title='Personalized Leather Laptop Sleeve', meta='Leather laptop sleeve made to fit your laptop, engraved with your name or logo. See a live preview before you order.'),
  dict(key='dopp', id='900000007', slug='leather-dopp-kit', what='dopp kit', eyebrow='Travel', h1='Personalized leather dopp kit',
-  lead='A zip toiletry bag in full-grain leather with a carry strap, engraved with a name or initials on its side and its strap.',
-  facts=[('Size', 'About 26 × 13 × 13 cm'), ('Closure', 'Zip along the top, with a leather carry strap')],
-  colors=LEATHER + ['hairwhite', 'haircow'], where='on the side of the bag and on its carry strap', good='Travel, groomsmen, Father\'s Day or a birthday',
-  faq=[], category='Luggage & Bags > Toiletry Bags', title='Personalized Leather Dopp Kit & Toiletry Bag', meta='Leather dopp kit (toiletry bag) engraved with a name or initials. See a live preview before you order.'),
+  lead='A zip toiletry bag in full-grain leather with a carry strap, engraved with a name or initials on either side and on its strap.',
+  facts=[('Size', 'About 21 × 9 × 9 cm (8.3 × 3.5 × 3.5 in)'), ('Closure', 'Zip along the top, with a leather carry strap')],
+  colors=LEATHER + HAIR, accent=('The bag', 'The strap', 'Strap'), where='on either side of the bag and on its carry strap', good='Travel, groomsmen, Father\'s Day or a birthday',
+  faq=[('Can I engrave the hair-on dopp kit?', 'The laser engraves smooth leather, not hair. On a hair-on dopp kit we engrave its smooth leather strap, which you can have in tan, dark brown or black.')], category='Luggage & Bags > Toiletry Bags', title='Personalized Leather Dopp Kit & Toiletry Bag', meta='Leather dopp kit (toiletry bag) engraved with a name or initials. See a live preview before you order.'),
  dict(key='passport', id='900000008', slug='leather-passport-holder', what='passport holder', eyebrow='Travel', h1='Personalized leather passport holder',
   lead='A leather passport cover for one or two passports, engraved with names, a world map, initials or your own design, front and back.',
   facts=[('Sizes', 'Single, for one passport, or double, for two'), ('Closure', 'A leather strap with a snap')],
@@ -149,10 +149,32 @@ def page(g):
 '''
         num += 1
     cols = g['colors']
-    col_fs = f'''          <fieldset class="card panel">
+    opts = lambda name, cs, on: '\n'.join(f'              <label class="opt"><input type="radio" name="{name}" value="{c}"{" checked" if c == on else ""}><span><i class="swatch" style="background:{COL[c][1]}"></i>{COL[c][0]}</span></label>' for c in cs)
+    acc = g.get('accent')
+    if acc:
+        # a second tone (the dopp kit's strap): it starts as the body's, as the workshop makes it
+        col_fs = f'''          <fieldset class="card panel">
+            <legend><span class="num">{num}</span> Choose your leather tones</legend>
+            <fieldset class="option-group">
+              <legend>{acc[0]}</legend>
+              <div class="options">
+{opts('main', cols, cols[0])}
+              </div>
+            </fieldset>
+            <fieldset class="option-group" style="margin-bottom:0">
+              <legend>{acc[1]}</legend>
+              <div class="options">
+{opts('straps', LEATHER, cols[0] if cols[0] in LEATHER else 'tan')}
+              </div>
+            </fieldset>
+          </fieldset>
+
+'''
+    else:
+        col_fs = f'''          <fieldset class="card panel">
             <legend><span class="num">{num}</span> Choose your leather</legend>
             <div class="options">
-''' + '\n'.join(f'              <label class="opt"><input type="radio" name="main" value="{c}"{" checked" if i == 0 else ""}><span><i class="swatch" style="background:{COL[c][1]}"></i>{COL[c][0]}</span></label>' for i, c in enumerate(cols)) + '''
+{opts('main', cols, cols[0])}
             </div>
           </fieldset>
 

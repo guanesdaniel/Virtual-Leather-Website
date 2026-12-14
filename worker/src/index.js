@@ -66,12 +66,12 @@ const ITEM_SPOTS = {
   'desk-pad-mediano-70-40': { pad: '1' },
   'desk-pad-grande-80-40': { pad: '1' },
   'bolso-tote': { front: '1' },
-  'bolso-baul': { handle: '1', inside: '2' },
+  'bolso-baul': { handle: '1', inside: '2', lid: '2' },
   'bolso-boho': { tag: '1' },
   'bolso-media-luna': { body: '1', front: '2' },
   'estuche-de-portatil': { front: '1' },
   'estuche-de-ipad': { front: '1' },
-  'traveldopp': { body: '1', strap: '2' },
+  'traveldopp': { body: '1', back: '1', strap: '2' },
   'portapasaporte': { front: '1', back: '2' },
   'portapasaporte-sencillo': { front: '1', back: '2' },
   'tarjetero': { flap: '1' },
@@ -81,6 +81,10 @@ const ITEM_SPOTS = {
   'caja-multifuncional': { base: '1' },
   'sobre-grande': { front: '1' }
 };
+// A place that is another zone of its piece (MarketCenter's catalogue "zonas"): the dopp kit's back side is zone z1
+// ("Atrás") of its body piece, inside the trunk bag's lid zone z1 ("Tapa por dentro") of its lining; without a zone, a
+// spot is the piece's main area.
+const ITEM_ZONES = { 'traveldopp': { back: 'z1' }, 'bolso-baul': { lid: 'z1' } };
 const SIZES = ['small', 'medium', 'large'];
 // The apron extras sold in the shop (Ecwid product ids), as MarketCenter names them.
 const EXTRA_IDS = { 619483308: 'opener', 688211109: 'wings', 619498559: 'grease' };
@@ -252,6 +256,8 @@ function cleanItem(a, env) {
   const spots = (Array.isArray(a.spots) ? a.spots : []).slice(0, 8).map((p) => {
     if (!p || !Object.prototype.hasOwnProperty.call(places, p.place) || (p.mode !== 'text' && p.mode !== 'logo') || !p.mm) return null;
     const o = { spot: places[p.place], mode: p.mode, mm: { h: dec(p.mm.h), w: dec(p.mm.w) } };
+    const zone = (ITEM_ZONES[a.product] || {})[p.place];
+    if (zone) o.zone = zone;
     if (p.mode === 'text') { o.text = str(p.text, 200) || ''; o.font = str(p.font, 30); o.mm.font = dec(p.mm.font); }
     else { o.logoUrl = cloud(p.logoUrl); o.inkCropped = !!(o.logoUrl && p.inkCropped); }
     return o;
