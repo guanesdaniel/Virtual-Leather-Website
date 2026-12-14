@@ -348,7 +348,7 @@ def page(g):
 </section>
 
 {tag}
-<script src="/assets/js/product-designer.js?v=8" defer></script>
+<script src="/assets/js/product-designer.js?v=9" defer></script>
 '''
 
 for g in G:
