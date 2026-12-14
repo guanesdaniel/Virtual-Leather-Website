@@ -33,7 +33,7 @@
       {
         "@type": "PropertyValue",
         "name": "Personalization",
-        "value": "Laser engraved names, initials, phrases or logos on the right-hand side of the mat, in an area about 22 to 30 cm wide depending on the size"
+        "value": "Laser engraved names, initials, phrases or logos anywhere on the mat; each engraving can be up to about 22 × 20 cm on the small mat and 30 × 23 cm on the large"
       }
     ],
     "offers": {
@@ -80,8 +80,8 @@
       <p class="pdp-price-note">Engraving included.</p>
 
       <dl class="pdp-size">
-        <div><dt>Sizes</dt><dd>62 × 35, 70 × 40 or 80 × 40 cm (about 24 × 14, 28 × 16 or 31 × 16 in)</dd></div>
-        <div><dt>Engraving</dt><dd>On the right-hand side, where your keyboard and mouse don&#x27;t cover it</dd></div>
+        <div><dt>Sizes</dt><dd>62 × 35, 70 × 40 or 80 × 40 cm (about 24 × 14, 28 × 16 or 31 × 16 in), or your own size up to 80 × 40 cm</dd></div>
+        <div><dt>Engraving</dt><dd>Anywhere on the mat: drag your name or logo where you want it</dd></div>
         <div><dt>Good for</dt><dd>A home office, a new job, a graduation or a business gift</dd></div>
       </dl>
       <p class="pdp-colours"><span class="swatch" style="background:#b5592f" aria-hidden="true"></span><span class="swatch" style="background:#5b3c35" aria-hidden="true"></span><span class="swatch" style="background:#262322" aria-hidden="true"></span> Tan, dark brown or black</p>
@@ -104,7 +104,7 @@
           <p>Tracked shipping is free to the US and $15 per order to Europe. For US orders, import duties are included: we pay them before your order leaves Colombia, so there's nothing to pay on delivery.</p>
         </div></details>
         <details><summary>Where we engrave it</summary><div>
-          <p>We engrave it on the right-hand side of the mat, in an area about 22 to 30 cm wide depending on the size. You can add a text, an image or logo, or both: they're all included.</p>
+          <p>We engrave it anywhere on the mat; each engraving can be up to about 22 × 20 cm on the small mat and 30 × 23 cm on the large. You can add a text, an image or logo, or both: they're all included.</p>
         </div></details>
       </div>
     </div>
@@ -137,6 +137,20 @@
               <label class="opt"><input type="radio" name="size" value="small"><span>Small · {{price 900000005 Small}}<small>62 × 35 cm</small></span></label>
               <label class="opt"><input type="radio" name="size" value="medium" checked><span>Medium · {{price 900000005 Medium}}<small>70 × 40 cm</small></span></label>
               <label class="opt"><input type="radio" name="size" value="large"><span>Large · {{price 900000005 Large}}<small>80 × 40 cm</small></span></label>
+              <label class="opt"><input type="radio" name="size" value="custom"><span>Custom size<small>Up to 80 × 40 cm</small></span></label>
+            </div>
+            <div class="pd-custom" id="pd-custom" hidden>
+              <div class="two-col">
+                <div class="field">
+                  <label for="pd-cw">Width (cm)</label>
+                  <input id="pd-cw" type="number" inputmode="decimal" min="30" max="80" step="0.5">
+                </div>
+                <div class="field">
+                  <label for="pd-ch">Height (cm)</label>
+                  <input id="pd-ch" type="number" inputmode="decimal" min="20" max="40" step="0.5">
+                </div>
+              </div>
+              <p class="hint" id="pd-custom-note" aria-live="polite">Any size from 30 × 20 cm up to 80 × 40 cm.</p>
             </div>
           </fieldset>
 
@@ -235,6 +249,7 @@
     </div>
     <div class="faq">
       <details><summary>Which size should I choose?</summary><div><p>Measure the space on your desk in front of your chair. The small mat (62 × 35 cm) fits a keyboard and a mouse; the medium (70 × 40 cm) and large (80 × 40 cm) leave room for a laptop or a notebook as well.</p></div></details>
+      <details><summary>Can you make it in my own size?</summary><div><p>Yes. Choose &quot;Custom size&quot; and type the width and height you need, up to 80 × 40 cm. We cut it from the smallest standard mat it fits in, and it costs the same as that mat.</p></div></details>
       <details><summary>Is it real leather?</summary><div><p>Yes. It's full-grain cowhide from {{site.madeIn}}: the strongest grade, which keeps its natural marks and darkens into a patina with use.</p></div></details>
       <details><summary>How much is it, and is shipping included?</summary><div><p>{{price 900000005}}, with your engraving included. Shipping is free to the US, and we pay the US import duties before it leaves Colombia, so there's nothing more to pay on delivery. To Europe, shipping is $15 per order.</p></div></details>
       <details><summary>Will I see my design before you make it?</summary><div><p>Yes. Before we engrave it, we send you a design proof by email or WhatsApp. We only start once you approve it.</p></div></details>
@@ -256,5 +271,5 @@
   </div>
 </section>
 
-<script src="/assets/js/designs/desk-mat.js?v=1" defer></script>
-<script src="/assets/js/product-designer.js?v=7" defer></script>
+<script src="/assets/js/designs/desk-mat.js?v=2" defer></script>
+<script src="/assets/js/product-designer.js?v=8" defer></script>

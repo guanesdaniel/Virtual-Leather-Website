@@ -14,10 +14,12 @@ LEATHER = ['tan', 'brown', 'black']; HAIR = ['hairwhite', 'haircow', 'hairmulti'
 G = [
  dict(key='deskmat', script='desk-mat.js', id='900000005', slug='leather-desk-mat', what='desk mat', eyebrow='Office', h1='Personalized leather desk mat',
   lead='One piece of full-grain leather for your desk, in the size that fits it, engraved with your name, initials or logo. It protects the desk, gives the mouse a smooth surface and rolls up with a leather strap.',
-  facts=[('Sizes', '62 × 35, 70 × 40 or 80 × 40 cm (about 24 × 14, 28 × 16 or 31 × 16 in)'), ('Engraving', "On the right-hand side, where your keyboard and mouse don't cover it")],
+  facts=[('Sizes', '62 × 35, 70 × 40 or 80 × 40 cm (about 24 × 14, 28 × 16 or 31 × 16 in), or your own size up to 80 × 40 cm'), ('Engraving', 'Anywhere on the mat: drag your name or logo where you want it')],
+  custom=True,
   colors=LEATHER, sizes=[('small', 'Small', 'Small', '62 × 35 cm', False), ('medium', 'Medium', 'Medium', '70 × 40 cm', True), ('large', 'Large', 'Large', '80 × 40 cm', False)],
-  where='on the right-hand side of the mat, in an area about 22 to 30 cm wide depending on the size', good='A home office, a new job, a graduation or a business gift',
-  faq=[('Which size should I choose?', 'Measure the space on your desk in front of your chair. The small mat (62 × 35 cm) fits a keyboard and a mouse; the medium (70 × 40 cm) and large (80 × 40 cm) leave room for a laptop or a notebook as well.')],
+  where='anywhere on the mat; each engraving can be up to about 22 × 20 cm on the small mat and 30 × 23 cm on the large', good='A home office, a new job, a graduation or a business gift',
+  faq=[('Which size should I choose?', 'Measure the space on your desk in front of your chair. The small mat (62 × 35 cm) fits a keyboard and a mouse; the medium (70 × 40 cm) and large (80 × 40 cm) leave room for a laptop or a notebook as well.'),
+       ('Can you make it in my own size?', 'Yes. Choose "Custom size" and type the width and height you need, up to 80 × 40 cm. We cut it from the smallest standard mat it fits in, and it costs the same as that mat.')],
   category='Office Supplies > Office Desk Accessories > Desk Pads & Blotters', title='Personalized Leather Desk Mat & Desk Pad', meta='Full-grain leather desk mat in 3 sizes, engraved with your name or logo. See a live preview before you order.'),
  dict(key='tote', id='900000001', slug='leather-tote-bag', what='tote bag', eyebrow='Bags', h1='Personalized leather tote bag',
   lead='A roomy everyday tote in full-grain leather with braided handles, engraved with a name, initials or a short phrase. Also made in hair-on cowhide.',
@@ -109,9 +111,23 @@ def page(g):
         size_fs = f'''          <fieldset class="card panel">
             <legend><span class="num">{num}</span> Choose the size</legend>
             <div class="options style-opts">
-''' + '\n'.join(f'              <label class="opt"><input type="radio" name="size" value="{v}"{" checked" if c else ""}><span>{l} · {{{{price {pid} {t}}}}}<small>{esc(sm)}</small></span></label>' for v, l, t, sm, c in sizes) + '''
+''' + '\n'.join(f'              <label class="opt"><input type="radio" name="size" value="{v}"{" checked" if c else ""}><span>{l} · {{{{price {pid} {t}}}}}<small>{esc(sm)}</small></span></label>' for v, l, t, sm, c in sizes) + (f'''
+              <label class="opt"><input type="radio" name="size" value="custom"><span>Custom size<small>Up to 80 × 40 cm</small></span></label>''' if g.get('custom') else '') + '''
             </div>
-          </fieldset>
+''' + ('''            <div class="pd-custom" id="pd-custom" hidden>
+              <div class="two-col">
+                <div class="field">
+                  <label for="pd-cw">Width (cm)</label>
+                  <input id="pd-cw" type="number" inputmode="decimal" min="30" max="80" step="0.5">
+                </div>
+                <div class="field">
+                  <label for="pd-ch">Height (cm)</label>
+                  <input id="pd-ch" type="number" inputmode="decimal" min="20" max="40" step="0.5">
+                </div>
+              </div>
+              <p class="hint" id="pd-custom-note" aria-live="polite">Any size from 30 × 20 cm up to 80 × 40 cm.</p>
+            </div>
+''' if g.get('custom') else '') + '''          </fieldset>
 
 '''
         num += 1
@@ -134,7 +150,7 @@ def page(g):
     sum_size = f'              <dt>Size</dt><dd id="pd-sum-size">{esc(first_size)}</dd>\n' if sizes else ''
     faq_extra = '\n'.join(f'      <details><summary>{esc(q)}</summary><div><p>{esc(a)}</p></div></details>' for q, a in g['faq'])
     script = g.get('script')
-    tag = f'<script src="/assets/js/designs/{script}?v=1" defer></script>' if script else f'<script src="/assets/js/designs/goods.js?v=1" data-goods="{g["key"]}" defer></script>'
+    tag = f'<script src="/assets/js/designs/{script}?v=2" defer></script>' if script else f'<script src="/assets/js/designs/goods.js?v=1" data-goods="{g["key"]}" defer></script>'
     header = {
         'ogImage': p['image'], 'ogImageAlt': p['imageAlt'],
         'title': f"{g['title']} | Virtual Leather", 'description': f"{g['meta']} {{{{price {pid}}}}}.",
@@ -332,7 +348,7 @@ def page(g):
 </section>
 
 {tag}
-<script src="/assets/js/product-designer.js?v=7" defer></script>
+<script src="/assets/js/product-designer.js?v=8" defer></script>
 '''
 
 for g in G:
