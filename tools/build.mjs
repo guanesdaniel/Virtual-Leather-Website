@@ -520,7 +520,8 @@ function productFacts(p) {
     'Tan, dark brown or black leather, with pockets and straps in a matching or contrasting color', 'Free live preview online, then a design proof to approve before we start', 'Made in 1 to 3 days after you approve, then tracked shipping (3 to 5 days to the US)', 'Free shipping to the US with import duties paid (nothing to pay on delivery); $15 per order to Europe', AFTERCARE, ...(p.id === '619501025' ? [SPLIT_USE] : [])];
   if (p.stripeOnly) return ['Full-grain Colombian cowhide, handmade', ...(p.colors && p.colors.some((c) => /^Hair-on/.test(c)) ? ['Also in hair-on cowhide'] : []),
     'Personalized with your name, initials, a phrase or your logo, included', 'Design proof to approve before we start',
-    'Made in 1 to 3 days after you approve, then tracked shipping (3 to 5 days to the US)', AFTERCARE];
+    'Made in 1 to 3 days after you approve, then tracked shipping (3 to 5 days to the US)',
+    ...(p.addOn ? ['Sold as an add-on: order it together with an apron, bag or case'] : ['Free US shipping on orders of $150 or more']), AFTERCARE];
   if (p.group === 'more') return ['Full-grain Colombian cowhide, 1.6 mm thick, handmade', 'Personalized with your name, phrase or logo',
     'Design proof to approve before we start', 'Made in 1 to 3 days after you approve, then tracked shipping (3 to 5 days to the US)', 'Free shipping to the US with import duties paid (nothing to pay on delivery); $15 per order to Europe', AFTERCARE];
   return ['Shipped from Colombia with tracking', 'Ships free with your order'];
@@ -680,6 +681,7 @@ const pub = {
     thumb: `/assets/img/${p.image || `p-${p.id}`}-${images[p.image || `p-${p.id}`].widths[0]}.webp` }, p.designer ? { designer: p.designer } : {}, p.page ? { page: p.page } : {},
     EXTRA_COLORS[p.id] || p.colors ? { colors: EXTRA_COLORS[p.id] || p.colors } : {},
     p.stripeOnly ? { stripeOnly: true } : {},
+    p.addOn ? { addOn: true } : {},
     choicesOf(p) ? { choices: choicesOf(p) } : {})])),
 };
 // The price list the order Worker charges from at checkout (worker/src/stripe.js): it reads this published copy, so
@@ -690,7 +692,8 @@ await fs.writeFile(path.join(outDir, 'assets/data/catalog.json'), JSON.stringify
   currency: site.currency, shipping: site.shipping || null,
   products: Object.fromEntries([...allProducts.map((p) => [p.id, { name: p.name, price: p.price, group: p.group,
     // Only the main products are shipped as parcels; the extras travel with them (Ecwid: "doesn't require shipping").
-    ships: p.group !== 'extras', image: imgUrl(p.image || `p-${p.id}`, false),
+    // main: an order needs at least one (extras and add-ons like the keyring aren't sold on their own).
+    ships: p.group !== 'extras', main: p.group !== 'extras' && !p.addOn, image: imgUrl(p.image || `p-${p.id}`, false),
     ...(choicesOf(p) ? { choices: choicesOf(p) } : {}),
     ...(EXTRA_COLORS[p.id] || p.colors ? { colors: EXTRA_COLORS[p.id] || p.colors } : {}) }]),
     ...(site.extraEngravingProductId ? [[String(site.extraEngravingProductId), { name: 'Extra engraving', price: priceOf('engraving'), group: 'engraving', ships: false }]] : [])]),

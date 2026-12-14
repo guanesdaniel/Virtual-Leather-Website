@@ -257,12 +257,22 @@
     try { z = localStorage.getItem('vl_ship_zone'); } catch (e) {}
     return z === 'europe' || z === 'world' ? z : guessZone();
   }
+  // Same rules as the Worker (worker/src/stripe.js shippingFor): the zone's rate plus the small-order charge.
+  function smallFee(total) {
+    var t = ((C.shipping || {}).smallOrder || []).filter(function (r) { return total < Number(r.under); })[0];
+    return t ? Number(t.add) || 0 : 0;
+  }
+  function freeFrom() {
+    var tiers = (C.shipping || {}).smallOrder || [];
+    return tiers.length ? Number(tiers[tiers.length - 1].under) : 0;
+  }
+  function shipsIn(v) { return v.items.some(function (it) { var p = product(it.product.id); return p && p.group !== 'extras' && p.group !== 'engraving'; }); }
+  function hasMain(v) { return v.items.some(function (it) { var p = product(it.product.id); return p && p.group !== 'extras' && p.group !== 'engraving' && !p.addOn; }); }
   function shippingFor(v, zone) {
     var S = C.shipping || {}, z = S[zone] || { rate: 0 };
-    var ships = v.items.some(function (it) { var p = product(it.product.id); return p && p.group !== 'extras' && p.group !== 'engraving'; });
-    if (!ships || !z.rate) return 0;
-    if (z.freeOver != null && v.total >= z.freeOver) return 0;
-    return Number(z.rate) || 0;
+    if (!shipsIn(v)) return 0;
+    var rate = z.freeOver != null && v.total >= z.freeOver ? 0 : Number(z.rate) || 0;
+    return rate + smallFee(v.total);
   }
   function renderCart() {
     if (!page) return;
@@ -292,6 +302,14 @@
     $('[data-cart-subtotal]', page).textContent = money(v.total);
     $('[data-cart-shipping]', page).textContent = ship ? money(ship) : 'Free';
     $('[data-cart-total]', page).textContent = money(v.total + ship);
+    // How far from free shipping (the small-order charge), and extras on their own can't be checked out.
+    var main = hasMain(v), more = freeFrom() - v.total, hint = $('[data-cart-free]', page), go = $('[data-checkout]', page);
+    if (hint) {
+      hint.textContent = !main ? 'Extras like the bottle opener, wings, care grease and keyring are sold with an apron, bag or case. Add one to check out.'
+        : smallFee(v.total) ? 'Add ' + money(more) + ' more for free shipping' + (zone === 'europe' ? ' (Europe: $15 per order)' : '') + '.' : '';
+      hint.hidden = !hint.textContent;
+    }
+    if (go && !go.getAttribute('data-busy')) go.disabled = !main;
   }
   // After main.js has run (it keeps the saved designs, for the "Edit design" links).
   if (page) document.addEventListener('DOMContentLoaded', function () {
@@ -311,7 +329,7 @@
       var v = view(read());
       if (!v.items.length || go.disabled) return;
       if (!C.orderWorker || !window.fetch) { status.textContent = 'Sorry, checkout is not available right now. Please order on WhatsApp.'; return; }
-      go.disabled = true;
+      go.disabled = true; go.setAttribute('data-busy', '1');
       status.textContent = 'Opening our secure checkout…';
       VL.localStore.page({ type: 'CHECKOUT_ADDRESS' });
       var keys = {}, all = {};
@@ -331,7 +349,7 @@
           location.href = j.url;
         })
         .catch(function (err) {
-          go.disabled = false;
+          go.disabled = false; go.removeAttribute('data-busy');
           status.textContent = err && /price|product/.test(err.message) ?
             'Something in your cart has changed. Please remove it and add it again, or message us on WhatsApp.' :
             'Sorry, we couldn\'t open the checkout. Please try again in a moment, or order on WhatsApp.';

@@ -37,6 +37,21 @@ window.VL_CONFIG = {
   "extraEngravingPrice": 5,
   "checkout": "ecwid",
   "shipping": {
+    "_smallOrder": "Orders under the last 'under' pay the first matching 'add' on top of the zone rate (Daniel, 14 Dec 2026: free from $150, never ship at a loss; a parcel costs about $70).",
+    "smallOrder": [
+      {
+        "under": 50,
+        "add": 45
+      },
+      {
+        "under": 100,
+        "add": 35
+      },
+      {
+        "under": 150,
+        "add": 15
+      }
+    ],
     "world": {
       "rate": 0,
       "freeOver": null
@@ -444,7 +459,8 @@ window.VL_CONFIG = {
       "colors": [
         "Tan"
       ],
-      "stripeOnly": true
+      "stripeOnly": true,
+      "addOn": true
     }
   }
 };

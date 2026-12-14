@@ -65,12 +65,17 @@ function linePrice(p, options) {
   }
   return Number(p.price);
 }
-// Shipping for the order: the zone's rate when something in it ships as a parcel, unless the order reaches freeOver.
+// Shipping for the order: the zone's rate when something in it ships as a parcel (unless the order reaches freeOver),
+// plus the small-order charge (shipping.smallOrder: the first { under, add } the subtotal is under). Same as cart.js.
+export function smallOrderFee(cat, subtotal) {
+  const t = ((cat.shipping || {}).smallOrder || []).find((r) => subtotal < Number(r.under));
+  return t ? Number(t.add) || 0 : 0;
+}
 export function shippingFor(cat, zone, subtotal, ships) {
   const z = (cat.shipping || {})[zone] || { rate: 0 };
-  if (!ships || !z.rate) return 0;
-  if (z.freeOver != null && subtotal >= Number(z.freeOver)) return 0;
-  return Number(z.rate) || 0;
+  if (!ships) return 0;
+  const rate = z.freeOver != null && subtotal >= Number(z.freeOver) ? 0 : Number(z.rate) || 0;
+  return rate + smallOrderFee(cat, subtotal);
 }
 // What the customer sees under a line on Stripe's page: its leathers, size and design ref.
 function details(options) {
@@ -130,9 +135,11 @@ export async function createCheckout(req, env, h, deps) {
     Object.keys(it.options && typeof it.options === 'object' ? it.options : {}).slice(0, 15).forEach((k) => { options[s(k, 80)] = s(it.options[k], 4000); });
     const price = linePrice(p, options);
     if (!(price > 0)) return json({ error: 'price ' + id }, 400, h);
-    lines.push({ id, name: p.name, price, qty: Math.max(1, Math.min(50, parseInt(it.quantity, 10) || 1)), options, ships: !!p.ships, image: p.image });
+    lines.push({ id, name: p.name, price, qty: Math.max(1, Math.min(50, parseInt(it.quantity, 10) || 1)), options, ships: !!p.ships, main: p.main == null ? !!p.ships : !!p.main, image: p.image });
   }
   if (!lines.length) return json({ error: 'empty' }, 400, h);
+  // Extras and add-ons (opener, wings, grease, keyring) are sold only with an apron, bag or case.
+  if (!lines.some((l) => l.main)) return json({ error: 'add-on only' }, 400, h);
   const zone = b.zone === 'europe' ? 'europe' : 'world';
   const subtotal = lines.reduce((t, l) => t + l.price * l.qty, 0);
   const shipping = shippingFor(cat, zone, subtotal, lines.some((l) => l.ships));
@@ -154,7 +161,7 @@ export async function createCheckout(req, env, h, deps) {
       display_name: shipping ? 'Tracked shipping (FedEx or DHL)' : 'Free tracked shipping (FedEx or DHL)',
       delivery_estimate: { minimum: { unit: 'business_day', value: days[0] }, maximum: { unit: 'business_day', value: days[1] } } } }],
     custom_text: {
-      shipping_address: { message: zone === 'europe' ? 'Shipping outside Europe? Go back to your cart and choose "the rest of the world" (free shipping).'
+      shipping_address: { message: zone === 'europe' ? 'Shipping outside Europe? Go back to your cart and choose "the rest of the world".'
         : 'Shipping to Europe or the UK? Go back to your cart and choose Europe.' },
       submit: { message: proof ? 'You\'ll get a design proof to approve before we make anything.' : 'We\'ll email you the tracking number when your order ships.' }
     },
