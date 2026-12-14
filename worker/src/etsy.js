@@ -228,7 +228,9 @@ export function etsyOrder(r) {
       items.push(it);
     }
   });
-  if (!aprons.length && !items.length) return { order: null, skipped, extrasOnly: extras.length > 0 };
+  if (!aprons.length && !items.length && !extras.length) return { order: null, skipped };
+  // Only extras (opener, wings, grease): added to this buyer's latest apron order there (addons.js).
+  const extrasOnly = !aprons.length && !items.length;
   // With one apron, a height or weight given only in the buyer's note is that apron's.
   const note = detailsIn(r.message_from_buyer);
   if (aprons.length === 1) { aprons[0].height = aprons[0].height || note.height || null; aprons[0].weight = aprons[0].weight || note.weight || null; }
@@ -243,7 +245,9 @@ export function etsyOrder(r) {
       city: String(r.city || '').slice(0, 120), state: String(r.state || '').slice(0, 80), postal: String(r.zip || '').slice(0, 30),
       country: String(r.country_iso || '').slice(0, 4), phone: phone.slice(0, 40), email: email.slice(0, 160) },
     notes, items: [], extras: [], direct: { aprons, items, extras } };
-  return { order, skipped };
+  // The Etsy buyer, so extras they buy later on their own find this order.
+  if (r.buyer_user_id) order.buyer = 'etsy:' + r.buyer_user_id;
+  return { order, skipped, extrasOnly };
 }
 
 /* ---------- 3. Reading new orders, and the owner's page ---------- */
@@ -258,13 +262,15 @@ export async function pollEtsy(env, sendOrder, log) {
   if (!auth || !auth.refresh) return;
   const res = await etsyGet(env, receiptsPath(auth.since - 60, 25), log);
   if (res.status !== 200) { if (res.status !== 401) await log(env, 'etsy-error', { where: 'orders', status: res.status, error: res.error }); return; }
-  for (const r of (res.data && res.data.results) || []) {
+  // Oldest first, so an apron order is in before extras the same buyer bought after it.
+  const list = ((res.data && res.data.results) || []).slice().sort((a, b) => (a.created_timestamp || 0) - (b.created_timestamp || 0));
+  for (const r of list) {
     const id = 'etsy-' + r.receipt_id;
     if ((r.created_timestamp || 0) < auth.since - 60) continue;   // made before the shop was connected
     if (await env.DESIGNS.get('etsy:seen:' + r.receipt_id)) continue;
     await env.DESIGNS.put('etsy:seen:' + r.receipt_id, '1', { expirationTtl: 400 * DAY });
-    const { order, skipped, extrasOnly } = etsyOrder(r);
-    if (!order) { await log(env, extrasOnly ? 'extras-only' : 'etsy-skipped', { orderId: id, items: skipped }); continue; }
+    const { order, skipped } = etsyOrder(r);
+    if (!order) { await log(env, 'etsy-skipped', { orderId: id, items: skipped }); continue; }
     await env.DESIGNS.put('order:' + id, JSON.stringify(order), { expirationTtl: 60 * DAY });
     await sendOrder(env, id, {});
   }
@@ -289,8 +295,8 @@ export async function etsyAdmin(env, url, sendOrder, log) {
   if (!/^\d{4,15}$/.test(which)) return { error: 'etsy=list, or etsy=<the Etsy order (receipt) number>' };
   const res = await etsyGet(env, '/shops/' + SHOP_ID + '/receipts/' + which, log);
   if (res.status !== 200) return { error: res.error, httpStatus: res.status };
-  const { order, skipped, extrasOnly } = etsyOrder(res.data);
-  if (!order) return { receipt: which, error: extrasOnly ? 'Only extras: an add-on to an earlier apron order.' : 'Nothing in this order is made at MarketCenter.', items: skipped };
+  const { order, skipped } = etsyOrder(res.data);
+  if (!order) return { receipt: which, error: 'Nothing in this order is made at MarketCenter.', items: skipped };
   const id = 'etsy-' + which, live = url.searchParams.get('live') === '1';
   await env.DESIGNS.put('order:' + id, JSON.stringify(order), { expirationTtl: 60 * DAY });
   if (live) await env.DESIGNS.put('etsy:seen:' + which, '1', { expirationTtl: 400 * DAY });
