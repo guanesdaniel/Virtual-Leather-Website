@@ -30,6 +30,8 @@
   "checkout": "ecwid",
   "_shipping": "Shipping charged in the Stripe checkout (Ecwid has its own settings). Two zones: Europe (these countries) and the rest of the world. rate = per order, in USD, when the order has a bag, case or apron in it (extras alone ship free). freeOver = the order total from which shipping is free (null: rate always applies).",
   "shipping": {
+    "_smallOrder": "Orders under the last 'under' pay the first matching 'add' on top of the zone rate (Daniel, 14 Dec 2026: free from $150, never ship at a loss; a parcel costs about $70).",
+    "smallOrder": [{ "under": 50, "add": 45 }, { "under": 100, "add": 35 }, { "under": 150, "add": 15 }],
     "world": { "rate": 0, "freeOver": null },
     "europe": { "rate": 15, "freeOver": null },
     "europeCountries": ["AD", "AL", "AT", "AX", "BA", "BE", "BG", "CH", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FO", "FR", "GB", "GG", "GI", "GR", "HR", "HU", "IE", "IM", "IS", "IT", "JE", "LI", "LT", "LU", "LV", "MC", "MD", "ME", "MK", "MT", "NL", "NO", "PL", "PT", "RO", "RS", "SE", "SI", "SJ", "SK", "SM", "TR", "UA", "VA", "XK"]
