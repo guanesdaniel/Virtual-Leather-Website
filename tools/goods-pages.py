@@ -115,6 +115,13 @@ def page(g):
         ship_faq = "Shipping is free to the US on orders of $150 or more, so you can add something else to reach it. Smaller orders pay $15 to $45 for tracked shipping, depending on the order total; the cart shows it before you pay. We pay the US import duties, so there's nothing more to pay on delivery. To Europe, add $15 per order."
     thumbs = '\n'.join(f'        <li><button type="button" class="pdp-thumb" aria-pressed="{"true" if i == 0 else "false"}" data-src="/assets/img/{n}-1080.webp" data-alt="{esc(a)}"><img src="/assets/img/{n}-480.webp" alt="Photo {i + 1}" loading="lazy"></button></li>' for i, (n, a) in enumerate(photos))
     sizes = g.get('sizes')
+    # Price words: one price, or "From $x" and each size's price when the sizes cost different amounts.
+    size_prices = {(p.get('choices') or {}).get(next((k for k in (p.get('choices') or {}) if k.startswith(t)), ''), None) for _, _, t, _, _ in sizes} if sizes else set()
+    if len(size_prices) > 1:
+        price_head = f'From {{{{price {pid} {sizes[0][2]}}}}}'
+        price_faq = ', '.join(f'{{{{price {pid} {t}}}}} for the {l.lower()}' for _, l, t, _, _ in sizes[:-1]) + f' or {{{{price {pid} {sizes[-1][2]}}}}} for the {sizes[-1][1].lower()}'
+    else:
+        price_head = price_faq = f'{{{{price {pid}}}}}'
     num = 1
     size_fs = ''
     if sizes:
@@ -163,7 +170,7 @@ def page(g):
     tag = f'<script src="/assets/js/designs/{script}?v=2" defer></script>' if script else f'<script src="/assets/js/designs/goods.js?v=1" data-goods="{g["key"]}" defer></script>'
     header = {
         'ogImage': p['image'], 'ogImageAlt': p['imageAlt'],
-        'title': f"{g['title']} | Virtual Leather", 'description': f"{g['meta']} {{{{price {pid}}}}}.",
+        'title': f"{g['title']} | Virtual Leather", 'description': f"{g['meta']} {price_head}.",
         'bodyClass': 'product-page', 'stripeOnly': True, 'faqFromPage': True,
         'jsonld': {'@context': 'https://schema.org', '@type': 'Product', '@id': f'https://virtualleather.net/{slug}/#product',
             'name': g['h1'], 'description': g['lead'],
@@ -198,7 +205,7 @@ def page(g):
       <p class="eyebrow">{esc(g['eyebrow'])} · 100% full-grain leather</p>
       <h1 id="pdp-title">{esc(g['h1'])}</h1>
       <p class="pdp-lead">{esc(g['lead'])}</p>
-      <p class="pdp-price"><strong>{{{{price {pid}}}}}</strong></p>
+      <p class="pdp-price"><strong>{price_head}</strong></p>
       <p class="pdp-price-note">Engraving included.</p>
 
       <dl class="pdp-size">
@@ -337,7 +344,7 @@ def page(g):
     <div class="faq">
 {faq_extra}
       <details><summary>Is it real leather?</summary><div><p>Yes. It's full-grain cowhide from {{{{site.madeIn}}}}: the strongest grade, which keeps its natural marks and darkens into a patina with use.</p></div></details>
-      <details><summary>How much is it, and is shipping included?</summary><div><p>{{{{price {pid}}}}}, with your engraving included. {ship_faq}</p></div></details>
+      <details><summary>How much is it, and is shipping included?</summary><div><p>{price_faq}, with your engraving included. {ship_faq}</p></div></details>
       <details><summary>Will I see my design before you make it?</summary><div><p>Yes. Before we engrave it, we send you a design proof by email or WhatsApp. We only start once you approve it.</p></div></details>
       <details><summary>How do I send my logo?</summary><div><p>In the designer, add an "Image or logo" engraving and choose your file to see it on the {what}. After you add it to your cart, send us the original file on WhatsApp or by email.</p></div></details>
       <details><summary>Can I return a personalized {what}?</summary><div><p>Because each one is made to order with your personalization, we can't accept change-of-mind returns. If it arrives faulty or isn't what we agreed in your proof, we'll put it right.</p></div></details>
