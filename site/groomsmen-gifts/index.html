@@ -39,8 +39,9 @@
 <body class="landing">
 <a class="skip-link" href="#main">Skip to content</a>
 <p class="season-bar" data-until="2026-12-15">Order by <strong>December 15</strong> for Christmas delivery in the US. <a href="/#design">Design yours</a></p>
-<script>document.querySelectorAll('[data-until]').forEach(function(e){if(new Date()>new Date(e.dataset.until+'T23:59:59-05:00'))e.remove()})</script>
-<script>document.addEventListener('DOMContentLoaded',function(){var a=document.querySelector('.season-bar a');if(a&&document.getElementById('design'))a.href='#design'})</script>
+<p class="season-bar" data-after="2026-12-15" data-until="2026-12-25">Ordering for Christmas? We'll email you the design proof to print and put under the tree, and the real thing follows. <a href="/#design">Design yours</a></p>
+<script>document.querySelectorAll('[data-until],[data-after]').forEach(function(e){var n=new Date(),u=e.dataset.until,a=e.dataset.after;if((u&&n>new Date(u+'T23:59:59-05:00'))||(a&&n<=new Date(a+'T23:59:59-05:00')))e.remove()})</script>
+<script>document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('.season-bar a').forEach(function(a){if(document.getElementById('design'))a.href='#design'})})</script>
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="brand" href="/" aria-label="Virtual Leather, home">
@@ -89,7 +90,8 @@
       </div>
       <p class="eta" data-eta>Made in 1 to 3 days after you approve your design proof, then 3 to 5 days to the US.</p>
 <p class="xmas-by small" data-until="2026-12-15">For Christmas: order by <strong>December 15</strong> for US delivery.</p>
-<script>document.querySelectorAll('[data-until]').forEach(function(e){if(new Date()>new Date(e.dataset.until+'T23:59:59-05:00'))e.remove()})</script>
+<p class="xmas-by small" data-after="2026-12-15" data-until="2026-12-25">A Christmas gift? We'll email you the design proof to print and put under the tree, and the real thing follows.</p>
+<script>document.querySelectorAll('[data-until],[data-after]').forEach(function(e){var n=new Date(),u=e.dataset.until,a=e.dataset.after;if((u&&n>new Date(u+'T23:59:59-05:00'))||(a&&n<=new Date(a+'T23:59:59-05:00')))e.remove()})</script>
       <p class="small muted" style="margin-top:14px">Handmade in Colombia. Free US shipping, import duties paid.</p>
     </div>
     <div class="split-media">
