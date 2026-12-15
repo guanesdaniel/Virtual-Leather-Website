@@ -125,7 +125,17 @@
       <div>
         <form id="pd-form" class="design-form" novalidate>
           <fieldset class="card panel">
-            <legend><span class="num">1</span> Choose your leather</legend>
+            <legend><span class="num">1</span> Which tablet is it for?</legend>
+            <p class="hint">We cut it to fit your tablet exactly, so we need its make and model. You'll see the size in your design proof before we make it.</p>
+            <div class="field" style="margin-bottom:0">
+              <label for="pd-device">Tablet make and model</label>
+              <input id="pd-device" name="device" type="text" maxlength="80" autocomplete="off" required aria-describedby="pd-device-error" placeholder="e.g. iPad 10th generation, or Samsung Galaxy Tab S9">
+              <p class="error" id="pd-device-error" aria-live="polite"></p>
+            </div>
+          </fieldset>
+
+          <fieldset class="card panel">
+            <legend><span class="num">2</span> Choose your leather</legend>
             <div class="options">
               <label class="opt"><input type="radio" name="main" value="tan" checked><span><i class="swatch" style="background:#b5592f"></i>Tan</span></label>
               <label class="opt"><input type="radio" name="main" value="brown"><span><i class="swatch" style="background:#5b3c35"></i>Dark brown</span></label>
@@ -133,7 +143,7 @@
           </fieldset>
 
           <fieldset class="card panel">
-            <legend><span class="num">2</span> What should we engrave?</legend>
+            <legend><span class="num">3</span> What should we engrave?</legend>
             <p class="hint">Each engraving can be a text or an image or logo, and you can add more than one. They're all included.</p>
             <div id="pd-engravings"></div>
             <div class="btn-row pd-add" id="pd-add">
@@ -147,7 +157,7 @@
           </fieldset>
 
           <fieldset class="card panel">
-            <legend><span class="num">3</span> Your contact details</legend>
+            <legend><span class="num">4</span> Your contact details</legend>
             <p class="hint">Optional: if you leave them empty we use the email and phone you give at checkout. We use them only to send your design proof and shipping updates. See our <a href="/privacy/">privacy policy</a>.</p>
             <div class="two-col">
               <div class="field">
@@ -163,7 +173,7 @@
             </div>
             <div class="field" style="margin-bottom:0">
               <label for="pd-notes">Anything else? <span class="muted">(optional)</span></label>
-              <textarea id="pd-notes" name="notes" maxlength="300" rows="2" placeholder="e.g. a gift note, your laptop model, or anything we should know"></textarea>
+              <textarea id="pd-notes" name="notes" maxlength="300" rows="2" placeholder="e.g. a gift note or anything we should know"></textarea>
             </div>
           </fieldset>
 
@@ -216,7 +226,7 @@
       <h2 id="pd-faq-title">Questions, answered.</h2>
     </div>
     <div class="faq">
-      <details><summary>How do you make it fit my tablet?</summary><div><p>Write your iPad or tablet model in &quot;Anything else?&quot; when you design it. We cut the case to its size and confirm it in your design proof.</p></div></details>
+      <details><summary>How do you make it fit my tablet?</summary><div><p>Tell us your iPad or tablet make and model when you design it. We cut the case to its size and confirm it in your design proof.</p></div></details>
       <details><summary>Is it real leather?</summary><div><p>Yes. It's full-grain cowhide from {{site.madeIn}}: the strongest grade, which keeps its natural marks and darkens into a patina with use.</p></div></details>
       <details><summary>How much is it, and is shipping included?</summary><div><p>{{price 900000011}}, with your engraving included. Shipping is free to the US on orders of $150 or more, so you can add something else to reach it. Smaller orders pay $15 to $45 for tracked shipping, depending on the order total; the cart shows it before you pay. We pay the US import duties, so there's nothing more to pay on delivery. To Europe, add $15 per order.</p></div></details>
       <details><summary>Will I see my design before you make it?</summary><div><p>Yes. Before we engrave it, we send you a design proof by email or WhatsApp. We only start once you approve it.</p></div></details>
@@ -239,4 +249,4 @@
 </section>
 
 <script src="/assets/js/designs/goods.js?v=1" data-goods="tablet" defer></script>
-<script src="/assets/js/product-designer.js?v=9" defer></script>
+<script src="/assets/js/product-designer.js?v=10" defer></script>
