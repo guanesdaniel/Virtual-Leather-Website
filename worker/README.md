@@ -90,7 +90,8 @@ MarketCenter's `POST /api/distribuidor/extras/<id>` (brief of 10 Dec 2026; `<id>
   that buyer's latest (`buyer:<key>`, 120 days), so extras always go to the newest apron order.
 - MarketCenter takes them until the apron order is finished. When they can't be added (no apron order of ours,
   already finished or shipped, cancelled…) the owner gets an email to add them by hand. Busy answers are retried.
-- `EXTRAS_LIVE = "1"` adds them for real; otherwise MarketCenter only checks them (dryRun, "extras-check" in the log).
+- `EXTRAS_LIVE = "1"` adds them for real; `"0"` has MarketCenter only check them (dryRun, "extras-check" in the log).
+  A 404 without MarketCenter's `pedido` error (route not published yet) is retried for about 5 hours, then emailed.
 - `&send=<order>` or `&etsy=<receipt>` on the owner's page shows what would happen.
 
 ## Visitor count (no cookies)
