@@ -48,7 +48,8 @@ G = [
   lead='An envelope-style laptop sleeve in full-grain leather, made to fit your laptop model, engraved with your name, signature or logo.',
   facts=[('Fit', 'Made to measure for your laptop: tell us the model'), ('Closure', 'A flap with a snap')],
   colors=LEATHER + HAIR, where='on the front of the sleeve, on its flap, or on the back', good='A new laptop, a new job or a graduation',
-  faq=[('How do you make it fit my laptop?', 'Write your laptop model (for example "MacBook Air 13 M2") in "Anything else?" when you design it. We cut the sleeve to its size and confirm it in your design proof.')],
+  device=('laptop', 'e.g. MacBook Air 13-inch M2, or Dell XPS 15'),
+  faq=[('How do you make it fit my laptop?', 'Tell us your laptop make and model (for example "MacBook Air 13-inch M2") when you design it. We cut the sleeve to its size and confirm it in your design proof.')],
   category='Electronics > Electronics Accessories > Computer Accessories > Laptop Cases', title='Personalized Leather Laptop Sleeve', meta='Leather laptop sleeve made to fit your laptop, engraved with your name or logo. See a live preview before you order.'),
  dict(key='dopp', id='900000007', slug='leather-dopp-kit', what='dopp kit', eyebrow='Travel', h1='Personalized leather dopp kit',
   lead='A zip toiletry bag in full-grain leather with a carry strap, engraved with a name or initials on either side and on its strap.',
@@ -77,7 +78,8 @@ G = [
   lead='A leather sleeve made to fit your iPad or tablet, engraved with your name or logo.',
   facts=[('Fit', 'Made to measure for your iPad or tablet: tell us the model'), ('Closure', 'A fold-over flap')],
   colors=['tan', 'brown'], where='on the front of the case', good='Students, travelers and new iPads',
-  faq=[('How do you make it fit my tablet?', 'Write your iPad or tablet model in "Anything else?" when you design it. We cut the case to its size and confirm it in your design proof.')],
+  device=('tablet', 'e.g. iPad 10th generation, or Samsung Galaxy Tab S9'),
+  faq=[('How do you make it fit my tablet?', 'Tell us your iPad or tablet make and model when you design it. We cut the case to its size and confirm it in your design proof.')],
   category='Electronics > Electronics Accessories > Computer Accessories > Tablet Computer Accessories > Tablet Computer Cases', title='Personalized Leather iPad & Tablet Case', meta='Leather iPad and tablet sleeve made to fit, engraved with your name or logo. See a live preview before you order.'),
  dict(key='mousepad', id='900000012', slug='leather-mouse-pad', what='mouse pad', eyebrow='Office', h1='Personalized leather mouse pad',
   lead='A full-grain leather mouse pad, engraved with your name or logo. It rolls up with a strap.',
@@ -145,6 +147,22 @@ def page(g):
               <p class="hint" id="pd-custom-note" aria-live="polite">Any size from 30 × 20 cm up to 80 × 40 cm.</p>
             </div>
 ''' if g.get('custom') else '') + '''          </fieldset>
+
+'''
+        num += 1
+    dev_fs = ''
+    if g.get('device'):
+        # made to measure (laptop sleeve, tablet case): the model is required, so the workshop can cut it to size
+        thing, eg = g['device']
+        dev_fs = f'''          <fieldset class="card panel">
+            <legend><span class="num">{num}</span> Which {thing} is it for?</legend>
+            <p class="hint">We cut it to fit your {thing} exactly, so we need its make and model. You'll see the size in your design proof before we make it.</p>
+            <div class="field" style="margin-bottom:0">
+              <label for="pd-device">{thing.capitalize()} make and model</label>
+              <input id="pd-device" name="device" type="text" maxlength="80" autocomplete="off" required aria-describedby="pd-device-error" placeholder="{eg}">
+              <p class="error" id="pd-device-error" aria-live="polite"></p>
+            </div>
+          </fieldset>
 
 '''
         num += 1
@@ -280,7 +298,7 @@ def page(g):
 
       <div>
         <form id="pd-form" class="design-form" novalidate>
-{size_fs}{col_fs}          <fieldset class="card panel">
+{size_fs}{dev_fs}{col_fs}          <fieldset class="card panel">
             <legend><span class="num">{eng_n}</span> What should we engrave?</legend>
             <p class="hint">Each engraving can be a text or an image or logo, and you can add more than one. They're all included.</p>
             <div id="pd-engravings"></div>
@@ -311,7 +329,7 @@ def page(g):
             </div>
             <div class="field" style="margin-bottom:0">
               <label for="pd-notes">Anything else? <span class="muted">(optional)</span></label>
-              <textarea id="pd-notes" name="notes" maxlength="300" rows="2" placeholder="e.g. a gift note, your laptop model, or anything we should know"></textarea>
+              <textarea id="pd-notes" name="notes" maxlength="300" rows="2" placeholder="e.g. a gift note or anything we should know"></textarea>
             </div>
           </fieldset>
 
@@ -387,7 +405,7 @@ def page(g):
 </section>
 
 {tag}
-<script src="/assets/js/product-designer.js?v=9" defer></script>
+<script src="/assets/js/product-designer.js?v=10" defer></script>
 '''
 
 for g in G:

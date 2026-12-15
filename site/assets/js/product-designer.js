@@ -444,7 +444,9 @@
     return engraved().map(function (it, i) { return it.place === place ? line(it, i + 1) : ''; }).filter(Boolean).join(' | ');
   }
   function describe(ref) {
-    var parts = (curSize() ? ['Size: ' + curSize().label] : []).concat(hasStraps ? [ACCENT[0] + ': ' + COLORS[val('straps')].label] : []);
+    var dev = document.getElementById('pd-device');
+    // Made to measure: the model goes first, so it survives if the workshop's note is shortened.
+    var parts = (dev && dev.value.trim() ? ['Made to fit: ' + dev.value.trim()] : []).concat(curSize() ? ['Size: ' + curSize().label] : []).concat(hasStraps ? [ACCENT[0] + ': ' + COLORS[val('straps')].label] : []);
     // A leather MarketCenter has no tone word for (hair-on cowhide): named here, so the order says it.
     if (!/^(tan|brown|black)$/.test(val('main')) && COLORS[val('main')]) parts.unshift('Leather: ' + COLORS[val('main')].label);
     var list = engraved();
@@ -489,6 +491,7 @@
       try {
         localStorage.setItem(DRAFT, JSON.stringify({ layout: P.layout || 1, main: val('main'), straps: val('straps'), size: val('size'), plain: isPlain(),
           for: document.getElementById('pd-for').value, notes: document.getElementById('pd-notes').value,
+          device: document.getElementById('pd-device') ? document.getElementById('pd-device').value : '',
           email: form.elements.email.value, phone: form.elements.phone.value,
           items: items.map(function (it) { return { kind: it.kind, place: it.place, text: it.text, font: it.font, size: it.size, x: it.x, y: it.y, note: it.note, src: it.src, idea: it.idea }; }) }));
       } catch (e) {}
@@ -502,6 +505,7 @@
     document.getElementById('pd-plain').checked = !!d.plain;
     document.getElementById('pd-for').value = d.for || '';
     document.getElementById('pd-notes').value = d.notes || '';
+    if (document.getElementById('pd-device')) document.getElementById('pd-device').value = d.device || '';
     form.elements.email.value = d.email || '';
     form.elements.phone.value = d.phone || '';
     // A draft saved before the drawing changed (P.layout) keeps its engravings but starts them centred again,
@@ -699,6 +703,7 @@
   function validate(f) {
     var v = f.value.trim(), err = document.getElementById(f.id + '-error'), msg = '';
     if (f.name === 'email' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) msg = 'Please enter your email, for example name@example.com.';
+    if (f.name === 'device' && !v) msg = 'Please tell us the make and model, so we can cut it to fit.';
     if (f.name === 'phone' && v && !/^\+?[0-9 ()\-]{6,24}$/.test(v)) msg = 'Please enter your phone number, with the country code if you can.';
     f.setAttribute('aria-invalid', msg ? 'true' : 'false');
     if (err) err.textContent = msg;
@@ -706,6 +711,7 @@
   }
   form.elements.email.addEventListener('blur', function () { if (this.value) validate(this); });
   form.elements.phone.addEventListener('blur', function () { if (this.value) validate(this); });
+  if (form.elements.device) form.elements.device.addEventListener('blur', function () { if (this.value || this.getAttribute('aria-invalid') === 'true') validate(this); });
   function newRef() {
     var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', a = new Uint8Array(4), out = 'VL-';
     if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a);
@@ -794,7 +800,7 @@
       (first || document.getElementById('pd-add').querySelector('button')).focus();
       return;
     }
-    var bad = [form.elements.email, form.elements.phone].filter(function (f) { return !validate(f); });
+    var bad = [form.elements.device, form.elements.email, form.elements.phone].filter(Boolean).filter(function (f) { return !validate(f); });
     if (bad.length) { setStatus('Please check the highlighted fields.', 'error'); bad[0].focus(); return; }
     var ref = newRef(), n = ENGRAVING_ID ? extras() : 0, own = engraved().filter(function (it) { return it.kind === 'logo' && it.src === 'own'; }), logos = 0, options;
     submit.disabled = true;
