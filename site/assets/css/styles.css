@@ -279,7 +279,10 @@ fieldset.panel { margin: 0; min-width: 0; }
 .added h3 { color: var(--ok); }
 
 /* Shop page */
-.shop-intro { padding: 40px 0 8px; }
+.shop-intro { padding-top: 40px; padding-bottom: 8px; }
+/* On the cart and checkout steps the product list sat above the cart, so phone buyers landed on a list of
+   products after "Go to checkout" and had to scroll past it to find their cart. */
+.in-checkout .shop-intro { display: none; }
 .store-wrap { min-height: 60vh; padding-bottom: 64px; }
 .store-loading { color: var(--muted); padding: 40px 0; }
 
