@@ -271,7 +271,8 @@ function cleanItem(a, env) {
     if (!p || !Object.prototype.hasOwnProperty.call(places, p.place) || (p.mode !== 'text' && p.mode !== 'logo') || !p.mm) return null;
     const o = { spot: places[p.place], mode: p.mode, mm: { h: dec(p.mm.h), w: dec(p.mm.w) } };
     const zone = (ITEM_ZONES[a.product] || {})[p.place];
-    if (zone) o.zone = zone;
+    // MarketCenter's own designs name it `zona` (generico.js); both go, until Juan Miguel confirms which v2 reads.
+    if (zone) { o.zone = zone; o.zona = zone; }
     if (p.mode === 'text') { o.text = str(p.text, 200) || ''; o.font = str(p.font, 30); o.mm.font = dec(p.mm.font); }
     else { o.logoUrl = cloud(p.logoUrl); o.inkCropped = !!(o.logoUrl && p.inkCropped); }
     return o;
@@ -527,7 +528,7 @@ async function sendOrder(env, orderId, opts) {
 }
 
 // &check=products: for each product the website sends to MarketCenter, a dry run (MarketCenter only checks it and
-// creates nothing), with a small "TEST" text on every piece, so the owner can see MarketCenter takes every product
+// creates nothing), with a small "TEST" text on every place (piece, or zone of a piece), so the owner can see MarketCenter takes every product
 // key and piece number before customers order them.
 // MarketCenter takes about 12 calls in a row, then answers 429 "rate": wait and try again (&only=a,b checks just those).
 async function checkProducts(env, only) {
@@ -535,7 +536,11 @@ async function checkProducts(env, only) {
   const shipTo = { name: 'Website check', street: '1 Test Street', city: 'Leeds', state: '', postal: 'LS1 1AA', country: 'GB', phone: '', email: '' };
   const results = [];
   for (const product of wanted.length ? wanted : Object.keys(ITEM_SPOTS)) {
-    const spots = Object.values(ITEM_SPOTS[product]).map((spot) => ({ spot, mode: 'text', text: 'TEST', font: 'montserrat', mm: { h: 10, w: 30, font: 10 } }));
+    // Each place as an order sends it: a place that is a zone of its piece (ITEM_ZONES) carries that zone.
+    const spots = Object.entries(ITEM_SPOTS[product]).map(([place, spot]) => {
+      const zone = (ITEM_ZONES[product] || {})[place];
+      return Object.assign({ spot, mode: 'text', text: 'TEST', font: 'montserrat', mm: { h: 10, w: 30, font: 10 } }, zone ? { zone, zona: zone } : {});
+    });
     const item = { ref: 'VL-CHECK', qty: 1, product, main: 'tan', spots, description: 'Website check (dry run), please ignore' };
     if (product === 'estuche') item.size = 'medium';
     const body = { v: 2, shop: 'ecwid', dryRun: true, clientApproved: false, orderId: 'WEB-CHECK-' + product,
