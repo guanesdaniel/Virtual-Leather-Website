@@ -302,6 +302,8 @@
     $$('input[name="ship-zone"]', page).forEach(function (r) { r.checked = r.value === zone; });
     var ship = shippingFor(v, zone);
     $('[data-cart-subtotal]', page).textContent = money(v.total);
+    // Extras alone can't be checked out, so their total shows no shipping (it would only alarm).
+    if (!hasMain(v)) ship = 0;
     $('[data-cart-shipping]', page).textContent = ship ? money(ship) : 'Free';
     $('[data-cart-total]', page).textContent = money(v.total + ship);
     // How far from free shipping (the small-order charge), and extras on their own can't be checked out.
@@ -312,6 +314,8 @@
       hint.hidden = !hint.textContent;
     }
     if (go && !go.getAttribute('data-busy')) go.disabled = !main;
+    var pp = $('[data-paypal]', page);
+    if (pp && !pp.getAttribute('data-busy')) pp.disabled = !main;
   }
   // After main.js has run (it keeps the saved designs, for the "Edit design" links).
   if (page) document.addEventListener('DOMContentLoaded', function () {
