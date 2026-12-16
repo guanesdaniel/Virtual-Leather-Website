@@ -35,7 +35,7 @@ window.VL_CONFIG = {
   ],
   "googleCustomerReviewsId": "5927280763",
   "extraEngravingPrice": 5,
-  "checkout": "ecwid",
+  "checkout": "stripe",
   "paypal": true,
   "shipping": {
     "_smallOrder": "Orders under the last 'under' pay the first matching 'add' on top of the zone rate (Daniel, 14 Dec 2026: free from $150, never ship at a loss; a parcel costs about $70).",
