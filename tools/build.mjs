@@ -124,8 +124,18 @@ const shippingRule = (countries, value, transit) => ({ '@type': 'OfferShippingDe
   shippingRate: { '@type': 'MonetaryAmount', value, currency: site.currency },
   shippingDestination: { '@type': 'DefinedRegion', addressCountry: countries.length === 1 ? countries[0] : countries },
   deliveryTime: { '@type': 'ShippingDeliveryTime', handlingTime: days(1, 3), ...(transit ? { transitTime: days(...transit) } : {}) } });
-const SHIPPING_DETAILS = [shippingRule(['US', 'PR', 'CA'], '0', [3, 5]), shippingRule(EUROPE, '15', [5, 7]),
-  shippingRule(OTHER_FREE, '0', [5, 7]), shippingRule(['CO'], '0', [1, 3])];
+// With our own checkout, an order under $150 also pays the small-order charge (config shipping.smallOrder),
+// so an item that costs less than that shows what one of it alone would pay.
+const smallOrderFee = (price) => {
+  if (site.checkout !== 'stripe') return 0;
+  const t = ((site.shipping || {}).smallOrder || []).find((r) => Number(price) < Number(r.under));
+  return t ? Number(t.add) || 0 : 0;
+};
+const shippingDetailsFor = (price) => {
+  const f = smallOrderFee(price);
+  return [shippingRule(['US', 'PR', 'CA'], String(f), [3, 5]), shippingRule(EUROPE, String(15 + f), [5, 7]),
+    shippingRule(OTHER_FREE, String(f), [5, 7]), shippingRule(['CO'], String(f), [1, 3])];
+};
 // Returns, as in the shipping and returns policy (src/pages/shipping-returns.html): personalized and
 // made-to-measure items can't be returned for a change of mind (faulty items are still repaired, remade or
 // refunded); items that aren't personalized ("returnable": true in products.json, e.g. the leather grease)
@@ -142,7 +152,7 @@ function addShipping(node) {
   if (Array.isArray(node)) return node.forEach(addShipping);
   if (!node || typeof node !== 'object') return;
   if (node['@type'] === 'Offer' || node['@type'] === 'AggregateOffer') {
-    node.shippingDetails = SHIPPING_DETAILS;
+    node.shippingDetails = shippingDetailsFor(node.lowPrice ?? node.price ?? Infinity);
     node.hasMerchantReturnPolicy ||= RETURNS_NOT_PERMITTED;
   }
   Object.values(node).forEach(addShipping);
@@ -632,7 +642,7 @@ function productJsonld(p, url, mainJpeg) {
   const offer = { '@type': 'Offer', url, price: Number(p.price).toFixed(2), priceCurrency: site.currency,
     availability: 'https://schema.org/InStock', itemCondition: 'https://schema.org/NewCondition',
     seller: { '@type': 'Organization', name: site.siteName } };
-  offer.shippingDetails = SHIPPING_DETAILS;
+  offer.shippingDetails = shippingDetailsFor(p.price);
   offer.hasMerchantReturnPolicy = p.returnable ? RETURNS_14_DAYS : RETURNS_NOT_PERMITTED;
   return { '@context': 'https://schema.org', '@graph': [
     { '@type': 'Product', '@id': `${url}#product`, name: p.name, description: (galleryData[p.gallery] || {}).about || p.summary,
@@ -769,7 +779,10 @@ const GOOGLE_CATEGORY = {
   619488531: 'Luggage & Bags > Backpacks',
   619501024: 'Luggage & Bags > Duffel Bags',
 };
-const feedItems = products.filter((p) => FEED_TYPE[p.group]).map((p) => {
+// Shopping feeds keep the products sold before the switch to our own checkout (Daniel promotes only aprons,
+// knife rolls, duffles and the backpack); the new goods ("stripeOnly") and add-ons stay out until he says.
+const feedProducts = products.filter((p) => FEED_TYPE[p.group] && !p.stripeOnly && !p.addOn);
+const feedItems = feedProducts.map((p) => {
   const photos = productPhotos(p).map(([n]) => imgUrl(n));
   const about = (galleryData[p.gallery] || {}).about || p.description || p.summary;
   const description = `${prices(about)} Personalized: engraved with your name, phrase or logo. Handmade to order in Colombia; you approve a design proof before we make it.`;
@@ -837,7 +850,7 @@ console.log(`built feed/bing.xml (${feedItems.length} products)`);
 // ChatGPT shopping product feed (OpenAI product feed spec, JSONL, discovery only: no checkout in ChatGPT).
 // Daniel adds https://virtualleather.net/feed/chatgpt.jsonl as a hosted feed URL in OpenAI's merchant portal,
 // so ChatGPT shows our own photos, prices and links. Same products as the Google feed.
-const chatgptItems = await Promise.all(products.filter((p) => FEED_TYPE[p.group]).map(async (p) => {
+const chatgptItems = await Promise.all(feedProducts.map(async (p) => {
   const photos = productPhotos(p).map(([n]) => imgUrl(n));
   const mainJpeg = (await ogImage(productPhotos(p)[0][0])).url; // JPEG: the most widely accepted feed image format
   const about = (galleryData[p.gallery] || {}).about || p.description || p.summary;

@@ -1,16 +1,51 @@
 {
- "changed": [],
+ "changed": [
+  "https://virtualleather.net/accessibility/",
+  "https://virtualleather.net/backpack/",
+  "https://virtualleather.net/boho-leather-bag/",
+  "https://virtualleather.net/cookies/",
+  "https://virtualleather.net/duffle-bag/",
+  "https://virtualleather.net/hair-on-leather-trunk-bag/",
+  "https://virtualleather.net/half-moon-leather-bag/",
+  "https://virtualleather.net/",
+  "https://virtualleather.net/knife-case/",
+  "https://virtualleather.net/leather-box-bag/",
+  "https://virtualleather.net/leather-card-holder/",
+  "https://virtualleather.net/leather-desk-mat/",
+  "https://virtualleather.net/leather-dopp-kit/",
+  "https://virtualleather.net/leather-envelope-case/",
+  "https://virtualleather.net/leather-ipad-case/",
+  "https://virtualleather.net/leather-laptop-sleeve/",
+  "https://virtualleather.net/leather-mouse-pad/",
+  "https://virtualleather.net/leather-passport-holder/",
+  "https://virtualleather.net/leather-tote-bag/",
+  "https://virtualleather.net/leather-valet-box/",
+  "https://virtualleather.net/privacy/",
+  "https://virtualleather.net/shipping-returns/",
+  "https://virtualleather.net/shop/",
+  "https://virtualleather.net/terms/",
+  "https://virtualleather.net/products/bbq-leather-apron-beer-holder/",
+  "https://virtualleather.net/products/patterned-bbq-leather-apron/",
+  "https://virtualleather.net/products/barber-leather-apron/",
+  "https://virtualleather.net/products/simple-leather-apron/",
+  "https://virtualleather.net/products/split-leg-leather-apron/",
+  "https://virtualleather.net/products/woodworking-leather-apron/",
+  "https://virtualleather.net/products/leather-apron-wings/",
+  "https://virtualleather.net/products/leather-apron-bottle-opener/",
+  "https://virtualleather.net/products/leather-care-grease/",
+  "https://virtualleather.net/products/leather-keyring/"
+ ],
  "pages": {
   "https://virtualleather.net/about/": {
    "hash": "439cfdf7bf33fb67",
    "date": "2026-12-09"
   },
   "https://virtualleather.net/accessibility/": {
-   "hash": "9eee976799925861",
-   "date": "2026-12-10"
+   "hash": "87ea80dda8d496e1",
+   "date": "2026-12-16"
   },
   "https://virtualleather.net/backpack/": {
-   "hash": "7e9c6f5b893af025",
+   "hash": "013785c711cc71db",
    "date": "2026-12-16"
   },
   "https://virtualleather.net/barbershop-aprons/": {
@@ -29,20 +64,24 @@
    "hash": "c2774b6d76f825df",
    "date": "2026-12-13"
   },
+  "https://virtualleather.net/boho-leather-bag/": {
+   "hash": "7a41f3af54ed438a",
+   "date": "2026-12-16"
+  },
   "https://virtualleather.net/christmas-gifts-for-employees/": {
    "hash": "a14f7ee3e10b3f9b",
    "date": "2026-12-13"
   },
   "https://virtualleather.net/cookies/": {
-   "hash": "21567dd2a083ca4a",
-   "date": "2026-12-10"
+   "hash": "70d6a8594dc236a7",
+   "date": "2026-12-16"
   },
   "https://virtualleather.net/custom-logo-aprons/": {
    "hash": "cea041812b8bc348",
    "date": "2026-12-13"
   },
   "https://virtualleather.net/duffle-bag/": {
-   "hash": "88fcc802e7a5a96b",
+   "hash": "01c52ae103c062a7",
    "date": "2026-12-16"
   },
   "https://virtualleather.net/full-grain-leather-aprons/": {
@@ -57,12 +96,20 @@
    "hash": "9736c352a0418e1c",
    "date": "2026-12-16"
   },
+  "https://virtualleather.net/hair-on-leather-trunk-bag/": {
+   "hash": "eab570925e7c8dc0",
+   "date": "2026-12-16"
+  },
+  "https://virtualleather.net/half-moon-leather-bag/": {
+   "hash": "6654eb7d09cca1a5",
+   "date": "2026-12-16"
+  },
   "https://virtualleather.net/": {
-   "hash": "5e5f8b2bb4ff8ee5",
+   "hash": "180e34ae272fc701",
    "date": "2026-12-16"
   },
   "https://virtualleather.net/knife-case/": {
-   "hash": "cfa0509a22714daf",
+   "hash": "632a6ad2d792aeb4",
    "date": "2026-12-16"
   },
   "https://virtualleather.net/leather-anniversary-gift/": {
@@ -81,17 +128,41 @@
    "hash": "5ebf4ac037ecc261",
    "date": "2026-12-16"
   },
+  "https://virtualleather.net/leather-box-bag/": {
+   "hash": "33d5636a1e6e331b",
+   "date": "2026-12-16"
+  },
+  "https://virtualleather.net/leather-card-holder/": {
+   "hash": "a75a3f8293bcfcb4",
+   "date": "2026-12-16"
+  },
   "https://virtualleather.net/leather-chef-apron/": {
    "hash": "4aa1227ad1958996",
    "date": "2026-12-13"
+  },
+  "https://virtualleather.net/leather-desk-mat/": {
+   "hash": "fedc93ee59c62360",
+   "date": "2026-12-16"
+  },
+  "https://virtualleather.net/leather-dopp-kit/": {
+   "hash": "40feeb6bf86f42d9",
+   "date": "2026-12-16"
   },
   "https://virtualleather.net/leather-duffle-bag-gift/": {
    "hash": "480d87c9f81f56a4",
    "date": "2026-12-16"
   },
+  "https://virtualleather.net/leather-envelope-case/": {
+   "hash": "aa268ac7e27e8050",
+   "date": "2026-12-16"
+  },
   "https://virtualleather.net/leather-gifts-for-men/": {
    "hash": "218fcdb157916cc4",
    "date": "2026-12-13"
+  },
+  "https://virtualleather.net/leather-ipad-case/": {
+   "hash": "9804b73c79af504a",
+   "date": "2026-12-16"
   },
   "https://virtualleather.net/leather-knife-roll-guide/": {
    "hash": "8d707e181245924e",
@@ -99,6 +170,26 @@
   },
   "https://virtualleather.net/leather-laptop-backpack-guide/": {
    "hash": "5981bc2656d21e8f",
+   "date": "2026-12-16"
+  },
+  "https://virtualleather.net/leather-laptop-sleeve/": {
+   "hash": "9c6abe45e47c2762",
+   "date": "2026-12-16"
+  },
+  "https://virtualleather.net/leather-mouse-pad/": {
+   "hash": "2686f9af147a3766",
+   "date": "2026-12-16"
+  },
+  "https://virtualleather.net/leather-passport-holder/": {
+   "hash": "8a7fee03275e7317",
+   "date": "2026-12-16"
+  },
+  "https://virtualleather.net/leather-tote-bag/": {
+   "hash": "a5266b92505e5dac",
+   "date": "2026-12-16"
+  },
+  "https://virtualleather.net/leather-valet-box/": {
+   "hash": "362dd7daf9b42d12",
    "date": "2026-12-16"
   },
   "https://virtualleather.net/leather-work-apron/": {
@@ -110,55 +201,59 @@
    "date": "2026-12-16"
   },
   "https://virtualleather.net/privacy/": {
-   "hash": "812c0f37fbe76553",
-   "date": "2026-12-10"
+   "hash": "9a72f8d5349abc9c",
+   "date": "2026-12-16"
   },
   "https://virtualleather.net/shipping-returns/": {
-   "hash": "1cbd1e218ac0b0c3",
-   "date": "2026-12-10"
+   "hash": "7830733f4afbc8d7",
+   "date": "2026-12-16"
   },
   "https://virtualleather.net/shop/": {
-   "hash": "a8fe1d4e6864a9d7",
-   "date": "2026-12-14"
+   "hash": "b3105e462791504d",
+   "date": "2026-12-16"
   },
   "https://virtualleather.net/terms/": {
-   "hash": "7f8af656bde26a3e",
-   "date": "2026-12-10"
+   "hash": "03e22bf6bcff27a2",
+   "date": "2026-12-16"
   },
   "https://virtualleather.net/products/bbq-leather-apron-beer-holder/": {
-   "hash": "d845907e01b863f4",
+   "hash": "29cb847f815b0295",
    "date": "2026-12-16"
   },
   "https://virtualleather.net/products/patterned-bbq-leather-apron/": {
-   "hash": "da4866283e69a200",
+   "hash": "0817d688fcba9d85",
    "date": "2026-12-16"
   },
   "https://virtualleather.net/products/barber-leather-apron/": {
-   "hash": "70f34cbac9573e4f",
+   "hash": "3345c96b96e7dc42",
    "date": "2026-12-16"
   },
   "https://virtualleather.net/products/simple-leather-apron/": {
-   "hash": "064a542bddd28419",
+   "hash": "819fe2b12302aaf4",
    "date": "2026-12-16"
   },
   "https://virtualleather.net/products/split-leg-leather-apron/": {
-   "hash": "16a26d4ce6c6d7d5",
+   "hash": "1fb5ec3d9efffba3",
    "date": "2026-12-16"
   },
   "https://virtualleather.net/products/woodworking-leather-apron/": {
-   "hash": "78e2ec52aeb35fd5",
+   "hash": "cc2b18c4a325eb00",
    "date": "2026-12-16"
   },
   "https://virtualleather.net/products/leather-apron-wings/": {
-   "hash": "a860ceef09a1b207",
+   "hash": "7cee3a0d36738a0d",
    "date": "2026-12-16"
   },
   "https://virtualleather.net/products/leather-apron-bottle-opener/": {
-   "hash": "d673e6bc73909ae8",
+   "hash": "419c5587fe127aee",
    "date": "2026-12-16"
   },
   "https://virtualleather.net/products/leather-care-grease/": {
-   "hash": "d1a73e9096601eca",
+   "hash": "2b6bb4fe784f148c",
+   "date": "2026-12-16"
+  },
+  "https://virtualleather.net/products/leather-keyring/": {
+   "hash": "37ea918a76479b1d",
    "date": "2026-12-16"
   }
  }
