@@ -26,12 +26,12 @@
       desc: 'The boho bag, with its leather tag folded over the top edge at the front',
       pieces: [{ key: 'tag', label: 'Tag', long: 'the leather tag', w: 70, h: 90.3, area: { x: 10, y: 62, w: 50, h: 21 }, look: 'tag' }] },
     halfmoon: { id: 900000004, name: 'personalized half-moon leather bag', label: 'Half-moon bag', price: 125, mc: 'bolso-media-luna',
-      desc: 'The half-moon bag: its flap and its body',
+      desc: 'The half-moon bag, from the front with its flap closed, and from the back',
       pieces: [
         { key: 'front', label: 'Flap', long: 'the front flap', w: 250, h: 168.3, area: { x: 76, y: 75, w: 98, h: 72 }, look: 'moon', n: 2 },
         { key: 'body', label: 'Body', long: 'the band along the bottom of the body', w: 250.5, h: 250.1, area: { x: 37, y: 180.5, w: 176, h: 29 }, look: 'moonbody', lines: 1, n: 1 }] },
     sleeve: { id: 900000006, name: 'personalized leather laptop sleeve', label: 'Laptop sleeve', price: 120, mc: 'estuche-de-portatil',
-      desc: 'The front of the leather laptop sleeve, with its flap',
+      desc: 'The leather laptop sleeve, closed with its flap, and its back',
       pieces: [{ key: 'front', label: 'Front', long: 'the front of the sleeve', w: 849, h: 353.7, area: { x: 554, y: 189, w: 191, h: 154 }, look: 'sleeve', lines: 2 }] },
     dopp: { id: 900000007, name: 'personalized leather dopp kit', label: 'Dopp kit', price: 95, mc: 'traveldopp', accent: ['Strap', 'strap'],
       desc: 'The dopp kit, seen from its side, its back and its end with the carry strap',
@@ -48,7 +48,7 @@
         { key: 'front', label: 'Front', long: 'the front cover', w: 95, h: 135.1, area: { x: 9.5, y: 13.5, w: 76, h: 108.1 }, look: 'passport' },
         { key: 'back', label: 'Back', long: 'the back cover', w: 95, h: 135.1, area: { x: 10, y: 14, w: 75, h: 107.1 }, look: 'passportback' }] },
     cards: { id: 900000009, name: 'personalized leather card holder', label: 'Card holder', price: 40, mc: 'tarjetero',
-      desc: 'The leather card holder, closed, with its flap',
+      desc: 'The leather card holder, closed: its flap side and its triangle side',
       pieces: [{ key: 'flap', label: 'Flap', long: 'the flap', w: 280.9, h: 99.5, area: { x: 197, y: 8.2, w: 71, h: 43.8 }, look: 'cards', lines: 1 }] },
     boxbag: { id: 900000010, name: 'personalized leather box bag', label: 'Box bag', price: 170, mc: 'maleta-retal-pequena',
       desc: 'The box bag: one of its leather squares and its round end',
@@ -167,6 +167,7 @@
       metal: radial([[0, '#f4ead0'], [0.45, '#c9b48a'], [1, '#6e5a33']], 0.35, 0.32, 0.75),
       steel: grad([[0, '#e9e6e1'], [0.5, '#a7a39c'], [1, '#6c6862']], 1, 1),
       gold: radial([[0, '#FFF3C2'], [0.45, '#D6AA48'], [1, '#755519']], 0.35, 0.32, 0.75),
+      silver: radial([[0, '#ffffff'], [0.45, '#c9c6c0'], [1, '#6c6862']], 0.35, 0.32, 0.75),
       // a leather shape: its fill, the grain, and the hair-on spots (b: their box, sc: their size)
       leather: function (d, fill, tone, b, sc, parent) {
         var p = parent || K.g;
@@ -174,9 +175,13 @@
         if (tone && tone.pelo) hairSpots(el, el('g', { 'clip-path': clip(d) }, p), tone, b, sc, K.gold.slice(5, -1));
         el('path', { d: d, fill: '#fff', filter: 'url(#' + K.grainId + ')', opacity: tone && tone.pelo ? '.35' : '.85' }, p);
       },
-      rivet: function (x, y, r, parent) {
+      rivet: function (x, y, r, parent, silver) {
         el('circle', { cx: fx(x + 0.3), cy: fx(y + 0.5), r: fx(r + 0.5), fill: '#000', opacity: '.32' }, parent || K.g);
-        el('circle', { cx: fx(x), cy: fx(y), r: fx(r), fill: K.metal, stroke: '#5A4214', 'stroke-opacity': '.6', 'stroke-width': '.3' }, parent || K.g);
+        el('circle', { cx: fx(x), cy: fx(y), r: fx(r), fill: silver ? K.silver : K.metal, stroke: silver ? '#3A3631' : '#5A4214', 'stroke-opacity': '.6', 'stroke-width': '.3' }, parent || K.g);
+      },
+      goldRivet: function (x, y, r) {
+        el('circle', { cx: fx(x + 0.3), cy: fx(y + 0.5), r: fx(r + 0.5), fill: '#000', opacity: '.32' }, K.g);
+        el('circle', { cx: fx(x), cy: fx(y), r: fx(r), fill: K.gold, stroke: '#5A4214', 'stroke-opacity': '.6', 'stroke-width': '.3' }, K.g);
       },
       stitch: function (d, w, parent) { el('path', { d: d, fill: 'none', stroke: '#e9dccb', 'stroke-opacity': '.75', 'stroke-width': w || 0.55, 'stroke-dasharray': '1.6 1.2', 'stroke-linecap': 'round' }, parent || K.g); }
     };
@@ -480,7 +485,313 @@
       }
     };
   })();
-  var ASM = { dopp: DOPP, boho: BOHO_DRAW, trunk: BAUL_DRAW }[which];
+
+  /* ---------- More of the workshop's assembled views ---------- */
+  function lisoOf(t) { return t.pelo ? TAN : t; }   // the smooth leather of a hair-on piece
+  function snapAt(K, x, y, r) {
+    K.rivet(x, y, r, null, true);
+    K.el('circle', { cx: fx(x), cy: fx(y), r: fx(r * 0.56), fill: 'none', stroke: '#fff', 'stroke-opacity': '.4', 'stroke-width': '.35' }, K.g);
+  }
+  function rrect(x0, y0, x1, y1, a, c) {
+    return 'M' + fx(x0 + a) + ',' + fx(y0) + 'H' + fx(x1 - a) + 'Q' + fx(x1) + ',' + fx(y0) + ' ' + fx(x1) + ',' + fx(y0 + a) + 'V' + fx(y1 - c) + 'Q' + fx(x1) + ',' + fx(y1) + ' ' + fx(x1 - c) + ',' + fx(y1) +
+      'H' + fx(x0 + c) + 'Q' + fx(x0) + ',' + fx(y1) + ' ' + fx(x0) + ',' + fx(y1 - c) + 'V' + fx(y0 + a) + 'Q' + fx(x0) + ',' + fx(y0) + ' ' + fx(x0 + a) + ',' + fx(y0) + 'Z';
+  }
+  function ptsD(pts) { return 'M' + pts.map(function (v) { return fx(v[0]) + ',' + fx(v[1]); }).join('L') + 'Z'; }
+  // A leather shape with its fill (light to dark), grain, sheen and edge; tone: its leather (hair-on: with its spots).
+  function hide(K, d, tone, b, sc, parent) {
+    var p = parent || K.g, sh = shades(tone);
+    K.el('path', { d: d, fill: '#000', opacity: '.22', transform: 'translate(1.2 2.4)' }, p);
+    K.leather(d, K.grad([[0, sh[0]], [0.35, sh[1]], [0.8, sh[1]], [1, sh[2]]], 0.7, 1), tone, b, sc, p);
+    K.el('path', { d: d, fill: K.grad([[0, '#fff', 0.06], [0.55, '#000', 0], [1, '#000', 0.2]], 0, 1) }, p);
+    K.el('path', { d: d, fill: 'none', stroke: tone.edge, 'stroke-opacity': tone.pelo ? '.6' : '1', 'stroke-width': '.8', 'stroke-linejoin': 'round' }, p);
+  }
+  function toneStitch(K, d, tone) {
+    K.el('path', { d: d, fill: 'none', stroke: tone.pelo ? '#d9d2c4' : tone.hi, 'stroke-opacity': '.85', 'stroke-width': '.8', 'stroke-dasharray': '3.4 2.6', 'stroke-linecap': 'round' }, K.g);
+  }
+  // The braided strap on its gold hooks (the trunk bag's, the half-moon's): from ring to ring over the bag. xs: the
+  // rings' x, ry: their y, rr: their radius, sw: the strap's width, rise: how high it goes.
+  function braidedStrap(K, xs, ry, rr, sw, rise, hair, liso) {
+    var el = K.el, g = K.g, tw = sw * 0.8, hw = tw / 2, hl = hw * 17 / 8, th = tw * 1.3, hy1 = ry + rr * 0.55, hy0 = hy1 - hl, eyeY1 = hy0 - hw * 0.3, eyeY0 = eyeY1 - hw * 0.75;
+    var tab = { y0: eyeY0 + hw * 0.75 * 0.55 - th, y1: eyeY0 + hw * 0.75 * 0.55 }, base = tab.y0, pts = [];
+    for (var i = 0; i <= 120; i++) {
+      var u = i / 120, cs = Math.cos(Math.PI * u), sn = Math.sin(Math.PI * u);
+      pts.push(fx((xs[0] + xs[1]) / 2 - (xs[1] - xs[0]) / 2 * Math.sign(cs) * Math.pow(Math.abs(cs), 0.8)) + ',' + fx(base - rise * Math.pow(sn, 0.8)));
+    }
+    var arc = 'M' + pts.join('L'), L = sw * 0.62;
+    el('path', { d: arc, fill: 'none', stroke: '#000', 'stroke-opacity': '.25', 'stroke-width': fx(sw), transform: 'translate(1 2.5)' }, g);
+    el('path', { d: arc, fill: 'none', stroke: liso.edge, 'stroke-width': fx(sw) }, g);
+    // (its links: blocks of smooth leather and of the hair, as in the workshop's photos)
+    el('path', { d: arc, fill: 'none', stroke: liso.hex, 'stroke-width': fx(sw * 0.86) }, g);
+    if (hair && hair.pelo) {
+      el('path', { d: arc, fill: 'none', stroke: hair.hex, 'stroke-width': fx(sw * 0.86), 'stroke-dasharray': fx(5 * L) + ' ' + fx(5 * L), 'stroke-dashoffset': fx(2.5 * L) }, g);
+      if (hair.pelo !== 'vaca') el('path', { d: arc, fill: 'none', stroke: hair.pelo === 'oro' ? '#D6AA48' : '#8A47C8', 'stroke-opacity': '.55', 'stroke-width': fx(sw * 0.25), 'stroke-dasharray': '.4 ' + fx(L * 1.3), 'stroke-linecap': 'round' }, g);
+      else el('path', { d: arc, fill: 'none', stroke: hair.spot, 'stroke-width': fx(sw * 0.86), 'stroke-dasharray': fx(2 * L) + ' ' + fx(8 * L), 'stroke-dashoffset': fx(1.5 * L) }, g);
+    }
+    el('path', { d: arc, fill: 'none', stroke: '#000', 'stroke-opacity': '.45', 'stroke-width': fx(sw * 0.86), 'stroke-dasharray': '.7 ' + fx(L - 0.7) }, g);
+    el('path', { d: arc, fill: 'none', stroke: liso.hi, 'stroke-opacity': '.45', 'stroke-width': fx(sw * 0.12), transform: 'translate(0 ' + fx(-sw * 0.25) + ')' }, g);
+    return function hooks() {
+      xs.forEach(function (x) {
+        var tabD = rrect(x - tw / 2, tab.y0 - 2, x + tw / 2, tab.y1, 1.5, 2.5);
+        K.leather(tabD, liso.hex, null);
+        el('path', { d: tabD, fill: 'none', stroke: liso.edge, 'stroke-width': '.8' }, g);
+        K.goldRivet(x, (tab.y0 + tab.y1) / 2, 1.3);
+        el('rect', { x: fx(x - hw * 0.43), y: fx(eyeY0), width: fx(hw * 0.86), height: fx(eyeY1 - eyeY0), rx: 1.2, fill: 'none', stroke: K.gold, 'stroke-width': 1.3 }, g);
+        el('path', { d: 'M' + fx(x - hw * 0.3) + ',' + fx(hy0) + 'L' + fx(x - hw / 2) + ',' + fx(hy1 - hw / 2) + 'A' + fx(hw / 2) + ',' + fx(hw / 2) + ' 0 0 0 ' + fx(x + hw / 2) + ',' + fx(hy1 - hw / 2) + 'L' + fx(x + hw * 0.3) + ',' + fx(hy0) + 'Z',
+          fill: K.gold, stroke: '#5A4214', 'stroke-opacity': '.6', 'stroke-width': '.3' }, g);
+        el('circle', { cx: fx(x), cy: fx(ry), r: rr, fill: 'none', stroke: K.gold, 'stroke-width': 1.4 }, g);
+      });
+    };
+  }
+  // where a braided strap's top tab starts, for the window
+  function strapBase(ry, rr, sw) { var tw = sw * 0.8, hw = tw / 2; return ry + rr * 0.55 - hw * 17 / 8 - hw * 0.3 - hw * 0.75 + hw * 0.75 * 0.55 - tw * 1.3; }
+
+  /* The half-moon bag, from the front with its flap closed (the body piece's lower part folds over and closes on the
+     front piece's snap: its engraving area lands on the flap) and from the back (the body's back, its zone z1
+     "Reverso"). On a hair-on bag the front piece is the hair, and isn't engraved. */
+  var LUNA_DRAW = (function () {
+    var cuerda = 168.3, doblez = (225.65 + cuerda - 42.1) / 2, baja = 2 * doblez - cuerda, top = cuerda - doblez, W = 250, sw = 0.08 * W, rr = 0.026 * W, m = 0.06 * W;
+    var ear = { y0: top - 0.05 * W, y1: top + 0.03 * W, w: 0.056 * W }, ry = ear.y0 + rr * 0.15, base = strapBase(ry, rr, sw), rise = 0.8 * W;
+    var win = { x0: Math.min(0, 26 - sw * 0.75) - m, y0: base - rise - sw * 0.75 - m, x1: Math.max(W, 224 + sw * 0.75) + m, y1: cuerda + 0.09 * W };
+    function chordX(cy, y) { var h = Math.sqrt(125 * 125 - Math.pow(y - cy, 2)); return [125 - h, 125 + h]; }
+    return {
+      rh: 1000, layout: 2,
+      views: [{ key: 'front', label: 'From the front', win: win }, { key: 'back', label: 'From the back', win: win }],
+      places: {
+        body: { label: 'Flap', long: 'the flap', view: 0, area: { x: 37, y: 180.5 - baja, w: 176, h: 29 }, n: 1, lines: 1, start: 14 },
+        front: { label: 'Front', long: 'the front, under the flap', view: 0, area: { x: 76, y: 75, w: 98, h: 72 }, n: 2, lines: 2, start: 14 },
+        back: { label: 'Back', long: 'the back of the bag', view: 1, area: { x: 250 - 38 - 174, y: cuerda - 39.5 - 116.5, w: 174, h: 116.5 }, n: 1, zone: 'z1', lines: 2, start: 16 }},
+      off: function (t) { return t.pelo ? ['front'] : []; },
+      art: function (K, g, v, t) {
+        var el = K.el, liso = lisoOf(t), xs = [26, 224];
+        el('ellipse', { cx: W / 2, cy: fx(cuerda + 0.015 * W), rx: W * 0.5, ry: fx(0.04 * W), fill: K.shadow }, g);
+        var hooks = braidedStrap(K, xs, ry, rr, sw, rise, null, liso);
+        function earD(x, y1) { var r = ear.w / 2; return 'M' + fx(x - r) + ',' + fx(y1) + 'V' + fx(ear.y0 + r) + 'A' + fx(r) + ',' + fx(r) + ' 0 0 1 ' + fx(x + r) + ',' + fx(ear.y0 + r) + 'V' + fx(y1) + 'Z'; }
+        if (v === 1) {
+          var c = chordX(43.25, top), back = 'M' + fx(c[0]) + ',' + fx(top) + 'A125,125 0 1 0 ' + fx(c[1]) + ',' + fx(top) + 'Z';
+          hide(K, back, liso, { x: 0, y: top, w: W, h: cuerda - top }, 1);
+          el('path', { d: 'M' + fx(c[0] + 1.5) + ',' + fx(top + 0.8) + 'H' + fx(c[1] - 1.5), stroke: liso.hi, 'stroke-opacity': '.6', 'stroke-width': 1.3 }, g);
+          [224, 26].forEach(function (x) { hide(K, earD(x, cuerda - 160.1 + 6.6), liso, null, 1); K.rivet(x, cuerda - 160.1, 3); });
+          hooks();
+          return;
+        }
+        xs.forEach(function (x) { hide(K, earD(x, ear.y1), liso, null, 1); });
+        var f = chordX(cuerda - 125, 0), front = 'M' + fx(f[0]) + ',0A125,125 0 1 0 ' + fx(f[1]) + ',0Z';
+        hide(K, front, t, { x: 0, y: 0, w: W, h: cuerda }, 1);
+        var fl = chordX(125.05 - baja, top), flap = 'M' + fx(fl[0]) + ',' + fx(top) + 'A125,125 0 0 0 ' + fx(fl[1]) + ',' + fx(top) + 'Z';
+        el('path', { d: flap, fill: '#000', opacity: '.3', transform: 'translate(.9 2.4)' }, g);
+        hide(K, flap, liso, null, 1);
+        el('path', { d: 'M' + fx(fl[0] + 1.5) + ',' + fx(top + 0.8) + 'H' + fx(fl[1] - 1.5), stroke: liso.hi, 'stroke-opacity': '.7', 'stroke-width': 1.3 }, g);
+        snapAt(K, 125, 42.1, 3);
+        hooks();
+      }
+    };
+  })();
+
+  /* The laptop sleeve (one piece: its back with the pointed flap on top, x 0 to 399, and its front, x 450 to 849, from
+     y 80, with the notch): closed, from the front, with the flap folded over it (turned 180°: its zone z1 reads the
+     right way up) and its snap; and from the back (zone z2). On a hair-on sleeve the front is the hair. */
+  var FUNDA_DRAW = (function () {
+    var F = { x0: 450, y0: 80, x1: 849, y1: 353.7 }, T = { x0: 0, x1: 399, y1: 353.7 }, dz = 70.15, Fc = 649.5, Tc = 199.5, m = 0.06 * 399;
+    var flap = [[2.69, 70.15], [12, 36], [30, 24], [199.5, 0], [369, 24], [387, 36], [396.31, 70.15]].map(function (q) { return [Fc + Tc - q[0], 2 * dz - q[1]]; });
+    return {
+      rh: 800, layout: 2,
+      views: [{ key: 'front', label: 'Closed', win: { x0: F.x0 - m, y0: dz - m, x1: F.x1 + m, y1: F.y1 + m * 1.4 } }, { key: 'back', label: 'From the back', win: { x0: T.x0 - m, y0: dz - m, x1: T.x1 + m, y1: T.y1 + m * 1.4 } }],
+      places: {
+        front: { label: 'Front', long: 'the front of the sleeve', view: 0, area: { x: 554, y: 189, w: 191, h: 154 }, n: 1, lines: 2, start: 16 },
+        flap: { label: 'Flap', long: 'the flap', view: 0, area: { x: Fc + Tc - 25 - 349, y: 2 * dz - 35 - 25, w: 349, h: 25 }, n: 1, zone: 'z1', lines: 1, start: 12 },
+        back: { label: 'Back', long: 'the back of the sleeve', view: 1, area: { x: 104, y: 189, w: 191, h: 154 }, n: 1, zone: 'z2', lines: 2, start: 16 }},
+      off: function (t) { return t.pelo ? ['front'] : []; },
+      art: function (K, g, v, t) {
+        var el = K.el, liso = lisoOf(t);
+        if (v === 1) {
+          var tr = 9.9, body = rrect(T.x0, dz, T.x1, T.y1, 0.01, tr);
+          el('ellipse', { cx: Tc, cy: fx(T.y1 + 0.012 * 399), rx: fx(399 * 0.56), ry: fx(0.035 * 399), fill: K.shadow }, g);
+          hide(K, body, liso, null, 1);
+          toneStitch(K, 'M2,' + fx(dz + 6) + 'V' + fx(T.y1 - 2 - tr) + 'Q2,' + fx(T.y1 - 2) + ' ' + fx(2 + tr) + ',' + fx(T.y1 - 2) + 'H' + fx(T.x1 - 2 - tr) + 'Q' + fx(T.x1 - 2) + ',' + fx(T.y1 - 2) + ' ' + fx(T.x1 - 2) + ',' + fx(T.y1 - 2 - tr) + 'V' + fx(dz + 6), liso);
+          return;
+        }
+        var r = 0.035 * 273.7, pts = [[F.x0, F.y0], [Fc - 31, F.y0]];
+        for (var i = 0; i <= 12; i++) { var a = Math.PI - Math.PI * i / 12; pts.push([Fc + 31 * Math.cos(a), F.y0 + 26.7 * Math.sin(a)]); }
+        pts.push([Fc + 31, F.y0], [F.x1, F.y0], [F.x1, F.y1 - r], [F.x1 - r, F.y1], [F.x0 + r, F.y1], [F.x0, F.y1 - r]);
+        el('ellipse', { cx: Fc, cy: fx(F.y1 + 0.012 * 399), rx: fx(399 * 0.56), ry: fx(0.035 * 399), fill: K.shadow }, g);
+        hide(K, ptsD(pts), t, { x: F.x0, y: F.y0, w: 399, h: 273.7 }, 399 / 300);
+        toneStitch(K, 'M' + fx(F.x0 + 2) + ',' + fx(F.y0 + 6) + 'V' + fx(F.y1 - 2 - r) + 'Q' + fx(F.x0 + 2) + ',' + fx(F.y1 - 2) + ' ' + fx(F.x0 + 2 + r) + ',' + fx(F.y1 - 2) + 'H' + fx(F.x1 - 2 - r) + 'Q' + fx(F.x1 - 2) + ',' + fx(F.y1 - 2) + ' ' + fx(F.x1 - 2) + ',' + fx(F.y1 - 2 - r) + 'V' + fx(F.y0 + 6), t);
+        var fd = ptsD(flap);
+        el('path', { d: fd, fill: '#000', opacity: '.3', transform: 'translate(.9 2.6)' }, g);
+        hide(K, fd, liso, null, 1);
+        el('path', { d: 'M' + fx(F.x0 + 3) + ',' + fx(dz + 0.8) + 'H' + fx(F.x1 - 3), stroke: liso.hi, 'stroke-opacity': '.6', 'stroke-width': 1.4 }, g);
+        snapAt(K, Fc, 121.8, 4.4);
+      }
+    };
+  })();
+
+  /* The tablet case (two faces 240 × 275 with a round notch at the top; the front is x 250 to 490), standing, from
+     the front: the tablet's dark edge and screen show through the notch. */
+  var IPAD_DRAW = (function () {
+    var F = { x0: 250, y0: 0, x1: 490, y1: 275 }, Fc = 370, m = 0.06 * 240;
+    return {
+      rh: 760, layout: 2,
+      views: [{ key: 'front', label: 'From the front', win: { x0: F.x0 - m, y0: F.y0 - m, x1: F.x1 + m, y1: F.y1 + m * 1.4 } }],
+      places: { front: { label: 'Front', long: 'the front of the case', view: 0, area: { x: 270, y: 60, w: 200, h: 205 }, n: 1, lines: 2, start: 18 } },
+      art: function (K, g, v, t) {
+        var el = K.el, r = 0.035 * 240, pts = [[F.x0, F.y0], [Fc - 25, F.y0]];
+        el('ellipse', { cx: Fc, cy: fx(F.y1 + 3), rx: fx(240 * 0.56), ry: fx(0.035 * 240), fill: K.shadow }, g);
+        el('rect', { x: F.x0 + 7, y: 9, width: 226, height: fx(275 * 0.5), rx: 13.6, fill: '#2E3034' }, g);
+        el('rect', { x: F.x0 + 8.2, y: 10.2, width: 223.6, height: fx(275 * 0.5), rx: 12, fill: '#15171A' }, g);
+        for (var i = 0; i <= 12; i++) { var a = Math.PI - Math.PI * i / 12; pts.push([Fc + 25 * Math.cos(a), F.y0 + 25 * Math.sin(a)]); }
+        pts.push([Fc + 25, F.y0], [F.x1, F.y0], [F.x1, F.y1 - r], [F.x1 - r, F.y1], [F.x0 + r, F.y1], [F.x0, F.y1 - r]);
+        hide(K, ptsD(pts), t, null, 1);
+        toneStitch(K, 'M' + (F.x0 + 4) + ',4V' + fx(F.y1 - 4 - 4.4) + 'Q' + (F.x0 + 4) + ',' + (F.y1 - 4) + ' ' + fx(F.x0 + 8.4) + ',' + (F.y1 - 4) + 'H' + fx(F.x1 - 8.4) + 'Q' + (F.x1 - 4) + ',' + (F.y1 - 4) + ' ' + (F.x1 - 4) + ',' + fx(F.y1 - 8.4) + 'V4', t);
+      }
+    };
+  })();
+
+  /* The card holder (closed: 90 × 55 mm). From the flap's side: the bills showing, the body and the flap crossing it
+     on the diagonal to its snap (engraved there); from the triangle's side: the triangle rising from the bottom to its
+     snap, and above it zone z1 ("Arriba del triángulo"). */
+  var TARJ_DRAW = (function () {
+    var hb = 55, bw = 90, f2 = 189.3, sol = { y0: 2.25, k: (34.27 - 2.25) / (278.88 - 189.3), bx: 274.8 - 189.3, by: 44.38 }, fl = 90, off1 = 138.07 - bw / 2;
+    var win = { x0: -9, y0: -0.36 * hb, x1: bw + 9, y1: hb * 1.26 };
+    return {
+      rh: 820, layout: 2,
+      views: [{ key: 'flap', label: 'The flap', win: win }, { key: 'triangle', label: 'The triangle', win: win }],
+      // (the flap's area has a diagonal top edge, 25.4 mm lower on the right: kept to the part below its middle)
+      places: {
+        flap: { label: 'Flap', long: 'the flap', view: 0, area: { x: 197 - f2, y: 8.2 + 12.7, w: 71, h: 43.8 - 12.7 }, n: 1, lines: 2, start: 8 },
+        top: { label: 'Above the triangle', long: 'the band above the triangle', view: 1, area: { x: 98.5 - off1, y: 3, w: 79.1, h: 12.4 }, n: 1, zone: 'z1', lines: 1, start: 8 }},
+      art: function (K, g, v, t) {
+        var el = K.el, r = 1.6, body = rrect(0, 0, bw, hb, r, r);
+        function bill(x, y, w, h) {
+          el('rect', { x: fx(x), y: fx(y), width: fx(w), height: fx(h), rx: 1.2, fill: '#DDE6D9', stroke: '#AFC0AC', 'stroke-width': '.5' }, g);
+          el('rect', { x: fx(x + 3), y: fx(y + 3), width: fx(w - 6), height: fx(h - 6), rx: 1, fill: 'none', stroke: '#B9CBB6', 'stroke-width': '.45' }, g);
+        }
+        el('ellipse', { cx: bw / 2, cy: hb + 2.5, rx: fx(bw * 0.58), ry: 4.5, fill: K.shadow }, g);
+        if (!v) {
+          el('rect', { x: bw - 16, y: fx(0.28 * hb), width: 22, height: fx(0.42 * hb), rx: 1.2, fill: '#ECE9E2', stroke: '#C9C3B8', 'stroke-width': '.5' }, g);
+          bill(bw * 0.24, -0.32 * hb, bw * 0.6, hb * 0.6);
+          hide(K, body, t, null, 1);
+          var rr = 1.6, yAt = function (x) { return sol.y0 + sol.k * x; };
+          var d = 'M0,' + fx(sol.y0) + 'L' + fx(fl - rr) + ',' + fx(yAt(fl - rr)) + 'Q' + fl + ',' + fx(yAt(fl)) + ' ' + fl + ',' + fx(yAt(fl) + rr) + 'V' + fx(hb - rr) + 'Q' + fl + ',' + hb + ' ' + fx(fl - rr) + ',' + hb + 'H0Z';
+          el('path', { d: d, fill: '#000', opacity: '.3', transform: 'translate(.9 1.6)' }, g);
+          hide(K, d, t, null, 1);
+          el('path', { d: 'M.4,' + fx(sol.y0 + 0.6) + 'V' + fx(hb - 0.6), stroke: t.hi, 'stroke-opacity': '.5', 'stroke-width': 1 }, g);
+          snapAt(K, Math.min(sol.bx, fl - 3.2), sol.by, 3.5);
+          return;
+        }
+        bill(bw * 0.2, -0.24 * hb, bw * 0.58, hb * 0.6); bill(bw * 0.24, hb * 0.6, bw * 0.5, hb * 0.55);
+        hide(K, body, t, null, 1);
+        var ar = hb * 0.07, ay = 16.96 - 0.2 * ar, tri = 'M1.5,' + hb + 'L' + fx(bw / 2 - ar) + ',' + fx(ay + ar * 0.6) + 'Q' + (bw / 2) + ',' + fx(ay - ar * 0.2) + ' ' + fx(bw / 2 + ar) + ',' + fx(ay + ar * 0.6) + 'L' + (bw - 1.5) + ',' + hb + 'Z';
+        el('path', { d: tri, fill: '#000', opacity: '.3', transform: 'translate(.6 -1.2)' }, g);
+        hide(K, tri, t, null, 1);
+        snapAt(K, bw / 2, 23.05, 3.5);
+      }
+    };
+  })();
+
+  /* The valet box (250 × 200), from above: the floor (engraved), its four walls folded up, and at each corner the
+     pinched ear with its snap. */
+  var CAJA_DRAW = (function () {
+    var W = 250, H = 200, hw = 30, fl = 13.5, ear = 20, ri = hw - fl, sag = fl * 0.55, e = hw - fl - ear - 5;
+    return {
+      rh: 820, layout: 2,
+      views: [{ key: 'top', label: 'From above', win: { x0: e, y0: e, x1: W - e, y1: H - e } }],
+      places: { base: { label: 'Base', long: 'the base, inside the box', view: 0, area: { x: 68, y: 36, w: 114, h: 128 }, n: 1, lines: 2, start: 14 } },
+      art: function (K, g, v, t) {
+        var el = K.el, sh = shades(t), C = [W / 2, H / 2], B = [[hw, hw], [W - hw, hw], [W - hw, H - hw], [hw, H - hw]], R = [[ri, ri], [W - ri, ri], [W - ri, H - ri], [ri, H - ri]];
+        function mid(u, w) { var x = (u[0] + w[0]) / 2, y = (u[1] + w[1]) / 2, dx = C[0] - x, dy = C[1] - y, l = Math.hypot(dx, dy); return [x + dx / l * sag, y + dy / l * sag]; }
+        function at(q, tp, k) { return [q[0] + (tp[0] - q[0]) * k, q[1] + (tp[1] - q[1]) * k]; }
+        var rim = 'M' + fx(R[0][0]) + ',' + fx(R[0][1]) + R.map(function (q, i) { var n = R[(i + 1) % 4], c = mid(q, n); return 'Q' + fx(c[0]) + ',' + fx(c[1]) + ' ' + fx(n[0]) + ',' + fx(n[1]); }).join('') + 'Z';
+        var tips = R.map(function (q) { return [q[0] + Math.sign(q[0] - C[0]) * ear * 0.8, q[1] + Math.sign(q[1] - C[1]) * ear * 0.8]; }), apex = 0.5 * 2.3 - 0.28125;
+        el('path', { d: rim, fill: '#000', opacity: '.22', transform: 'translate(2.2 3.6)' }, g);
+        R.forEach(function (q, i) {
+          var tp = tips[i], e2 = ear * 0.9, sx = Math.sign(C[0] - q[0]), sy = Math.sign(C[1] - q[1]), c = at(q, tp, 2.3), end = at(q, tp, apex * 0.84);
+          var d = 'M' + fx(q[0] + sx * e2) + ',' + fx(q[1]) + 'Q' + fx(c[0]) + ',' + fx(c[1]) + ' ' + fx(q[0]) + ',' + fx(q[1] + sy * e2) + 'Z';
+          el('path', { d: d, fill: '#000', opacity: '.28', transform: 'translate(1 1.8)' }, g);
+          K.leather(d, sh[1], null);
+          el('path', { d: d, fill: '#000', opacity: '.08' }, g);
+          el('path', { d: d, fill: 'none', stroke: sh[0], 'stroke-opacity': '.6', 'stroke-width': '.9', 'stroke-linejoin': 'round' }, g);
+          el('path', { d: 'M' + fx(end[0]) + ',' + fx(end[1]) + 'L' + fx(B[i][0]) + ',' + fx(B[i][1]), stroke: sh[2], 'stroke-width': '.8', 'stroke-linecap': 'round' }, g);
+        });
+        K.leather(rim, sh[1], null);
+        var wg = el('g', { 'clip-path': K.clip(rim) }, g);
+        [[0, 1, '#000', 0.2], [1, 2, '#fff', 0.05], [2, 3, '#fff', 0.09], [3, 0, '#000', 0.13]].forEach(function (w) {
+          var i = w[0], j = w[1], c = mid(R[i], R[j]);
+          el('path', { d: 'M' + fx(B[i][0]) + ',' + fx(B[i][1]) + 'L' + fx(B[j][0]) + ',' + fx(B[j][1]) + 'L' + fx(R[j][0]) + ',' + fx(R[j][1]) + 'Q' + fx(c[0]) + ',' + fx(c[1]) + ' ' + fx(R[i][0]) + ',' + fx(R[i][1]) + 'Z', fill: w[2], opacity: w[3] }, wg);
+        });
+        var bot = 'M' + hw + ',' + hw + 'H' + (W - hw) + 'V' + (H - hw) + 'H' + hw + 'Z';
+        K.leather(bot, K.radial([[0, sh[0]], [0.6, sh[1]], [1, sh[2]]], 0.42, 0.4, 0.75), null);
+        el('path', { d: bot, fill: K.radial([[0.55, '#000', 0], [1, '#000', 0.22]], 0.5, 0.5, 0.7) }, g);
+        el('path', { d: bot, fill: 'none', stroke: sh[2], 'stroke-opacity': '.5', 'stroke-width': '.8' }, g);
+        el('path', { d: rim, fill: 'none', stroke: sh[0], 'stroke-opacity': '.6', 'stroke-width': 1.2, 'stroke-linejoin': 'round' }, g);
+        el('path', { d: rim, fill: 'none', stroke: sh[2], 'stroke-width': '.5', transform: 'translate(.4 .6)' }, g);
+        tips.forEach(function (tp, i) { var s = at(R[i], tp, apex * 0.5); snapAt(K, s[0], s[1], 3.4); });
+      }
+    };
+  })();
+
+  /* The mouse pad, laid flat on a desk (the workshop's: no strap, not rolled). */
+  var PAD_DRAW = (function () {
+    var W = 250, H = 221.5, m = 0.09 * W;
+    return {
+      rh: 820, layout: 2,
+      views: [{ key: 'desk', label: 'On the desk', win: { x0: -m, y0: -m, x1: W + m, y1: H + m * 1.6 } }],
+      places: { pad: { label: 'Pad', long: 'the mouse pad', view: 0, area: { x: 45, y: 83.5, w: 197, h: 132.5 }, n: 1, lines: 2, start: 16 } },
+      art: function (K, g, v, t) {
+        var el = K.el, sh = shades(t), rr = 0.05 * H, d = rrect(0, 0, W, H, rr, rr);
+        el('rect', { x: -W, y: -m - 20, width: 3 * W, height: H + m * 2.6 + 40, fill: K.grad([[0, '#EEEAE4'], [1, '#E0D9CF']], 0, 1) }, g);
+        el('rect', { x: -W, y: fx(H + m * 1.25), width: 3 * W, height: fx(m * 0.35 + 1), fill: '#CBC1B4' }, g);
+        el('path', { d: d, fill: '#000', opacity: '.1', transform: 'translate(' + fx(m * 0.06) + ' ' + fx(m * 0.12) + ')' }, g);
+        el('path', { d: d, fill: '#000', opacity: '.2', transform: 'translate(.8 1.6)' }, g);
+        K.leather(d, K.grad([[0, sh[0]], [0.3, sh[1]], [0.78, sh[1]], [1, sh[2]]], 0.7, 1), null);
+        el('path', { d: d, fill: 'none', stroke: sh[0], 'stroke-opacity': '.5', 'stroke-width': 1, transform: 'translate(.5 .5)' }, g);
+        el('path', { d: d, fill: 'none', stroke: sh[2], 'stroke-width': '.8' }, g);
+      }
+    };
+  })();
+
+  /* The large envelope case, closed, from the front (the 241.7 × 193.3 panel; mm from its top left corner): the side
+     flaps, the bottom flap folded up (zone z1, "Frente") and over it the closing flap (its main area) with its two
+     eyelets on the silver snaps. */
+  var SOBRE_DRAW = (function () {
+    var x0 = 79.2, ew = 241.7, f1 = 112.6, f2 = 305.9, eh = f2 - f1;
+    var CIERRA = [[79.2, 305.9], [320.9, 305.9], [320.9, 346.2], [258.5, 427.8], [141.5, 427.8], [79.2, 346.2]];
+    return {
+      rh: 820, layout: 2,
+      views: [{ key: 'closed', label: 'Closed', win: { x0: -0.035 * ew, y0: -0.035 * ew, x1: ew * 1.035, y1: eh + 0.07 * ew } }],
+      places: {
+        flap: { label: 'Flap', long: 'the closing flap', view: 0, area: { x: 122.5 - x0, y: 321 - f2, w: 155, h: 65 }, n: 1, lines: 2, start: 14 },
+        front: { label: 'Front', long: 'the front, below the flap', view: 0, area: { x: 94 - x0, y: 51.5 + eh - f1, w: 212, h: 46 }, n: 1, zone: 'z1', lines: 1, start: 14 }},
+      art: function (K, g, v, t) {
+        var el = K.el;
+        function cierra(q) { return [q[0] - x0, q[1] - f2]; }
+        function frente(q) { return [q[0] - x0, q[1] + eh - f1]; }
+        el('ellipse', { cx: fx(ew / 2), cy: fx(eh + 0.02 * ew), rx: fx(ew * 0.56), ry: fx(0.04 * ew), fill: K.shadow }, g);
+        var panel = 'M0,0H' + fx(ew) + 'V' + fx(eh) + 'H0Z';
+        hide(K, panel, t, null, 1); el('path', { d: panel, fill: '#000', opacity: '.1' }, g);
+        // the side flaps, pointing at the snaps
+        var side = function (sgn) {
+          var pts = [[79.2, 112.6], [2.5, 202.1], [0, 209.6], [2.5, 216.4], [79.2, 305.9]].map(function (q) { var x = x0 - q[0], y = q[1] - f1; return [sgn < 0 ? x : ew - x, y]; });
+          return 'M' + pts.map(function (q) { return fx(q[0]) + ',' + fx(q[1]); }).join('L') + 'Z';
+        };
+        [-1, 1].forEach(function (sgn) { var d = side(sgn); hide(K, d, t, null, 1); el('path', { d: d, fill: '#000', opacity: '.12' }, g); });
+        var fp = [[79.2, 112.6], [79.2, 57.4], [82, 49], [135.3, 3.5], [144.8, 0], [255.3, 0], [264.6, 3.5], [318, 49], [320.9, 57.4], [320.9, 112.6]].map(frente);
+        var dF = ptsD(fp);
+        el('path', { d: dF, fill: '#000', opacity: '.26', transform: 'translate(.8 -1.6)' }, g);
+        hide(K, dF, t, null, 1);
+        el('path', { d: 'M.8,' + fx(eh - 0.9) + 'H' + fx(ew - 0.8), stroke: t.hi, 'stroke-opacity': '.6', 'stroke-width': 1.2 }, g);
+        var dC = ptsD(CIERRA.map(cierra));
+        el('path', { d: dC, fill: '#000', opacity: '.3', transform: 'translate(.9 2.2)' }, g);
+        hide(K, dC, t, null, 1);
+        el('path', { d: 'M.8,.8H' + fx(ew - 0.8), stroke: t.hi, 'stroke-opacity': '.7', 'stroke-width': 1.4 }, g);
+        [[145.7, 401.9], [254.7, 401.9]].forEach(function (q) {
+          var c = cierra(q);
+          el('path', { d: 'M' + fx(c[0]) + ',' + fx(395.2 - f2) + 'V' + fx(400.4 - f2), stroke: '#000', 'stroke-opacity': '.6', 'stroke-width': '.7', 'stroke-linecap': 'round' }, g);
+          snapAt(K, c[0], c[1], 2.6);
+        });
+      }
+    };
+  })();
+  var ASM = { dopp: DOPP, boho: BOHO_DRAW, trunk: BAUL_DRAW, halfmoon: LUNA_DRAW, sleeve: FUNDA_DRAW, tablet: IPAD_DRAW, cards: TARJ_DRAW, valet: CAJA_DRAW, mousepad: PAD_DRAW, envelope: SOBRE_DRAW }[which];
 
   /* ---------- Layout: each piece in its own region, at its own scale ---------- */
   var RW = 1000, RH = 640, PAD = 40;   // a region (drawing units) and the room around the piece
@@ -520,6 +831,7 @@
       views = views || {};
       views[vw.key] = { label: vw.label, box: box.map(function (v) { return Math.round(v * 10) / 10; }).join(' ') };
     });
+    if (ASM.views.length < 2) views = null;
     Object.keys(ASM.places).forEach(function (key) {
       var q = ASM.places[key], m = maps[q.view || 0], a = q.area, k = m.k, small = Math.min(a.w, a.h);
       var tMax = Math.max(4, Math.min(60, a.h * (q.lines === 1 ? 0.9 : 0.6))), tMin = Math.min(6, tMax);
@@ -528,7 +840,7 @@
         zone: { x: m.ox + a.x * k, y: m.oy + a.y * k, w: a.w * k, h: a.h * k },
         text: [tMin, tMax, Math.max(tMin, Math.min(tMax, q.start || Math.round(a.h * 0.25)))],
         logo: [Math.min(10, small), small, Math.round(small * 0.6)], logoBox: [a.w, a.h],
-        view: ASM.shared ? undefined : ASM.views[q.view || 0].key, n: q.n
+        view: ASM.shared || ASM.views.length < 2 ? undefined : ASM.views[q.view || 0].key, n: q.n
       };
     });
   }
