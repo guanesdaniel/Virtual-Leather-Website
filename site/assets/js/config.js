@@ -459,7 +459,9 @@ window.VL_CONFIG = {
       "url": "/products/leather-keyring/",
       "thumb": "/assets/img/np-leather-keyring-0-480.webp",
       "colors": [
-        "Tan"
+        "Tan",
+        "Dark Brown",
+        "Black"
       ],
       "stripeOnly": true,
       "addOn": true
