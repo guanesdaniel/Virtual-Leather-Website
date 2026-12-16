@@ -234,3 +234,24 @@ Setup (once):
 4. Test on the site with `?checkout=stripe` and Stripe's test card 4242 4242 4242 4242 (any future date, any CVC).
 5. Switch: live secret key in Cloudflare (replace the test one), `&stripe=setup` again, then `"checkout": "stripe"` in
    `src/config.json`. To go back to Ecwid, set it to `"ecwid"`.
+
+## PayPal button (`src/paypal.js`)
+
+Stripe's own PayPal option needs PayPal's approval (4 to 6 weeks), so the cart also has a **Pay with PayPal** button
+that pays straight into the Virtual Leather PayPal business account. Same cart, prices, order numbers and order path.
+
+1. `POST /paypal/checkout`: the cart is priced like `/checkout`, a PayPal order is made for that amount (items, shipping),
+   and the buyer goes to PayPal to log in and approve (PayPal asks for the address).
+2. PayPal brings the buyer back to `/order-complete/?pp=1&token=…`, which calls `POST /paypal/capture`. The PayPal
+   address must be in the shipping zone the cart charged for (Europe or the rest of the world): otherwise nothing is
+   taken and the page sends the buyer back to the cart with the right zone chosen. A card PayPal declines sends the
+   buyer back to PayPal. Once taken, the order goes the same way as a Stripe one (MarketCenter, both emails, `&shop=1`).
+   Asking twice is safe: nothing is taken twice.
+3. A payment PayPal holds (PENDING, e.g. a bank transfer) is checked every 15 minutes and placed once completed.
+
+Owner's page: `&paypal=1` says whether the keys work and whether they are live or sandbox.
+
+Setup (once): developer.paypal.com, log in with the **business** PayPal account > Apps & Credentials > **Live** >
+Create App (type Merchant). Copy the Client ID and the Secret into Cloudflare as secrets `PAYPAL_CLIENT_ID` and
+`PAYPAL_SECRET`, then open `&paypal=1`. Sandbox keys work too (found automatically): sandbox orders are only checked by
+MarketCenter and marked `[TEST]`. The button shows when `"paypal": true` in `src/config.json` (our own checkout only).

@@ -7,7 +7,9 @@
  *
  * Paying: the cart page (/cart/) sends the cart to the order Worker (POST /checkout, worker/src/stripe.js), which
  * prices every line from the site's own price list and opens Stripe's checkout page. Stripe brings the customer
- * back to /order-complete/, where the order is confirmed and the cart cleared. The Worker gets the paid order from
+ * back to /order-complete/, where the order is confirmed and the cart cleared. "Pay with PayPal" (when "paypal" is
+ * true in src/config.json) does the same through PayPal's own page (POST /paypal/checkout, worker/src/paypal.js), and
+ * /order-complete/?pp=1&token=… asks the Worker to take the payment (POST /paypal/capture). The Worker gets the paid order from
  * Stripe directly and sends it on (MarketCenter, emails), so nothing depends on the customer's browser staying open.
  *
  * Switching: ?checkout=stripe on any page uses this cart on that device only (for testing), ?checkout=ecwid goes back. */
@@ -324,13 +326,19 @@
       if (r) Cart.removeProduct(Number(r.getAttribute('data-remove')));
     });
     setTimeout(function () { VL.localStore.page({ type: 'CART' }); }, 0);
-    var go = $('[data-checkout]', page), status = $('[data-checkout-status]', page);
-    go.addEventListener('click', function () {
+    var go = $('[data-checkout]', page), status = $('[data-checkout-status]', page), pal = $('[data-paypal]', page);
+    // Stripe's page (card, Apple Pay, Google Pay, Klarna) or PayPal's own (paypal.js): the same cart either way.
+    var buttons = [go, pal].filter(Boolean);
+    if (pal && C.paypal) { pal.hidden = false; $$('[data-paypal-hide]', page).forEach(function (n) { n.hidden = true; }); $$('[data-paypal-show]', page).forEach(function (n) { n.hidden = false; }); }
+    go.addEventListener('click', function () { pay('/checkout', go, 'Opening our secure checkout…'); });
+    if (pal) pal.addEventListener('click', function () { pay('/paypal/checkout', pal, 'Opening PayPal…'); });
+    function pay(path, btn, opening) {
       var v = view(read());
-      if (!v.items.length || go.disabled) return;
+      if (!v.items.length || btn.disabled) return;
       if (!C.orderWorker || !window.fetch) { status.textContent = 'Sorry, checkout is not available right now. Please order on WhatsApp.'; return; }
-      go.disabled = true; go.setAttribute('data-busy', '1');
-      status.textContent = 'Opening our secure checkout…';
+      buttons.forEach(function (b) { b.disabled = true; });
+      btn.setAttribute('data-busy', '1');
+      status.textContent = opening;
       VL.localStore.page({ type: 'CHECKOUT_ADDRESS' });
       var keys = {}, all = {};
       try { all = JSON.parse(localStorage.getItem('vl_design_keys')) || {}; } catch (e) {}
@@ -340,7 +348,7 @@
         if (m && all[m[0]]) keys[m[0]] = all[m[0]];
       });
       var files = VL.orderFilesText ? VL.orderFilesText(v) : '';
-      fetch(C.orderWorker.replace(/\/+$/, '') + '/checkout', { method: 'POST', headers: { 'Content-Type': 'text/plain' },
+      fetch(C.orderWorker.replace(/\/+$/, '') + path, { method: 'POST', headers: { 'Content-Type': 'text/plain' },
         body: JSON.stringify({ items: c.items, keys: keys, zone: zoneOf(), files: files, notes: ($('[data-cart-notes]', page) || {}).value || '',
           owner: !!VL.owner }) })
         .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.url) throw new Error(j.error || 'checkout'); return j; }); })
@@ -349,26 +357,22 @@
           location.href = j.url;
         })
         .catch(function (err) {
-          go.disabled = false; go.removeAttribute('data-busy');
+          buttons.forEach(function (b) { b.disabled = false; });
+          btn.removeAttribute('data-busy');
           status.textContent = err && /price|product/.test(err.message) ?
             'Something in your cart has changed. Please remove it and add it again, or message us on WhatsApp.' :
             'Sorry, we couldn\'t open the checkout. Please try again in a moment, or order on WhatsApp.';
         });
-    });
+    }
   });
 
   /* ---------- After paying: /order-complete/?session_id=… ---------- */
   var done = $('[data-order-complete]');
   if (done) {
     var sid = (/[?&]session_id=(cs_[A-Za-z0-9_]+)/.exec(location.search) || [])[1];
+    var ppToken = /[?&]pp=1\b/.test(location.search) && (/[?&]token=([A-Z0-9]{10,40})\b/.exec(location.search) || [])[1];
     var show = function (sel) { $$('[data-order-state]', done).forEach(function (n) { n.hidden = n.getAttribute('data-order-state') !== sel; }); };
-    if (!sid || !C.orderWorker) { show('unknown'); return; }
-    var tries = 0;
-    (function check() {
-      fetch(C.orderWorker.replace(/\/+$/, '') + '/checkout/status?session_id=' + encodeURIComponent(sid))
-        .then(function (r) { return r.json(); })
-        .then(function (o) {
-          if (o.paid) {
+    var paid = function (o) {
             $$('[data-order-number]', done).forEach(function (n) { n.textContent = o.orderId; });
             $$('[data-order-email]', done).forEach(function (n) { n.textContent = o.email || 'you'; });
             if (o.proof === false) {
@@ -382,7 +386,40 @@
             VL.localStore.placed({ vlLocal: true, id: o.orderId, vendorOrderNumber: o.orderId, total: o.total, email: o.email,
               shippingPerson: { countryCode: o.country }, shippingOption: { shippingRate: o.shipping },
               items: (o.items || []).map(function (it) { return { product: { id: it.id, name: it.name, price: it.price }, quantity: it.qty }; }) });
-          } else if (o.open && tries++ < 10) setTimeout(check, 2000);
+    };
+    if ((!sid && !ppToken) || !C.orderWorker) { show('unknown'); return; }
+    var tries = 0;
+    // Back from PayPal: take the payment (paypal.js). Asking twice is safe: nothing is taken twice.
+    if (ppToken) {
+      (function capture() {
+        fetch(C.orderWorker.replace(/\/+$/, '') + '/paypal/capture', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ token: ppToken }) })
+          .then(function (r) { return r.json(); })
+          .then(function (o) {
+            if (o.paid) paid(o);
+            else if (o.retry) location.href = o.retry;   // PayPal declined that card: choose another way to pay there
+            else if (o.zone) {
+              // The PayPal address is in the other shipping zone: nothing was taken; back to the cart to choose it.
+              if (o.ships) { try { localStorage.setItem('vl_ship_zone', o.europe ? 'europe' : 'world'); } catch (e) {} }
+              $$('[data-zone-msg]', done).forEach(function (n) {
+                n.textContent = !o.ships ? 'Sorry, we can\'t ship to the address in your PayPal account. Nothing was charged.' :
+                  o.europe ? 'Your PayPal address is in Europe, where shipping is $15 per order (you chose the rest of the world). Nothing was charged: please check out again from your cart.' :
+                  'Your PayPal address is outside Europe, where shipping is different (you chose Europe). Nothing was charged: please check out again from your cart.';
+              });
+              show('zone');
+            } else if (o.waiting) show('waiting');
+            else if (o.error === 'paypal' && tries++ < 3) setTimeout(capture, 3000);
+            else show('unknown');
+          })
+          .catch(function () { if (tries++ < 5) setTimeout(capture, 3000); else show('unknown'); });
+      })();
+      return;
+    }
+    (function check() {
+      fetch(C.orderWorker.replace(/\/+$/, '') + '/checkout/status?session_id=' + encodeURIComponent(sid))
+        .then(function (r) { return r.json(); })
+        .then(function (o) {
+          if (o.paid) paid(o);
+          else if (o.open && tries++ < 10) setTimeout(check, 2000);
           else show(o.open ? 'waiting' : 'unknown');
         })
         .catch(function () { if (tries++ < 5) setTimeout(check, 3000); else show('unknown'); });
