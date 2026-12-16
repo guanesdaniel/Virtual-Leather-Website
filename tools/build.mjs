@@ -124,16 +124,19 @@ const shippingRule = (countries, value, transit) => ({ '@type': 'OfferShippingDe
   shippingRate: { '@type': 'MonetaryAmount', value, currency: site.currency },
   shippingDestination: { '@type': 'DefinedRegion', addressCountry: countries.length === 1 ? countries[0] : countries },
   deliveryTime: { '@type': 'ShippingDeliveryTime', handlingTime: days(1, 3), ...(transit ? { transitTime: days(...transit) } : {}) } });
-// With our own checkout, an order under $150 also pays the small-order charge (config shipping.smallOrder),
+// With our own checkout, an order under $150 also pays the small-order charge (config shipping.freeFrom: the difference),
 // so an item that costs less than that shows what one of it alone would pay.
+const MIN_TOTAL = site.checkout === 'stripe' && Number((site.shipping || {}).freeFrom) > 0;
 const smallOrderFee = (price) => {
   if (site.checkout !== 'stripe') return 0;
-  const t = ((site.shipping || {}).smallOrder || []).find((r) => Number(price) < Number(r.under));
+  const S = site.shipping || {}, from = Number(S.freeFrom) || 0;
+  if (from > 0) return Math.max(0, from - Number(price));
+  const t = (S.smallOrder || []).find((r) => Number(price) < Number(r.under));
   return t ? Number(t.add) || 0 : 0;
 };
 const shippingDetailsFor = (price) => {
   const f = smallOrderFee(price);
-  return [shippingRule(['US', 'PR', 'CA'], String(f), [3, 5]), shippingRule(EUROPE, String(15 + f), [5, 7]),
+  return [shippingRule(['US', 'PR', 'CA'], String(f), [3, 5]), shippingRule(EUROPE, String(MIN_TOTAL ? Math.max(15, f) : 15 + f), [5, 7]),
     shippingRule(OTHER_FREE, String(f), [5, 7]), shippingRule(['CO'], String(f), [1, 3])];
 };
 // Returns, as in the shipping and returns policy (src/pages/shipping-returns.html): personalized and
