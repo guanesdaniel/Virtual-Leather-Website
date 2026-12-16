@@ -1,38 +1,5 @@
 {
  "changed": [
-  "https://virtualleather.net/accessibility/",
-  "https://virtualleather.net/backpack/",
-  "https://virtualleather.net/boho-leather-bag/",
-  "https://virtualleather.net/cookies/",
-  "https://virtualleather.net/duffle-bag/",
-  "https://virtualleather.net/hair-on-leather-trunk-bag/",
-  "https://virtualleather.net/half-moon-leather-bag/",
-  "https://virtualleather.net/",
-  "https://virtualleather.net/knife-case/",
-  "https://virtualleather.net/leather-box-bag/",
-  "https://virtualleather.net/leather-card-holder/",
-  "https://virtualleather.net/leather-desk-mat/",
-  "https://virtualleather.net/leather-dopp-kit/",
-  "https://virtualleather.net/leather-envelope-case/",
-  "https://virtualleather.net/leather-ipad-case/",
-  "https://virtualleather.net/leather-laptop-sleeve/",
-  "https://virtualleather.net/leather-mouse-pad/",
-  "https://virtualleather.net/leather-passport-holder/",
-  "https://virtualleather.net/leather-tote-bag/",
-  "https://virtualleather.net/leather-valet-box/",
-  "https://virtualleather.net/privacy/",
-  "https://virtualleather.net/shipping-returns/",
-  "https://virtualleather.net/shop/",
-  "https://virtualleather.net/terms/",
-  "https://virtualleather.net/products/bbq-leather-apron-beer-holder/",
-  "https://virtualleather.net/products/patterned-bbq-leather-apron/",
-  "https://virtualleather.net/products/barber-leather-apron/",
-  "https://virtualleather.net/products/simple-leather-apron/",
-  "https://virtualleather.net/products/split-leg-leather-apron/",
-  "https://virtualleather.net/products/woodworking-leather-apron/",
-  "https://virtualleather.net/products/leather-apron-wings/",
-  "https://virtualleather.net/products/leather-apron-bottle-opener/",
-  "https://virtualleather.net/products/leather-care-grease/",
   "https://virtualleather.net/products/leather-keyring/"
  ],
  "pages": {
@@ -253,7 +220,7 @@
    "date": "2026-12-16"
   },
   "https://virtualleather.net/products/leather-keyring/": {
-   "hash": "37ea918a76479b1d",
+   "hash": "27045e441c3e89b6",
    "date": "2026-12-16"
   }
  }
