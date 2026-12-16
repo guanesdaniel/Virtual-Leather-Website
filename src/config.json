@@ -28,6 +28,8 @@
   "currency": "USD",
   "_checkout": "Which checkout the site uses: \"ecwid\" (the Ecwid shop) or \"stripe\" (our own cart, paid on Stripe's checkout page; see worker/README.md \"Stripe checkout\"). Changing it is the switch; changing it back undoes it. Any device can try the other one with ?checkout=stripe (and go back with ?checkout=ecwid).",
   "checkout": "ecwid",
+  "_paypal": "Show the \"Pay with PayPal\" button on the cart page (our own checkout only): paid straight into the Virtual Leather PayPal business account through the order Worker (worker/src/paypal.js; needs the Cloudflare secrets PAYPAL_CLIENT_ID and PAYPAL_SECRET). false hides it.",
+  "paypal": true,
   "_shipping": "Shipping charged in the Stripe checkout (Ecwid has its own settings). Two zones: Europe (these countries) and the rest of the world. rate = per order, in USD, when the order has a bag, case or apron in it (extras alone ship free). freeOver = the order total from which shipping is free (null: rate always applies).",
   "shipping": {
     "_smallOrder": "Orders under the last 'under' pay the first matching 'add' on top of the zone rate (Daniel, 14 Dec 2026: free from $150, never ship at a loss; a parcel costs about $70).",

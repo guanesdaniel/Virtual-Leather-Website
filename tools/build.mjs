@@ -676,6 +676,8 @@ const pub = {
   // see site/assets/js/cart.js and worker/src/stripe.js). ?checkout=stripe on any page tries the other one on that
   // device only, ?checkout=ecwid goes back.
   checkout: site.checkout === 'stripe' ? 'stripe' : 'ecwid',
+  // The "Pay with PayPal" button on the cart (worker/src/paypal.js).
+  paypal: site.paypal === true,
   shipping: site.shipping || null,
   products: Object.fromEntries(allProducts.map((p) => [p.id, Object.assign({ name: p.name, price: p.price, group: p.group, url: productUrl(p),
     thumb: `/assets/img/${p.image || `p-${p.id}`}-${images[p.image || `p-${p.id}`].widths[0]}.webp` }, p.designer ? { designer: p.designer } : {}, p.page ? { page: p.page } : {},

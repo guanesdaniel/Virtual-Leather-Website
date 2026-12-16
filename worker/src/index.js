@@ -41,6 +41,7 @@ import { noteSale, runInsights } from './insights.js';
 import { etsyConnect, etsyCallback, pollEtsy, etsyAdmin } from './etsy.js';
 import { shipmentEndpoint } from './shipment.js';
 import { createCheckout, checkoutStatus, stripeWebhook, stripeAdmin, sendDueDeclines } from './stripe.js';
+import { paypalCheckout, paypalCapture, sendDuePaypal, paypalAdmin } from './paypal.js';
 import { sendExtras, rememberApronOrder, webBuyer } from './addons.js';
 export { Stats };
 
@@ -107,6 +108,8 @@ export default {
     ctx.waitUntil(runInsights(env, event.scheduledTime, log).catch((e) => log(env, 'error', { where: 'order insights', error: String(e.message || e) })));
     // Declined card payments (Ecwid's or ours) that weren't retried: the owner gets an email (stripe.js).
     ctx.waitUntil(sendDueDeclines(env, deps()).catch((e) => log(env, 'error', { where: 'declined payments', error: String(e.message || e) })));
+    // PayPal payments PayPal held for review: the order is placed once PayPal completes them (paypal.js).
+    ctx.waitUntil(sendDuePaypal(env, ctx, deps()).catch((e) => log(env, 'error', { where: 'paypal held payments', error: String(e.message || e) })));
   }
 };
 
@@ -127,6 +130,12 @@ async function route(req, env, ctx) {
       return p === '/checkout' ? await createCheckout(req, env, h, deps()) : await checkoutStatus(req, env, url, h, deps());
     }
     if (p === '/stripe/webhook') return await stripeWebhook(req, env, ctx, deps());
+    // "Pay with PayPal" (paypal.js), straight to the shop's PayPal account: open it, and take the payment on return.
+    if (p === '/paypal/checkout' || p === '/paypal/capture') {
+      const h = cors(req, env);
+      if (!h) return json({ error: 'origin' }, 403);
+      return p === '/paypal/checkout' ? await paypalCheckout(req, env, h, deps()) : await paypalCapture(req, env, ctx, h, deps());
+    }
     if (p === '/admin' || p === '/etsy/connect') {
       // Wrong keys are counted per visitor, so the owner's key can't be guessed by trying many.
       if (!(await limited(req, env, 'key', true))) return json({ error: 'busy' }, 429);
@@ -162,6 +171,8 @@ const LIMITS = {
   '/design': { hour: 60, day: 600 },
   '/order': { hour: 10, day: 150 },
   '/checkout': { hour: 30, day: 400 },
+  '/paypal/checkout': { hour: 30, day: 400 },
+  '/paypal/capture': { hour: 30, day: 400 },
   '/review': { hour: 10, day: 100 },
   key: { hour: 20 }   // wrong owner keys
 };
@@ -560,6 +571,7 @@ async function admin(req, env, url) {
   if (url.searchParams.has('stats')) return await statsPage(env, parseInt(url.searchParams.get('stats'), 10) || 14);
   if (url.searchParams.has('reviews')) return await reviewsPage(env, url, key);
   if (url.searchParams.has('etsy')) return json(await etsyAdmin(env, url, sendOrder, log));
+  if (url.searchParams.has('paypal')) return json(await paypalAdmin(env));
   if (url.searchParams.has('stripe') || url.searchParams.has('shop') || url.searchParams.has('carts')) return await stripeAdmin(env, url, deps());
   if (url.searchParams.get('check') === 'products') return json(await checkProducts(env, url.searchParams.get('only')));
   const send = url.searchParams.get('send');

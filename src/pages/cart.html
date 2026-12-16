@@ -36,8 +36,10 @@
       <label class="small" for="cart-notes">Notes for us (optional)</label>
       <textarea id="cart-notes" rows="2" maxlength="1000" data-cart-notes></textarea>
       <button type="button" class="btn btn-dark btn-block" data-checkout>Check out securely</button>
+      <button type="button" class="btn btn-paypal btn-block" data-paypal hidden aria-label="Pay with PayPal">Pay with <b>PayPal</b></button>
       <p class="small" role="status" aria-live="polite" data-checkout-status></p>
-      <p class="small muted">Pay by card, Apple Pay, Google Pay or PayPal on Stripe's secure checkout page. You'll get a design proof to approve before we make anything.</p>
+      <p class="small muted" data-paypal-hide>Pay by card, Apple Pay, Google Pay or PayPal on Stripe's secure checkout page. You'll get a design proof to approve before we make anything.</p>
+      <p class="small muted" data-paypal-show hidden>Pay by card, Apple Pay, Google Pay or Klarna on Stripe's secure checkout page, or with your PayPal account. You'll get a design proof to approve before we make anything.</p>
       {{eta}}
     </aside>
   </div>

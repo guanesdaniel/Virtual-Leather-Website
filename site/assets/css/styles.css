@@ -60,6 +60,9 @@ main:focus { outline: none; }
 .btn-ghost { background: transparent; border-color: currentColor; color: inherit; }
 .btn-sm { min-height: 40px; padding: .45em 1em; font-size: .92rem; }
 .btn-block { width: 100%; }
+.btn-paypal { background: #ffc439; color: #111; margin-top: 10px; }
+.btn-paypal:hover { background: #f2ba36; color: #111; }
+.btn-paypal b { color: #003087; font-style: italic; font-weight: 800; }
 .btn[disabled] { opacity: .6; cursor: progress; transform: none; }
 .link-button { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: .18em; cursor: pointer; }
 
@@ -279,7 +282,10 @@ fieldset.panel { margin: 0; min-width: 0; }
 .added h3 { color: var(--ok); }
 
 /* Shop page */
-.shop-intro { padding: 40px 0 8px; }
+.shop-intro { padding-top: 40px; padding-bottom: 8px; }
+/* On the cart and checkout steps the product list sat above the cart, so phone buyers landed on a list of
+   products after "Go to checkout" and had to scroll past it to find their cart. */
+.in-checkout .shop-intro { display: none; }
 .store-wrap { min-height: 60vh; padding-bottom: 64px; }
 .store-loading { color: var(--muted); padding: 40px 0; }
 

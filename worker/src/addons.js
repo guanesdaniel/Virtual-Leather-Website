@@ -7,7 +7,9 @@
 //   later apron order replaces it and extras always go to the newest one.
 // - MarketCenter takes them until the apron order is finished (photo taken, being packed). When they can't be added
 //   (no earlier apron order of ours, already finished or shipped, cancelled…), the owner gets an email to add them by hand.
-// - EXTRAS_LIVE = "1" adds them for real; otherwise MarketCenter only checks them (dryRun), and nothing is emailed.
+// - EXTRAS_LIVE = "0" only has MarketCenter check them (dryRun), and nothing is emailed; otherwise they're added for real.
+// - Until MarketCenter publishes the route it answers 404 without its "pedido" error: retried every 15 minutes for
+//   about 5 hours, then the owner is emailed, so nothing waits unseen.
 
 const DAY = 86400;
 const RETRY = [0, 413, 415, 429, 500, 502, 503, 504];
@@ -52,7 +54,7 @@ const words = (x) => (x.qty > 1 ? x.qty + ' x ' : '') + ({ opener: 'bottle opene
 // opts: { dryRun, again }. Returns what happened, like sendOrder does.
 export async function sendExtras(env, orderId, order, extras, opts, deps) {
   const { log, sendMail } = deps;
-  const live = !opts.dryRun && env.EXTRAS_LIVE === '1';
+  const live = !opts.dryRun && env.EXTRAS_LIVE !== '0';
   const shop = order.shop || 'ecwid';
   const lines = extras.slice(0, 6).map((x) => Object.assign({ kind: x.kind }, x.kind !== 'grease' && x.color ? { color: x.color } : {}, { qty: x.qty }));
   const out = { orderId, extrasOnly: true, live, extras: lines, results: [] };
@@ -102,7 +104,8 @@ export async function sendExtras(env, orderId, order, extras, opts, deps) {
       return out;
     }
     if (res.status === 409 && err === 'producto') continue;            // that id isn't an apron: try the next
-    if (RETRY.includes(res.status) || (res.status === 409 && err === 'cambio')) { retry = true; break; }
+    // Busy, or a 404 that isn't MarketCenter's own "pedido" answer (its extras route not published yet): try again later.
+    if (RETRY.includes(res.status) || (res.status === 409 && err === 'cambio') || (res.status === 404 && err !== 'pedido')) { retry = true; break; }
     return fail(err || String(res.status));
   }
   if (!retry) return fail('producto');
