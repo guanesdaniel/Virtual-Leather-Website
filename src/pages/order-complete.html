@@ -25,6 +25,12 @@
     <h1>Your payment is being processed</h1>
     <p>Some payment methods take a little longer to confirm. You'll get an email as soon as it's through. If it doesn't arrive within an hour, message us on <a href="{{site.whatsappUrl}}">WhatsApp</a>.</p>
   </div>
+  <div data-order-state="zone" hidden>
+    <h1>Please check your shipping</h1>
+    <p data-zone-msg>Your PayPal address is in a different shipping zone from the one you chose. Nothing was charged.</p>
+    <p><a class="btn btn-dark" href="/cart/">Back to your cart</a></p>
+    <p>Need help? Message us on <a href="{{site.whatsappUrl}}">WhatsApp</a> or email <a href="mailto:{{site.email}}">{{site.email}}</a>.</p>
+  </div>
   <div data-order-state="unknown" hidden>
     <h1>We couldn't find this order</h1>
     <p>If you've paid, don't worry: your order is safe and you'll get a confirmation email. If you have any doubt, message us on <a href="{{site.whatsappUrl}}">WhatsApp</a> or email <a href="mailto:{{site.email}}">{{site.email}}</a>.</p>

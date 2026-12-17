@@ -26,19 +26,18 @@
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/assets/fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/styles.css?v=b3c13ed8bb">
+<link rel="stylesheet" href="/assets/css/styles.css?v=ffdb302b06">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"OnlineStore","@id":"https://virtualleather.net/#store","name":"Virtual Leather","legalName":"Virtual Leather Intl","url":"https://virtualleather.net/","image":"https://virtualleather.net/assets/img/og/hero-bbq.jpg","description":"Handmade, made-to-measure leather aprons, knife rolls and bags in full-grain Colombian leather, engraved with your name or logo. Free US shipping with import duties paid.","foundingDate":"2020","paymentAccepted":"Credit card, PayPal, Apple Pay, Klarna","founder":{"@type":"Person","name":"Daniel Guanes"},"areaServed":"Worldwide","knowsAbout":["Leather aprons","Custom engraving","Personalized leather goods","Logo aprons for businesses"],"logo":"https://virtualleather.net/assets/img/logo-vl-512.png","email":"danielguanes@virtualleather.info","sameAs":["https://www.instagram.com/virtualleatherintl/","https://virtualleathershop.etsy.com/"],"contactPoint":{"@type":"ContactPoint","contactType":"customer service","telephone":"+447552809738","email":"danielguanes@virtualleather.info","availableLanguage":["English","Spanish"]},"address":{"@type":"PostalAddress","streetAddress":"1 Viaduct Road","addressLocality":"Leeds","postalCode":"LS4 2BG","addressCountry":"GB"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","@id":"https://virtualleather.net/#website","name":"Virtual Leather","alternateName":"Virtual Leather Intl","url":"https://virtualleather.net/","inLanguage":"en-US","publisher":{"@id":"https://virtualleather.net/#store"}}</script>
 
-<script src="/assets/js/config.js?v=5908f1fdba"></script>
+<script src="/assets/js/config.js?v=7260eab913"></script>
 <script src="/assets/js/analytics.js?v=8e40ea170a"></script>
-<script src="/assets/js/cart.js?v=1a848aed31" defer></script>
+<script src="/assets/js/cart.js?v=fc623052cd" defer></script>
 <script src="/assets/js/main.js?v=f796e2a348" defer></script>
 </head>
 <body class="policy">
 <a class="skip-link" href="#main">Skip to content</a>
-<p class="season-bar" data-until="2026-12-15">Order by <strong>December 15</strong> for Christmas delivery in the US. <a href="/#design">Design yours</a></p>
-<p class="season-bar" data-after="2026-12-15" data-until="2026-12-25">Ordering for Christmas? We'll email you the design proof to print and put under the tree, and the real thing follows. <a href="/#design">Design yours</a></p>
+<p class="season-bar" data-until="2026-12-25">Ordering for Christmas? We'll email you the design proof to print and put under the tree, and the real thing follows. <a href="/#design">Design yours</a></p>
 <script>document.querySelectorAll('[data-until],[data-after]').forEach(function(e){var n=new Date(),u=e.dataset.until,a=e.dataset.after;if((u&&n>new Date(u+'T23:59:59-05:00'))||(a&&n<=new Date(a+'T23:59:59-05:00')))e.remove()})</script>
 <script>document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('.season-bar a').forEach(function(a){if(document.getElementById('design'))a.href='#design'})})</script>
 <header class="site-header">
@@ -91,7 +90,8 @@
       <tr><td>vl_steps (session storage)</td><td>Virtual Leather</td><td>Notes whether you have added something to the cart or started checkout in this tab, so that our own cookie-free visitor count counts those steps once even when you pay straight away with Apple Pay, Google Pay or PayPal. Nothing that identifies you.</td><td>Until you close the tab</td></tr>
       <tr><td>vl_landing (session storage)</td><td>Virtual Leather</td><td>Notes the page you arrived on and the site or link that sent you (for example Instagram), so that if you allow analytics, Google Analytics credits the right place, and so that when you place an order our own cookie-free visitor count can note which site or link the order came from (only the site's name and the first page you saw, never anything that identifies you). Google Analytics only gets it with your consent.</td><td>Until you close the tab</td></tr>
       <tr><td>vl_owner (local storage)</td><td>Virtual Leather</td><td>Only on the shop owner's own devices: stops his visits being counted in our statistics</td><td>Until he turns it off</td></tr>
-      <tr><td>Ecwid storefront storage and cookies</td><td>Lightspeed eCom (Ecwid)</td><td>Keeps your cart, checkout and account working</td><td>Session to 1 year</td></tr>
+      <tr><td>vl_cart, vl_design_keys, vl_ship_zone (local storage)</td><td>Virtual Leather</td><td>Keeps the items in your cart, the designs that go with them and the shipping zone you chose, so your cart is still there when you come back. It stays in your browser until you check out.</td><td>Until you place your order or remove the items</td></tr>
+      <tr><td>vl_checkout_order (session storage)</td><td>Virtual Leather</td><td>Remembers your order number while you pay, so the thank-you page can show it</td><td>Until you close the tab</td></tr>
       <tr><td>__stripe_mid, __stripe_sid</td><td>Stripe (shop and checkout pages)</td><td>Fraud prevention during card payment</td><td>Up to 1 year / 30 minutes</td></tr>
     </tbody>
   </table></div>

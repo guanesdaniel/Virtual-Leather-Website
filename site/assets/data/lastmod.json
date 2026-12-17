@@ -4,15 +4,29 @@
   "https://virtualleather.net/barbershop-aprons/",
   "https://virtualleather.net/barista-aprons/",
   "https://virtualleather.net/bartender-aprons/",
+  "https://virtualleather.net/boho-leather-bag/",
   "https://virtualleather.net/duffle-bag/",
   "https://virtualleather.net/gifts-for-chefs/",
   "https://virtualleather.net/groomsmen-gifts/",
+  "https://virtualleather.net/hair-on-leather-trunk-bag/",
+  "https://virtualleather.net/half-moon-leather-bag/",
   "https://virtualleather.net/",
   "https://virtualleather.net/knife-case/",
   "https://virtualleather.net/leather-backpack-gift/",
+  "https://virtualleather.net/leather-box-bag/",
+  "https://virtualleather.net/leather-card-holder/",
+  "https://virtualleather.net/leather-desk-mat/",
+  "https://virtualleather.net/leather-dopp-kit/",
   "https://virtualleather.net/leather-duffle-bag-gift/",
+  "https://virtualleather.net/leather-envelope-case/",
+  "https://virtualleather.net/leather-ipad-case/",
   "https://virtualleather.net/leather-knife-roll-guide/",
   "https://virtualleather.net/leather-laptop-backpack-guide/",
+  "https://virtualleather.net/leather-laptop-sleeve/",
+  "https://virtualleather.net/leather-mouse-pad/",
+  "https://virtualleather.net/leather-passport-holder/",
+  "https://virtualleather.net/leather-tote-bag/",
+  "https://virtualleather.net/leather-valet-box/",
   "https://virtualleather.net/personalized-leather-apron-ideas/",
   "https://virtualleather.net/products/bbq-leather-apron-beer-holder/",
   "https://virtualleather.net/products/patterned-bbq-leather-apron/",
@@ -22,7 +36,8 @@
   "https://virtualleather.net/products/woodworking-leather-apron/",
   "https://virtualleather.net/products/leather-apron-wings/",
   "https://virtualleather.net/products/leather-apron-bottle-opener/",
-  "https://virtualleather.net/products/leather-care-grease/"
+  "https://virtualleather.net/products/leather-care-grease/",
+  "https://virtualleather.net/products/leather-keyring/"
  ],
  "pages": {
   "https://virtualleather.net/about/": {
@@ -30,64 +45,76 @@
    "date": "2026-12-09"
   },
   "https://virtualleather.net/accessibility/": {
-   "hash": "9eee976799925861",
-   "date": "2026-12-10"
+   "hash": "87ea80dda8d496e1",
+   "date": "2026-12-16"
   },
   "https://virtualleather.net/backpack/": {
-   "hash": "f2dbb8aa3f4a1055",
-   "date": "2026-12-15"
+   "hash": "9a1ca1dae5d6bf51",
+   "date": "2026-12-17"
   },
   "https://virtualleather.net/barbershop-aprons/": {
-   "hash": "46e52cc0852b05a3",
-   "date": "2026-12-15"
+   "hash": "917ad31c8eefdb54",
+   "date": "2026-12-17"
   },
   "https://virtualleather.net/barista-aprons/": {
-   "hash": "8fac287de168844f",
-   "date": "2026-12-15"
+   "hash": "74a9c07b7e43ac01",
+   "date": "2026-12-17"
   },
   "https://virtualleather.net/bartender-aprons/": {
-   "hash": "3e1bc93e6764ed44",
-   "date": "2026-12-15"
+   "hash": "01c4b8fe8aee43aa",
+   "date": "2026-12-17"
   },
   "https://virtualleather.net/bbq-apron-gifts/": {
    "hash": "c2774b6d76f825df",
    "date": "2026-12-13"
+  },
+  "https://virtualleather.net/boho-leather-bag/": {
+   "hash": "f14d1646a7c79f6d",
+   "date": "2026-12-17"
   },
   "https://virtualleather.net/christmas-gifts-for-employees/": {
    "hash": "a14f7ee3e10b3f9b",
    "date": "2026-12-13"
   },
   "https://virtualleather.net/cookies/": {
-   "hash": "21567dd2a083ca4a",
-   "date": "2026-12-10"
+   "hash": "70d6a8594dc236a7",
+   "date": "2026-12-16"
   },
   "https://virtualleather.net/custom-logo-aprons/": {
    "hash": "cea041812b8bc348",
    "date": "2026-12-13"
   },
   "https://virtualleather.net/duffle-bag/": {
-   "hash": "bd07db2d01d2803d",
-   "date": "2026-12-15"
+   "hash": "8f5b12fbc6efa102",
+   "date": "2026-12-17"
   },
   "https://virtualleather.net/full-grain-leather-aprons/": {
    "hash": "614822a9d6db231e",
    "date": "2026-12-01"
   },
   "https://virtualleather.net/gifts-for-chefs/": {
-   "hash": "c74c71846c585f02",
-   "date": "2026-12-15"
+   "hash": "e7062b7563ea8707",
+   "date": "2026-12-17"
   },
   "https://virtualleather.net/groomsmen-gifts/": {
-   "hash": "897e3154382aac0c",
-   "date": "2026-12-15"
+   "hash": "ea7fcfc4db147156",
+   "date": "2026-12-17"
+  },
+  "https://virtualleather.net/hair-on-leather-trunk-bag/": {
+   "hash": "af5eae19640ad579",
+   "date": "2026-12-17"
+  },
+  "https://virtualleather.net/half-moon-leather-bag/": {
+   "hash": "bd5864ef8634bb76",
+   "date": "2026-12-17"
   },
   "https://virtualleather.net/": {
-   "hash": "325b40ee2e7ab500",
-   "date": "2026-12-15"
+   "hash": "43c5c5cb6888d94d",
+   "date": "2026-12-17"
   },
   "https://virtualleather.net/knife-case/": {
-   "hash": "9af07b19f0b2121f",
-   "date": "2026-12-15"
+   "hash": "8e4f2ca8ff8c056a",
+   "date": "2026-12-17"
   },
   "https://virtualleather.net/leather-anniversary-gift/": {
    "hash": "e3dd864eb7ffec87",
@@ -102,88 +129,136 @@
    "date": "2026-12-01"
   },
   "https://virtualleather.net/leather-backpack-gift/": {
-   "hash": "1e3ec3c1f3a6213b",
-   "date": "2026-12-15"
+   "hash": "6ac748347451afa4",
+   "date": "2026-12-17"
+  },
+  "https://virtualleather.net/leather-box-bag/": {
+   "hash": "b7d1cddab59607be",
+   "date": "2026-12-17"
+  },
+  "https://virtualleather.net/leather-card-holder/": {
+   "hash": "bda36fa25d876cb5",
+   "date": "2026-12-17"
   },
   "https://virtualleather.net/leather-chef-apron/": {
    "hash": "4aa1227ad1958996",
    "date": "2026-12-13"
   },
+  "https://virtualleather.net/leather-desk-mat/": {
+   "hash": "bc722c21299af6ae",
+   "date": "2026-12-17"
+  },
+  "https://virtualleather.net/leather-dopp-kit/": {
+   "hash": "399b3ba5efeba554",
+   "date": "2026-12-17"
+  },
   "https://virtualleather.net/leather-duffle-bag-gift/": {
-   "hash": "1f45a4332c74dd8b",
-   "date": "2026-12-15"
+   "hash": "bccea82c7a322242",
+   "date": "2026-12-17"
+  },
+  "https://virtualleather.net/leather-envelope-case/": {
+   "hash": "568e06988063be2a",
+   "date": "2026-12-17"
   },
   "https://virtualleather.net/leather-gifts-for-men/": {
    "hash": "218fcdb157916cc4",
    "date": "2026-12-13"
   },
+  "https://virtualleather.net/leather-ipad-case/": {
+   "hash": "df6d3bf122be219e",
+   "date": "2026-12-17"
+  },
   "https://virtualleather.net/leather-knife-roll-guide/": {
-   "hash": "1e7157bc408c7b1a",
-   "date": "2026-12-15"
+   "hash": "11e142a2a51ca0c2",
+   "date": "2026-12-17"
   },
   "https://virtualleather.net/leather-laptop-backpack-guide/": {
-   "hash": "2ab9d46c04d3ddbd",
-   "date": "2026-12-15"
+   "hash": "83e447145cf5cd64",
+   "date": "2026-12-17"
+  },
+  "https://virtualleather.net/leather-laptop-sleeve/": {
+   "hash": "738595d32579cb14",
+   "date": "2026-12-17"
+  },
+  "https://virtualleather.net/leather-mouse-pad/": {
+   "hash": "9e7c1b99ce403108",
+   "date": "2026-12-17"
+  },
+  "https://virtualleather.net/leather-passport-holder/": {
+   "hash": "594fb01c1d8b57ad",
+   "date": "2026-12-17"
+  },
+  "https://virtualleather.net/leather-tote-bag/": {
+   "hash": "b15c038918190286",
+   "date": "2026-12-17"
+  },
+  "https://virtualleather.net/leather-valet-box/": {
+   "hash": "5b650a362387adb8",
+   "date": "2026-12-17"
   },
   "https://virtualleather.net/leather-work-apron/": {
    "hash": "a73384f2536c09f7",
    "date": "2026-12-13"
   },
   "https://virtualleather.net/personalized-leather-apron-ideas/": {
-   "hash": "cc04b65636a270eb",
-   "date": "2026-12-15"
+   "hash": "d8ebc881cbd440b0",
+   "date": "2026-12-17"
   },
   "https://virtualleather.net/privacy/": {
-   "hash": "812c0f37fbe76553",
-   "date": "2026-12-10"
+   "hash": "9a72f8d5349abc9c",
+   "date": "2026-12-16"
   },
   "https://virtualleather.net/shipping-returns/": {
-   "hash": "1cbd1e218ac0b0c3",
-   "date": "2026-12-10"
+   "hash": "7830733f4afbc8d7",
+   "date": "2026-12-16"
   },
   "https://virtualleather.net/shop/": {
-   "hash": "a8fe1d4e6864a9d7",
-   "date": "2026-12-14"
+   "hash": "b3105e462791504d",
+   "date": "2026-12-16"
   },
   "https://virtualleather.net/terms/": {
-   "hash": "7f8af656bde26a3e",
-   "date": "2026-12-10"
+   "hash": "03e22bf6bcff27a2",
+   "date": "2026-12-16"
   },
   "https://virtualleather.net/products/bbq-leather-apron-beer-holder/": {
-   "hash": "b5c8150d8d93c43d",
-   "date": "2026-12-15"
+   "hash": "f5131b32825f990f",
+   "date": "2026-12-17"
   },
   "https://virtualleather.net/products/patterned-bbq-leather-apron/": {
-   "hash": "0cc014ae512db8d5",
-   "date": "2026-12-15"
+   "hash": "d033a4caefd9b7b7",
+   "date": "2026-12-17"
   },
   "https://virtualleather.net/products/barber-leather-apron/": {
-   "hash": "39f269b8ac126b7e",
-   "date": "2026-12-15"
+   "hash": "281e4bb302101568",
+   "date": "2026-12-17"
   },
   "https://virtualleather.net/products/simple-leather-apron/": {
-   "hash": "97d3e497872e3de9",
-   "date": "2026-12-15"
+   "hash": "ac307b9e5882b9ce",
+   "date": "2026-12-17"
   },
   "https://virtualleather.net/products/split-leg-leather-apron/": {
-   "hash": "88d7ede62514422b",
-   "date": "2026-12-15"
+   "hash": "a2cc62c67ace43ee",
+   "date": "2026-12-17"
   },
   "https://virtualleather.net/products/woodworking-leather-apron/": {
-   "hash": "49124c63a97aec20",
-   "date": "2026-12-15"
+   "hash": "fbb12c0695af54da",
+   "date": "2026-12-17"
   },
   "https://virtualleather.net/products/leather-apron-wings/": {
-   "hash": "a8189c58e9aca140",
-   "date": "2026-12-15"
+   "hash": "153715cd74fe9d04",
+   "date": "2026-12-17"
   },
   "https://virtualleather.net/products/leather-apron-bottle-opener/": {
-   "hash": "3cc941b5cc8c187a",
-   "date": "2026-12-15"
+   "hash": "6c9997dfd3970822",
+   "date": "2026-12-17"
   },
   "https://virtualleather.net/products/leather-care-grease/": {
-   "hash": "a5ba94ee4e94d086",
-   "date": "2026-12-15"
+   "hash": "cbfcaad59c88a896",
+   "date": "2026-12-17"
+  },
+  "https://virtualleather.net/products/leather-keyring/": {
+   "hash": "fa49b1f8efe2e31d",
+   "date": "2026-12-17"
   }
  }
 }

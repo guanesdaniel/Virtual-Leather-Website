@@ -26,19 +26,18 @@
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/assets/fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/styles.css?v=b3c13ed8bb">
+<link rel="stylesheet" href="/assets/css/styles.css?v=ffdb302b06">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"OnlineStore","@id":"https://virtualleather.net/#store","name":"Virtual Leather","legalName":"Virtual Leather Intl","url":"https://virtualleather.net/","image":"https://virtualleather.net/assets/img/og/hero-bbq.jpg","description":"Handmade, made-to-measure leather aprons, knife rolls and bags in full-grain Colombian leather, engraved with your name or logo. Free US shipping with import duties paid.","foundingDate":"2020","paymentAccepted":"Credit card, PayPal, Apple Pay, Klarna","founder":{"@type":"Person","name":"Daniel Guanes"},"areaServed":"Worldwide","knowsAbout":["Leather aprons","Custom engraving","Personalized leather goods","Logo aprons for businesses"],"logo":"https://virtualleather.net/assets/img/logo-vl-512.png","email":"danielguanes@virtualleather.info","sameAs":["https://www.instagram.com/virtualleatherintl/","https://virtualleathershop.etsy.com/"],"contactPoint":{"@type":"ContactPoint","contactType":"customer service","telephone":"+447552809738","email":"danielguanes@virtualleather.info","availableLanguage":["English","Spanish"]},"address":{"@type":"PostalAddress","streetAddress":"1 Viaduct Road","addressLocality":"Leeds","postalCode":"LS4 2BG","addressCountry":"GB"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","@id":"https://virtualleather.net/#website","name":"Virtual Leather","alternateName":"Virtual Leather Intl","url":"https://virtualleather.net/","inLanguage":"en-US","publisher":{"@id":"https://virtualleather.net/#store"}}</script>
 
-<script src="/assets/js/config.js?v=5908f1fdba"></script>
+<script src="/assets/js/config.js?v=7260eab913"></script>
 <script src="/assets/js/analytics.js?v=8e40ea170a"></script>
-<script src="/assets/js/cart.js?v=1a848aed31" defer></script>
+<script src="/assets/js/cart.js?v=fc623052cd" defer></script>
 <script src="/assets/js/main.js?v=f796e2a348" defer></script>
 </head>
 <body class="policy">
 <a class="skip-link" href="#main">Skip to content</a>
-<p class="season-bar" data-until="2026-12-15">Order by <strong>December 15</strong> for Christmas delivery in the US. <a href="/#design">Design yours</a></p>
-<p class="season-bar" data-after="2026-12-15" data-until="2026-12-25">Ordering for Christmas? We'll email you the design proof to print and put under the tree, and the real thing follows. <a href="/#design">Design yours</a></p>
+<p class="season-bar" data-until="2026-12-25">Ordering for Christmas? We'll email you the design proof to print and put under the tree, and the real thing follows. <a href="/#design">Design yours</a></p>
 <script>document.querySelectorAll('[data-until],[data-after]').forEach(function(e){var n=new Date(),u=e.dataset.until,a=e.dataset.after;if((u&&n>new Date(u+'T23:59:59-05:00'))||(a&&n<=new Date(a+'T23:59:59-05:00')))e.remove()})</script>
 <script>document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('.season-bar a').forEach(function(a){if(document.getElementById('design'))a.href='#design'})})</script>
 <header class="site-header">
@@ -107,11 +106,12 @@
 
   <h2>Who we share it with</h2>
   <ul>
-    <li><strong>Lightspeed eCom (Ecwid)</strong>: our online shop, cart and checkout platform.</li>
-    <li><strong>Payment providers</strong> (such as Stripe or PayPal, depending on the method you choose at checkout): to take payment and prevent fraud.</li>
+    <li><strong>Stripe</strong>: runs our secure checkout page (card, Apple Pay, Google Pay and Klarna) to take payment and prevent fraud. It receives the items in your order, the amount, and the name, email, phone number and delivery address you enter there.</li>
+    <li><strong>PayPal</strong>: if you choose "Pay with PayPal", takes your payment and gives us your name, email and delivery address from your PayPal account.</li>
+    <li><strong>Lightspeed eCom (Ecwid)</strong>: our previous shop platform, which holds the orders placed before 16 December 2026.</li>
     <li><strong>Cloudinary</strong>: stores the logo or image files you add in our designers, and a picture of your design, when you add the item to your cart, so we can engrave from them. Each file can only be reached through the unguessable link in your order.</li>
     <li><strong>Our workshop in Colombia</strong>: to make your item (your personalization, sizing and delivery details).</li>
-    <li><strong>Cloudflare</strong>: runs the small service that passes your apron design and order details (personalization, sizing and delivery details) to our workshop when you order, keeps our cookie-free visitor counts, and keeps the reviews customers leave on our website.</li>
+    <li><strong>Cloudflare</strong>: runs the small service that sends your cart to the payment page, and passes your design and order details (personalization, sizing and delivery details) to our workshop when you order, keeps our cookie-free visitor counts, and keeps the reviews customers leave on our website.</li>
     <li><strong>SMTP2GO</strong>: sends the one email asking for your review.</li>
     <li><strong>Google (Customer Reviews)</strong>: after you place an order, Google's own box asks whether Google may email you a short survey about it. To show that box, Google receives your email, order number, delivery country and estimated delivery date; it only emails you if you say yes.</li>
     <li><strong>Delivery carriers</strong>: to deliver your order and provide tracking.</li>

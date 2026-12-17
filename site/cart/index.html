@@ -26,19 +26,18 @@
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/assets/fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/styles.css?v=b3c13ed8bb">
+<link rel="stylesheet" href="/assets/css/styles.css?v=ffdb302b06">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"OnlineStore","@id":"https://virtualleather.net/#store","name":"Virtual Leather","legalName":"Virtual Leather Intl","url":"https://virtualleather.net/","image":"https://virtualleather.net/assets/img/og/hero-bbq.jpg","description":"Handmade, made-to-measure leather aprons, knife rolls and bags in full-grain Colombian leather, engraved with your name or logo. Free US shipping with import duties paid.","foundingDate":"2020","paymentAccepted":"Credit card, PayPal, Apple Pay, Klarna","founder":{"@type":"Person","name":"Daniel Guanes"},"areaServed":"Worldwide","knowsAbout":["Leather aprons","Custom engraving","Personalized leather goods","Logo aprons for businesses"],"logo":"https://virtualleather.net/assets/img/logo-vl-512.png","email":"danielguanes@virtualleather.info","sameAs":["https://www.instagram.com/virtualleatherintl/","https://virtualleathershop.etsy.com/"],"contactPoint":{"@type":"ContactPoint","contactType":"customer service","telephone":"+447552809738","email":"danielguanes@virtualleather.info","availableLanguage":["English","Spanish"]},"address":{"@type":"PostalAddress","streetAddress":"1 Viaduct Road","addressLocality":"Leeds","postalCode":"LS4 2BG","addressCountry":"GB"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","@id":"https://virtualleather.net/#website","name":"Virtual Leather","alternateName":"Virtual Leather Intl","url":"https://virtualleather.net/","inLanguage":"en-US","publisher":{"@id":"https://virtualleather.net/#store"}}</script>
 
-<script src="/assets/js/config.js?v=5908f1fdba"></script>
+<script src="/assets/js/config.js?v=7260eab913"></script>
 <script src="/assets/js/analytics.js?v=8e40ea170a"></script>
-<script src="/assets/js/cart.js?v=1a848aed31" defer></script>
+<script src="/assets/js/cart.js?v=fc623052cd" defer></script>
 <script src="/assets/js/main.js?v=f796e2a348" defer></script>
 </head>
 <body class="cart-page-body">
 <a class="skip-link" href="#main">Skip to content</a>
-<p class="season-bar" data-until="2026-12-15">Order by <strong>December 15</strong> for Christmas delivery in the US. <a href="/#design">Design yours</a></p>
-<p class="season-bar" data-after="2026-12-15" data-until="2026-12-25">Ordering for Christmas? We'll email you the design proof to print and put under the tree, and the real thing follows. <a href="/#design">Design yours</a></p>
+<p class="season-bar" data-until="2026-12-25">Ordering for Christmas? We'll email you the design proof to print and put under the tree, and the real thing follows. <a href="/#design">Design yours</a></p>
 <script>document.querySelectorAll('[data-until],[data-after]').forEach(function(e){var n=new Date(),u=e.dataset.until,a=e.dataset.after;if((u&&n>new Date(u+'T23:59:59-05:00'))||(a&&n<=new Date(a+'T23:59:59-05:00')))e.remove()})</script>
 <script>document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('.season-bar a').forEach(function(a){if(document.getElementById('design'))a.href='#design'})})</script>
 <header class="site-header">
@@ -108,11 +107,12 @@
       <label class="small" for="cart-notes">Notes for us (optional)</label>
       <textarea id="cart-notes" rows="2" maxlength="1000" data-cart-notes></textarea>
       <button type="button" class="btn btn-dark btn-block" data-checkout>Check out securely</button>
+      <button type="button" class="btn btn-paypal btn-block" data-paypal hidden aria-label="Pay with PayPal">Pay with <b>PayPal</b></button>
       <p class="small" role="status" aria-live="polite" data-checkout-status></p>
-      <p class="small muted">Pay by card, Apple Pay, Google Pay or PayPal on Stripe's secure checkout page. You'll get a design proof to approve before we make anything.</p>
+      <p class="small muted" data-paypal-hide>Pay by card, Apple Pay, Google Pay or PayPal on Stripe's secure checkout page. You'll get a design proof to approve before we make anything.</p>
+      <p class="small muted" data-paypal-show hidden>Pay by card, Apple Pay, Google Pay or Klarna on Stripe's secure checkout page, or with your PayPal account. You'll get a design proof to approve before we make anything.</p>
       <p class="eta" data-eta>Made in 1 to 3 days after you approve your design proof, then 3 to 5 days to the US.</p>
-<p class="xmas-by small" data-until="2026-12-15">For Christmas: order by <strong>December 15</strong> for US delivery.</p>
-<p class="xmas-by small" data-after="2026-12-15" data-until="2026-12-25">A Christmas gift? We'll email you the design proof to print and put under the tree, and the real thing follows.</p>
+<p class="xmas-by small" data-until="2026-12-25">A Christmas gift? We'll email you the design proof to print and put under the tree, and the real thing follows.</p>
 <script>document.querySelectorAll('[data-until],[data-after]').forEach(function(e){var n=new Date(),u=e.dataset.until,a=e.dataset.after;if((u&&n>new Date(u+'T23:59:59-05:00'))||(a&&n<=new Date(a+'T23:59:59-05:00')))e.remove()})</script>
     </aside>
   </div>

@@ -41,6 +41,7 @@ import { noteSale, runInsights } from './insights.js';
 import { etsyConnect, etsyCallback, pollEtsy, etsyAdmin } from './etsy.js';
 import { shipmentEndpoint } from './shipment.js';
 import { createCheckout, checkoutStatus, stripeWebhook, stripeAdmin, sendDueDeclines } from './stripe.js';
+import { paypalCheckout, paypalCapture, sendDuePaypal, paypalAdmin } from './paypal.js';
 import { sendExtras, rememberApronOrder, webBuyer } from './addons.js';
 export { Stats };
 
@@ -68,23 +69,26 @@ const ITEM_SPOTS = {
   'bolso-tote': { front: '1' },
   'bolso-baul': { handle: '1', inside: '2', lid: '2' },
   'bolso-boho': { tag: '1' },
-  'bolso-media-luna': { body: '1', front: '2' },
-  'estuche-de-portatil': { front: '1' },
+  'bolso-media-luna': { body: '1', front: '2', back: '1' },
+  'estuche-de-portatil': { front: '1', flap: '1', back: '1' },
   'estuche-de-ipad': { front: '1' },
   'traveldopp': { body: '1', back: '1', strap: '2' },
   'portapasaporte': { front: '1', back: '2' },
   'portapasaporte-sencillo': { front: '1', back: '2' },
-  'tarjetero': { flap: '1' },
+  'tarjetero': { flap: '1', top: '1' },
   'maleta-retal-pequena': { square: '1', end: '2' },
   'maleta-retal-mediana': { square: '1', end: '2' },
   'pad-mouse': { pad: '1' },
   'caja-multifuncional': { base: '1' },
-  'sobre-grande': { front: '1' }
+  'sobre-grande': { flap: '1', front: '1' }
 };
 // A place that is another zone of its piece (MarketCenter's catalogue "zonas"): the dopp kit's back side is zone z1
 // ("Atrás") of its body piece, inside the trunk bag's lid zone z1 ("Tapa por dentro") of its lining; without a zone, a
 // spot is the piece's main area.
-const ITEM_ZONES = { 'traveldopp': { back: 'z1' }, 'bolso-baul': { lid: 'z1' } };
+const ITEM_ZONES = {
+  'traveldopp': { back: 'z1' }, 'bolso-baul': { lid: 'z1' }, 'bolso-media-luna': { back: 'z1' },
+  'estuche-de-portatil': { flap: 'z1', back: 'z2' }, 'tarjetero': { top: 'z1' }, 'sobre-grande': { front: 'z1' }
+};
 const SIZES = ['small', 'medium', 'large'];
 // The apron extras sold in the shop (Ecwid product ids), as MarketCenter names them.
 const EXTRA_IDS = { 619483308: 'opener', 688211109: 'wings', 619498559: 'grease' };
@@ -104,6 +108,8 @@ export default {
     ctx.waitUntil(runInsights(env, event.scheduledTime, log).catch((e) => log(env, 'error', { where: 'order insights', error: String(e.message || e) })));
     // Declined card payments (Ecwid's or ours) that weren't retried: the owner gets an email (stripe.js).
     ctx.waitUntil(sendDueDeclines(env, deps()).catch((e) => log(env, 'error', { where: 'declined payments', error: String(e.message || e) })));
+    // PayPal payments PayPal held for review: the order is placed once PayPal completes them (paypal.js).
+    ctx.waitUntil(sendDuePaypal(env, ctx, deps()).catch((e) => log(env, 'error', { where: 'paypal held payments', error: String(e.message || e) })));
   }
 };
 
@@ -124,6 +130,12 @@ async function route(req, env, ctx) {
       return p === '/checkout' ? await createCheckout(req, env, h, deps()) : await checkoutStatus(req, env, url, h, deps());
     }
     if (p === '/stripe/webhook') return await stripeWebhook(req, env, ctx, deps());
+    // "Pay with PayPal" (paypal.js), straight to the shop's PayPal account: open it, and take the payment on return.
+    if (p === '/paypal/checkout' || p === '/paypal/capture') {
+      const h = cors(req, env);
+      if (!h) return json({ error: 'origin' }, 403);
+      return p === '/paypal/checkout' ? await paypalCheckout(req, env, h, deps()) : await paypalCapture(req, env, ctx, h, deps());
+    }
     if (p === '/admin' || p === '/etsy/connect') {
       // Wrong keys are counted per visitor, so the owner's key can't be guessed by trying many.
       if (!(await limited(req, env, 'key', true))) return json({ error: 'busy' }, 429);
@@ -159,6 +171,8 @@ const LIMITS = {
   '/design': { hour: 60, day: 600 },
   '/order': { hour: 10, day: 150 },
   '/checkout': { hour: 30, day: 400 },
+  '/paypal/checkout': { hour: 30, day: 400 },
+  '/paypal/capture': { hour: 30, day: 400 },
   '/review': { hour: 10, day: 100 },
   key: { hour: 20 }   // wrong owner keys
 };
@@ -257,7 +271,8 @@ function cleanItem(a, env) {
     if (!p || !Object.prototype.hasOwnProperty.call(places, p.place) || (p.mode !== 'text' && p.mode !== 'logo') || !p.mm) return null;
     const o = { spot: places[p.place], mode: p.mode, mm: { h: dec(p.mm.h), w: dec(p.mm.w) } };
     const zone = (ITEM_ZONES[a.product] || {})[p.place];
-    if (zone) o.zone = zone;
+    // MarketCenter's own designs name it `zona` (generico.js); both go, until Juan Miguel confirms which v2 reads.
+    if (zone) { o.zone = zone; o.zona = zone; }
     if (p.mode === 'text') { o.text = str(p.text, 200) || ''; o.font = str(p.font, 30); o.mm.font = dec(p.mm.font); }
     else { o.logoUrl = cloud(p.logoUrl); o.inkCropped = !!(o.logoUrl && p.inkCropped); }
     return o;
@@ -513,7 +528,7 @@ async function sendOrder(env, orderId, opts) {
 }
 
 // &check=products: for each product the website sends to MarketCenter, a dry run (MarketCenter only checks it and
-// creates nothing), with a small "TEST" text on every piece, so the owner can see MarketCenter takes every product
+// creates nothing), with a small "TEST" text on every place (piece, or zone of a piece), so the owner can see MarketCenter takes every product
 // key and piece number before customers order them.
 // MarketCenter takes about 12 calls in a row, then answers 429 "rate": wait and try again (&only=a,b checks just those).
 async function checkProducts(env, only) {
@@ -521,7 +536,11 @@ async function checkProducts(env, only) {
   const shipTo = { name: 'Website check', street: '1 Test Street', city: 'Leeds', state: '', postal: 'LS1 1AA', country: 'GB', phone: '', email: '' };
   const results = [];
   for (const product of wanted.length ? wanted : Object.keys(ITEM_SPOTS)) {
-    const spots = Object.values(ITEM_SPOTS[product]).map((spot) => ({ spot, mode: 'text', text: 'TEST', font: 'montserrat', mm: { h: 10, w: 30, font: 10 } }));
+    // Each place as an order sends it: a place that is a zone of its piece (ITEM_ZONES) carries that zone.
+    const spots = Object.entries(ITEM_SPOTS[product]).map(([place, spot]) => {
+      const zone = (ITEM_ZONES[product] || {})[place];
+      return Object.assign({ spot, mode: 'text', text: 'TEST', font: 'montserrat', mm: { h: 10, w: 30, font: 10 } }, zone ? { zone, zona: zone } : {});
+    });
     const item = { ref: 'VL-CHECK', qty: 1, product, main: 'tan', spots, description: 'Website check (dry run), please ignore' };
     if (product === 'estuche') item.size = 'medium';
     const body = { v: 2, shop: 'ecwid', dryRun: true, clientApproved: false, orderId: 'WEB-CHECK-' + product,
@@ -557,6 +576,7 @@ async function admin(req, env, url) {
   if (url.searchParams.has('stats')) return await statsPage(env, parseInt(url.searchParams.get('stats'), 10) || 14);
   if (url.searchParams.has('reviews')) return await reviewsPage(env, url, key);
   if (url.searchParams.has('etsy')) return json(await etsyAdmin(env, url, sendOrder, log));
+  if (url.searchParams.has('paypal')) return json(await paypalAdmin(env));
   if (url.searchParams.has('stripe') || url.searchParams.has('shop') || url.searchParams.has('carts')) return await stripeAdmin(env, url, deps());
   if (url.searchParams.get('check') === 'products') return json(await checkProducts(env, url.searchParams.get('only')));
   const send = url.searchParams.get('send');
