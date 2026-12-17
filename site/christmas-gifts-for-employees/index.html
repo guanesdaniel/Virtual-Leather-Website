@@ -40,7 +40,9 @@
 </head>
 <body class="landing">
 <a class="skip-link" href="#main">Skip to content</a>
-
+<p class="season-bar" data-until="2026-12-25">Ordering for Christmas? We'll email you the design proof to print and put under the tree, and the real thing follows. <a href="/#design">Design yours</a></p>
+<script>document.querySelectorAll('[data-until],[data-after]').forEach(function(e){var n=new Date(),u=e.dataset.until,a=e.dataset.after;if((u&&n>new Date(u+'T23:59:59-05:00'))||(a&&n<=new Date(a+'T23:59:59-05:00')))e.remove()})</script>
+<script>document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('.season-bar a').forEach(function(a){if(document.getElementById('design'))a.href='#design'})})</script>
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="brand" href="/" aria-label="Virtual Leather, home">
