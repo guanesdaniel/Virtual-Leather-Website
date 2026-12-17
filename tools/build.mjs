@@ -461,25 +461,43 @@ ${xmasLine()}`;
 // the site isn't rebuilt. Used by the bar at the top of every page and the line under the order buttons.
 const xmasOpen = (until) => until && new Date() <= new Date(`${until}T23:59:59-05:00`);
 const xmasDay = (until) => new Date(`${until}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
-const HIDE_PAST = `<script>document.querySelectorAll('[data-until]').forEach(function(e){if(new Date()>new Date(e.dataset.until+'T23:59:59-05:00'))e.remove()})</script>`;
+const HIDE_PAST = `<script>document.querySelectorAll('[data-until],[data-after]').forEach(function(e){var n=new Date(),u=e.dataset.until,a=e.dataset.after;if((u&&n>new Date(u+'T23:59:59-05:00'))||(a&&n<=new Date(a+'T23:59:59-05:00')))e.remove()})</script>`;
 function xmasEurope(prefix) {
   const eu = site.christmasOrderByEurope;
   return xmasOpen(eu) ? `<span data-until="${esc(eu)}">${prefix}<strong>${esc(xmasDay(eu))}</strong> for Europe</span>` : '';
 }
 
+// Late gifts (config lateGiftUntil, Daniel 15 Dec 2026): once the US order-by date has passed, and until this
+// day ends, the bar and the line under the order buttons say we email the design proof to print and put under
+// the tree, and the real thing follows. Both are built from the order-by date on, so the switch happens in the
+// browser (data-after) even if the site isn't rebuilt that night.
+const lateOpen = () => site.lateGiftUntil && xmasOpen(site.lateGiftUntil);
+const lateAttrs = () => `${site.christmasOrderBy ? ` data-after="${esc(site.christmasOrderBy)}"` : ''} data-until="${esc(site.lateGiftUntil)}"`;
+const pastOrderBy = () => !xmasOpen(site.christmasOrderBy);
+
 function seasonBar() {
   const until = site.christmasOrderBy;
-  if (!xmasOpen(until)) return '';
-  return `<p class="season-bar" data-until="${esc(until)}">Order by <strong>${esc(xmasDay(until))}</strong> for Christmas delivery in the US${xmasEurope(', ')}. <a href="/#design">Design yours</a></p>
+  const xmas = xmasOpen(until);
+  const late = lateOpen();
+  if (!xmas && !late) return '';
+  const bars = [];
+  if (xmas) bars.push(`<p class="season-bar" data-until="${esc(until)}">Order by <strong>${esc(xmasDay(until))}</strong> for Christmas delivery in the US${xmasEurope(', ')}. <a href="/#design">Design yours</a></p>`);
+  if (late) bars.push(`<p class="season-bar"${pastOrderBy() ? ` data-until="${esc(site.lateGiftUntil)}"` : lateAttrs()}>Ordering for Christmas? We'll email you the design proof to print and put under the tree, and the real thing follows. <a href="/#design">Design yours</a></p>`);
+  return `${bars.join('\n')}
 ${HIDE_PAST}
-<script>document.addEventListener('DOMContentLoaded',function(){var a=document.querySelector('.season-bar a');if(a&&document.getElementById('design'))a.href='#design'})</script>`;
+<script>document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('.season-bar a').forEach(function(a){if(document.getElementById('design'))a.href='#design'})})</script>`;
 }
 
-// The same dates under the order buttons, where a gift buyer decides.
+// The same message under the order buttons, where a gift buyer decides.
 function xmasLine() {
   const until = site.christmasOrderBy;
-  if (!xmasOpen(until)) return '';
-  return `<p class="xmas-by small" data-until="${esc(until)}">For Christmas: order by <strong>${esc(xmasDay(until))}</strong> for US delivery${xmasEurope(', or by ')}.</p>
+  const xmas = xmasOpen(until);
+  const late = lateOpen();
+  if (!xmas && !late) return '';
+  const lines = [];
+  if (xmas) lines.push(`<p class="xmas-by small" data-until="${esc(until)}">For Christmas: order by <strong>${esc(xmasDay(until))}</strong> for US delivery${xmasEurope(', or by ')}.</p>`);
+  if (late) lines.push(`<p class="xmas-by small"${pastOrderBy() ? ` data-until="${esc(site.lateGiftUntil)}"` : lateAttrs()}>A Christmas gift? We'll email you the design proof to print and put under the tree, and the real thing follows.</p>`);
+  return `${lines.join('\n')}
 ${HIDE_PAST}`;
 }
 
