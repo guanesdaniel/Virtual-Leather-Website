@@ -31,6 +31,8 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","@id":"{{site.siteUrl}}/#website","name":"{{site.siteName}}","alternateName":"{{site.legalName}}","url":"{{site.siteUrl}}/","inLanguage":"en-US","publisher":{"@id":"{{site.siteUrl}}/#store"}}</script>
 {{raw page.jsonldTag}}
 <script src="/assets/js/config.js?v=6"></script>
+<!-- If the settings file didn't load (GitHub Pages sometimes answers 503), load it again, or the cart can't work. -->
+<script>if(!window.VL_CONFIG){var s=document.currentScript.previousElementSibling;if(s&&s.src)document.write('<script src="'+s.src+'&retry=1"><\/script>')}</script>
 <script src="/assets/js/analytics.js?v=4"></script>
 <script src="/assets/js/cart.js?v=1" defer></script>
 <script src="/assets/js/main.js?v=12" defer></script>
