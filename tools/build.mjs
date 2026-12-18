@@ -243,7 +243,11 @@ const imgUrl = (name, largest = true) => {
 function productCards(group, not, soon = false) {
   // group 'ids' takes a comma-separated list of product ids instead ({{products ids 1,2,3}}), in that order.
   const list = group === 'ids' ? not.split(',').map((id) => allProducts.find((p) => p.id === id))
-    : [...products, ...(soon ? hiddenProducts : [])].filter((p) => p.group === group && p.id !== not);
+    : [...products, ...(soon ? hiddenProducts : [])].filter((p) => p.group === group && p.id !== not)
+      // The home page and the main product pages list only the core goods (knife roll, backpack, duffle), as they did
+      // before the checkout switch, so search engines and AI assistants still read them as an apron/knife roll/bag shop.
+      // The newer goods ("stripeOnly") are listed on /shop/ and on each other's pages ({{products more ... soon}}).
+      .filter((p) => soon || !p.stripeOnly);
   return list.map((p) => {
     // Each card opens the product's own page: the name is the one link, stretched over the whole card (CSS), so the
     // photo isn't a second link with its long alt text as the wording. Aprons and products with a designer page
@@ -653,7 +657,7 @@ ${p.designer ? engravingIdeas(p) : ''}${hasReviews ? `  <section class="product-
 ` : ''}${related.length ? `  <section class="product-related" aria-labelledby="related-title">
     <h2 id="related-title" class="subhead">You might also like</h2>
     <div class="grid">
-${productCards(p.group, p.id, !listed(p))}
+${productCards(p.group, p.id, !listed(p) || !!p.stripeOnly)}
     </div>
   </section>` : ''}
 </div>`;

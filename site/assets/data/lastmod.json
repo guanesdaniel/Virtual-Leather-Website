@@ -1,8 +1,9 @@
 {
  "changed": [
-  "https://virtualleather.net/black-leather-bbq-apron/",
-  "https://virtualleather.net/dark-brown-leather-bbq-apron/",
-  "https://virtualleather.net/tan-leather-bbq-apron/"
+  "https://virtualleather.net/backpack/",
+  "https://virtualleather.net/duffle-bag/",
+  "https://virtualleather.net/",
+  "https://virtualleather.net/knife-case/"
  ],
  "pages": {
   "https://virtualleather.net/about/": {
@@ -14,8 +15,8 @@
    "date": "2026-12-16"
   },
   "https://virtualleather.net/backpack/": {
-   "hash": "9a1ca1dae5d6bf51",
-   "date": "2026-12-17"
+   "hash": "db449f7f0ded899a",
+   "date": "2026-12-18"
   },
   "https://virtualleather.net/barbershop-aprons/": {
    "hash": "917ad31c8eefdb54",
@@ -58,8 +59,8 @@
    "date": "2026-12-18"
   },
   "https://virtualleather.net/duffle-bag/": {
-   "hash": "8f5b12fbc6efa102",
-   "date": "2026-12-17"
+   "hash": "7823fe73bf9d8231",
+   "date": "2026-12-18"
   },
   "https://virtualleather.net/full-grain-leather-aprons/": {
    "hash": "614822a9d6db231e",
@@ -82,12 +83,12 @@
    "date": "2026-12-17"
   },
   "https://virtualleather.net/": {
-   "hash": "43c5c5cb6888d94d",
-   "date": "2026-12-17"
+   "hash": "7e205436f57452c0",
+   "date": "2026-12-18"
   },
   "https://virtualleather.net/knife-case/": {
-   "hash": "8e4f2ca8ff8c056a",
-   "date": "2026-12-17"
+   "hash": "cbc1233ea0d1d809",
+   "date": "2026-12-18"
   },
   "https://virtualleather.net/leather-anniversary-gift/": {
    "hash": "e3dd864eb7ffec87",
