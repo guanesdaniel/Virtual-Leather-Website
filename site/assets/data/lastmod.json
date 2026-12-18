@@ -1,5 +1,9 @@
 {
- "changed": [],
+ "changed": [
+  "https://virtualleather.net/black-leather-bbq-apron/",
+  "https://virtualleather.net/dark-brown-leather-bbq-apron/",
+  "https://virtualleather.net/tan-leather-bbq-apron/"
+ ],
  "pages": {
   "https://virtualleather.net/about/": {
    "hash": "439cfdf7bf33fb67",
@@ -29,6 +33,10 @@
    "hash": "c2774b6d76f825df",
    "date": "2026-12-13"
   },
+  "https://virtualleather.net/black-leather-bbq-apron/": {
+   "hash": "fd0bfa2a03026ec5",
+   "date": "2026-12-18"
+  },
   "https://virtualleather.net/boho-leather-bag/": {
    "hash": "f14d1646a7c79f6d",
    "date": "2026-12-17"
@@ -44,6 +52,10 @@
   "https://virtualleather.net/custom-logo-aprons/": {
    "hash": "cea041812b8bc348",
    "date": "2026-12-13"
+  },
+  "https://virtualleather.net/dark-brown-leather-bbq-apron/": {
+   "hash": "c7a9c1881d05bced",
+   "date": "2026-12-18"
   },
   "https://virtualleather.net/duffle-bag/": {
    "hash": "8f5b12fbc6efa102",
@@ -176,6 +188,10 @@
   "https://virtualleather.net/shop/": {
    "hash": "b3105e462791504d",
    "date": "2026-12-16"
+  },
+  "https://virtualleather.net/tan-leather-bbq-apron/": {
+   "hash": "3136b7468a4da7fd",
+   "date": "2026-12-18"
   },
   "https://virtualleather.net/terms/": {
    "hash": "03e22bf6bcff27a2",
