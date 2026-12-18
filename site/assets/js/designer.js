@@ -2399,6 +2399,13 @@
   }
   var qs = /[?&]style=(\w+)/.exec(location.search), qf = /[?&]finish=(\w+)/.exec(location.search);
   if (qs) VL.designer.setStyle(qs[1], qf && qf[1]);
+  // ?color=tan|brown|black (from a shopping-feed color variant, via the product page) picks the leather color,
+  // unless the customer is back on a design of their own.
+  var qc = /[?&]color=(tan|brown|black)\b/.exec(location.search);
+  if (qc && !editingRef && !restoredDraft) {
+    var mc = form.querySelector('input[name="main"][value="' + qc[1] + '"]');
+    if (mc) mc.checked = true;
+  }
 
   update();
 })();

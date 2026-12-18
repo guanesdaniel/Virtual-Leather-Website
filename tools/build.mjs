@@ -805,17 +805,32 @@ const GOOGLE_CATEGORY = {
 // Shopping feeds keep the products sold before the switch to our own checkout (Daniel promotes only aprons,
 // knife rolls, duffles and the backpack); the new goods ("stripeOnly") and add-ons stay out until he says.
 const feedProducts = products.filter((p) => FEED_TYPE[p.group] && !p.stripeOnly && !p.addOn);
-const feedItems = feedProducts.map((p) => {
+// Leather-color variants for the shopping feeds (Google, Bing, Pinterest, ChatGPT): one item per color, with a
+// photo in that color, grouped by item_group_id, so a search for a "black BBQ apron" finds a black one. The link
+// opens the designer with that color picked (?color=, read by designer.js). The first color keeps the product's
+// own id and main photo. [designer color key, label, photo (null = main photo)]
+const COLOR_VARIANTS = {
+  '619498562': [['tan', 'Natural Tan', null], ['brown', 'Dark Brown', 'gal-bbq-12'], ['black', 'Black', 'gal-bbq-10']],
+};
+const feedVariants = (p) => (COLOR_VARIANTS[p.id] || [[null, null, null]]).map(([key, label, photo], i) => ({
+  p, key, label, photo, id: i === 0 ? p.id : `${p.id}-${key}`, group: COLOR_VARIANTS[p.id] ? `${p.id}-colors` : null,
+  title: label ? `${p.title || p.name} - ${label}` : (p.title || p.name),
+  query: key ? `color=${key}&` : '',
+}));
+const feedItems = (await Promise.all(feedProducts.flatMap(feedVariants).map(async (v) => {
+  const { p } = v;
   const photos = productPhotos(p).map(([n]) => imgUrl(n));
+  const mainImage = v.photo ? (await ogImage(v.photo)).url : (ogMade.get(productPhotos(p)[0][0])?.url || photos[0]);
   const about = (galleryData[p.gallery] || {}).about || p.description || p.summary;
   const description = `${prices(about)} Personalized: engraved with your name, phrase or logo. Handmade to order in Colombia; you approve a design proof before we make it.`;
   const tags = [
-    ['g:id', p.id],
-    ['g:title', us(p.title || p.name)],
+    ['g:id', v.id],
+    ...(v.group ? [['g:item_group_id', v.group]] : []),
+    ['g:title', us(v.title)],
     ['g:description', us(description)],
-    ['g:link', `${site.siteUrl}${productUrl(p)}?utm_source=google&utm_medium=shopping&utm_campaign=free_listings`],
-    ['g:image_link', ogMade.get(productPhotos(p)[0][0])?.url || photos[0]], // JPEG, the most widely accepted
-    ...photos.slice(1, 11).map((u) => ['g:additional_image_link', u]),
+    ['g:link', `${site.siteUrl}${productUrl(p)}?${v.query}utm_source=google&utm_medium=shopping&utm_campaign=free_listings`],
+    ['g:image_link', mainImage], // JPEG, the most widely accepted
+    ...photos.slice(1, 11).filter((u) => !v.photo || !u.includes(`/${v.photo}-`)).map((u) => ['g:additional_image_link', u]),
     ['g:availability', 'in_stock'],
     ['g:price', `${Number(p.price).toFixed(2)} ${site.currency}`],
     ['g:condition', 'new'],
@@ -824,7 +839,7 @@ const feedItems = feedProducts.map((p) => {
     ...(GOOGLE_CATEGORY[p.id] ? [['g:google_product_category', GOOGLE_CATEGORY[p.id]]] : []),
     ['g:product_type', `${FEED_TYPE[p.group]} > ${p.name}`],
     ['g:material', 'Full-grain leather'],
-    ['g:color', hasLeatherColors(p) ? 'Tan/Brown/Black' : 'Brown'],
+    ['g:color', v.label ? v.label.replace('Natural ', '') : hasLeatherColors(p) ? 'Tan/Brown/Black' : 'Brown'],
     ['g:age_group', 'adult'],
     ['g:gender', 'unisex'],
     ['g:size', 'One Size'],
@@ -836,7 +851,7 @@ const feedItems = feedProducts.map((p) => {
   return `    <item>\n${tags.map(([k, v]) => `      <${k}>${esc(v)}</${k}>`).join('\n')}
       <g:shipping><g:country>US</g:country><g:service>Tracked shipping from Colombia</g:service><g:price>0.00 ${site.currency}</g:price><g:min_transit_time>3</g:min_transit_time><g:max_transit_time>5</g:max_transit_time></g:shipping>
     </item>`;
-});
+})));
 await fs.mkdir(path.join(outDir, 'feed'), { recursive: true });
 await fs.writeFile(path.join(outDir, 'feed/google.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
@@ -864,7 +879,7 @@ console.log(`built feed/pinterest.xml (${feedItems.length} products)`);
 // https://virtualleather.net/feed/bing.xml. Microsoft's free Product listings need plain product links with no
 // campaign tracking, so the UTM tags are dropped; JPEG main photo only, like Pinterest.
 const bingXml = (await fs.readFile(path.join(outDir, 'feed/google.xml'), 'utf8'))
-  .replaceAll('?utm_source=google&amp;utm_medium=shopping&amp;utm_campaign=free_listings', '')
+  .replace(/(\?|&amp;)utm_source=google&amp;utm_medium=shopping&amp;utm_campaign=free_listings/g, '')
   .replace(/\n\s*<g:additional_image_link>[^<]*\.webp<\/g:additional_image_link>/g, '')
   .replace('products for Google Merchant Center', 'products for Microsoft Merchant Center');
 await fs.writeFile(path.join(outDir, 'feed/bing.xml'), bingXml);
@@ -873,15 +888,17 @@ console.log(`built feed/bing.xml (${feedItems.length} products)`);
 // ChatGPT shopping product feed (OpenAI product feed spec, JSONL, discovery only: no checkout in ChatGPT).
 // Daniel adds https://virtualleather.net/feed/chatgpt.jsonl as a hosted feed URL in OpenAI's merchant portal,
 // so ChatGPT shows our own photos, prices and links. Same products as the Google feed.
-const chatgptItems = await Promise.all(feedProducts.map(async (p) => {
-  const photos = productPhotos(p).map(([n]) => imgUrl(n));
-  const mainJpeg = (await ogImage(productPhotos(p)[0][0])).url; // JPEG: the most widely accepted feed image format
+const chatgptItems = await Promise.all(feedProducts.flatMap(feedVariants).map(async (v) => {
+  const { p } = v;
+  const photos = productPhotos(p).map(([n]) => imgUrl(n)).filter((u) => !v.photo || !u.includes(`/${v.photo}-`));
+  const mainJpeg = (await ogImage(v.photo || productPhotos(p)[0][0])).url; // JPEG: the most widely accepted feed image format
   const about = (galleryData[p.gallery] || {}).about || p.description || p.summary;
   return JSON.stringify({
-    item_id: p.id,
-    title: p.title || p.name,
+    item_id: v.id,
+    ...(v.group ? { item_group_id: v.group } : {}),
+    title: v.title,
     description: `${prices(about)} Personalized: engraved with your name, phrase or logo. Full-grain Colombian leather, 1.6 mm thick, ${hasLeatherColors(p) ? 'in natural tan (cognac, a rustic look that darkens with age), dark brown or black, ' : ''}handmade to order; you approve a design proof before we make it. Made in 1 to 3 days, then 3 to 5 days to the US with free tracked shipping and US import duties paid.`,
-    url: `${site.siteUrl}${productUrl(p)}?utm_source=chatgpt.com&utm_medium=shopping&utm_campaign=chatgpt_feed`,
+    url: `${site.siteUrl}${productUrl(p)}?${v.query}utm_source=chatgpt.com&utm_medium=shopping&utm_campaign=chatgpt_feed`,
     brand: site.siteName,
     seller_name: site.siteName,
     image_url: mainJpeg,
@@ -892,7 +909,7 @@ const chatgptItems = await Promise.all(feedProducts.map(async (p) => {
     condition: 'new',
     product_category: `${FEED_TYPE[p.group]} > ${p.name}`,
     material: 'Full-grain leather',
-    ...(hasLeatherColors(p) ? { color: 'Natural tan (cognac), dark brown or black' } : {}),
+    ...(v.label ? { color: v.label === 'Natural Tan' ? 'Natural tan (cognac)' : v.label } : hasLeatherColors(p) ? { color: 'Natural tan (cognac), dark brown or black' } : {}),
     target_countries: ['US'],
     store_country: 'CO',
     is_eligible_search: true,
