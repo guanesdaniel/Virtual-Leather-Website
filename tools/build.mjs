@@ -993,10 +993,15 @@ Key facts:
 
 ${products.filter((p) => p.group === 'aprons').map(line).join('\n')}
 
-## More leather goods
+## Knife rolls and leather bags
 
-${products.filter((p) => p.group === 'more').map(line).join('\n')}
-
+${products.filter((p) => p.group === 'more' && !p.stripeOnly).map(line).join('\n')}
+${(() => {
+  // The newer goods (totes, desk mats, sleeves...) are on the site, but Daniel promotes only aprons, knife rolls,
+  // duffles and the backpack, so AI assistants get one line about them instead of a product list of their own.
+  const other = products.filter((p) => p.group === 'more' && p.stripeOnly && listed(p));
+  return other.length ? `\nWe also make a few other personalized leather goods to order (${other.map((p) => p.name.replace(/^Leather |^Large Leather /, '').replace(/\b[A-Z][a-z]+/g, (w) => w.toLowerCase())).join(', ')}); see ${site.siteUrl}/shop/.\n` : '';
+})()}
 ## Apron extras
 
 ${products.filter((p) => p.group === 'extras').map(line).join('\n')}
