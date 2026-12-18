@@ -1033,6 +1033,9 @@ ${products.filter((p) => p.group === 'extras').map(line).join('\n')}
 
 - [Custom logo aprons in bulk for businesses, restaurants and teams](${site.siteUrl}/custom-logo-aprons/)
 - [BBQ apron gifts](${site.siteUrl}/bbq-apron-gifts/)
+- [Personalized black leather BBQ apron](${site.siteUrl}/black-leather-bbq-apron/)
+- [Personalized dark brown leather BBQ apron](${site.siteUrl}/dark-brown-leather-bbq-apron/)
+- [Personalized natural tan (cognac) leather BBQ apron](${site.siteUrl}/tan-leather-bbq-apron/)
 - [Leather chef, kitchen and cooking aprons](${site.siteUrl}/leather-chef-apron/)
 - [Leather work and shop aprons for woodworkers, blacksmiths and tattoo artists](${site.siteUrl}/leather-work-apron/)
 - [Leather barber aprons with a barbershop's logo and each barber's name](${site.siteUrl}/barbershop-aprons/)
