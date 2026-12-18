@@ -35,6 +35,11 @@ const allProducts = await json('src/data/products.json');
 // built but not indexed; the shop shows their cards only on a device trying the Stripe checkout (?checkout=stripe,
 // CSS .stripe-only). Switching "checkout" to "stripe" lists them everywhere.
 const listed = (p) => !p.stripeOnly || site.checkout === 'stripe';
+// Leather colors in the words buyers use (Daniel, 18 Dec 2026: our tan is what people call natural, rustic or
+// cognac leather). Used in product data, feeds and llms.txt, not in visible page text.
+const LEATHER_COLORS = 'Natural tan (also called cognac or honey tan: a natural, rustic look that darkens with age), dark brown or black';
+// Not for extras, the new goods (own color lists) or the patchwork apron (mixed tones).
+const hasLeatherColors = (p) => !p.stripeOnly && p.group !== 'extras' && p.slug !== 'patterned-bbq-leather-apron';
 const products = allProducts.filter(listed);
 const hiddenProducts = allProducts.filter((p) => !listed(p));
 // Live prices from the Ecwid store (tools/ecwid-prices.mjs); products.json's prices are the fall-back.
@@ -665,7 +670,7 @@ function productJsonld(p, url, mainJpeg) {
   return { '@context': 'https://schema.org', '@graph': [
     { '@type': 'Product', '@id': `${url}#product`, name: p.name, description: (galleryData[p.gallery] || {}).about || p.summary,
       image: [mainJpeg, ...productPhotos(p).slice(1, 4).map(([n]) => imgUrl(n))], sku: p.id, productID: p.id,
-      brand: { '@type': 'Brand', name: site.siteName }, material: 'Full-grain leather', countryOfOrigin: { '@type': 'Country', name: site.madeIn }, offers: offer,
+      brand: { '@type': 'Brand', name: site.siteName }, material: 'Full-grain leather', ...(hasLeatherColors(p) ? { color: LEATHER_COLORS } : {}), countryOfOrigin: { '@type': 'Country', name: site.madeIn }, offers: offer,
       ...(siteRating(p.id) ? (() => { const n = {}; addSiteRating(n, p.id); return n; })() : {}) },
     { '@type': 'BreadcrumbList', itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: `${site.siteUrl}/` },
@@ -800,17 +805,32 @@ const GOOGLE_CATEGORY = {
 // Shopping feeds keep the products sold before the switch to our own checkout (Daniel promotes only aprons,
 // knife rolls, duffles and the backpack); the new goods ("stripeOnly") and add-ons stay out until he says.
 const feedProducts = products.filter((p) => FEED_TYPE[p.group] && !p.stripeOnly && !p.addOn);
-const feedItems = feedProducts.map((p) => {
+// Leather-color variants for the shopping feeds (Google, Bing, Pinterest, ChatGPT): one item per color, with a
+// photo in that color, grouped by item_group_id, so a search for a "black BBQ apron" finds a black one. The link
+// opens the designer with that color picked (?color=, read by designer.js). The first color keeps the product's
+// own id and main photo. [designer color key, label, photo (null = main photo)]
+const COLOR_VARIANTS = {
+  '619498562': [['tan', 'Natural Tan', null], ['brown', 'Dark Brown', 'gal-bbq-12'], ['black', 'Black', 'gal-bbq-10']],
+};
+const feedVariants = (p) => (COLOR_VARIANTS[p.id] || [[null, null, null]]).map(([key, label, photo], i) => ({
+  p, key, label, photo, id: i === 0 ? p.id : `${p.id}-${key}`, group: COLOR_VARIANTS[p.id] ? `${p.id}-colors` : null,
+  title: label ? `${p.title || p.name} - ${label}` : (p.title || p.name),
+  query: key ? `color=${key}&` : '',
+}));
+const feedItems = (await Promise.all(feedProducts.flatMap(feedVariants).map(async (v) => {
+  const { p } = v;
   const photos = productPhotos(p).map(([n]) => imgUrl(n));
+  const mainImage = v.photo ? (await ogImage(v.photo)).url : (ogMade.get(productPhotos(p)[0][0])?.url || photos[0]);
   const about = (galleryData[p.gallery] || {}).about || p.description || p.summary;
   const description = `${prices(about)} Personalized: engraved with your name, phrase or logo. Handmade to order in Colombia; you approve a design proof before we make it.`;
   const tags = [
-    ['g:id', p.id],
-    ['g:title', us(p.title || p.name)],
+    ['g:id', v.id],
+    ...(v.group ? [['g:item_group_id', v.group]] : []),
+    ['g:title', us(v.title)],
     ['g:description', us(description)],
-    ['g:link', `${site.siteUrl}${productUrl(p)}?utm_source=google&utm_medium=shopping&utm_campaign=free_listings`],
-    ['g:image_link', ogMade.get(productPhotos(p)[0][0])?.url || photos[0]], // JPEG, the most widely accepted
-    ...photos.slice(1, 11).map((u) => ['g:additional_image_link', u]),
+    ['g:link', `${site.siteUrl}${productUrl(p)}?${v.query}utm_source=google&utm_medium=shopping&utm_campaign=free_listings`],
+    ['g:image_link', mainImage], // JPEG, the most widely accepted
+    ...photos.slice(1, 11).filter((u) => !v.photo || !u.includes(`/${v.photo}-`)).map((u) => ['g:additional_image_link', u]),
     ['g:availability', 'in_stock'],
     ['g:price', `${Number(p.price).toFixed(2)} ${site.currency}`],
     ['g:condition', 'new'],
@@ -819,7 +839,7 @@ const feedItems = feedProducts.map((p) => {
     ...(GOOGLE_CATEGORY[p.id] ? [['g:google_product_category', GOOGLE_CATEGORY[p.id]]] : []),
     ['g:product_type', `${FEED_TYPE[p.group]} > ${p.name}`],
     ['g:material', 'Full-grain leather'],
-    ['g:color', 'Brown'],
+    ['g:color', v.label ? v.label.replace('Natural ', '') : hasLeatherColors(p) ? 'Tan/Brown/Black' : 'Brown'],
     ['g:age_group', 'adult'],
     ['g:gender', 'unisex'],
     ['g:size', 'One Size'],
@@ -831,7 +851,7 @@ const feedItems = feedProducts.map((p) => {
   return `    <item>\n${tags.map(([k, v]) => `      <${k}>${esc(v)}</${k}>`).join('\n')}
       <g:shipping><g:country>US</g:country><g:service>Tracked shipping from Colombia</g:service><g:price>0.00 ${site.currency}</g:price><g:min_transit_time>3</g:min_transit_time><g:max_transit_time>5</g:max_transit_time></g:shipping>
     </item>`;
-});
+})));
 await fs.mkdir(path.join(outDir, 'feed'), { recursive: true });
 await fs.writeFile(path.join(outDir, 'feed/google.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
@@ -859,7 +879,7 @@ console.log(`built feed/pinterest.xml (${feedItems.length} products)`);
 // https://virtualleather.net/feed/bing.xml. Microsoft's free Product listings need plain product links with no
 // campaign tracking, so the UTM tags are dropped; JPEG main photo only, like Pinterest.
 const bingXml = (await fs.readFile(path.join(outDir, 'feed/google.xml'), 'utf8'))
-  .replaceAll('?utm_source=google&amp;utm_medium=shopping&amp;utm_campaign=free_listings', '')
+  .replace(/(\?|&amp;)utm_source=google&amp;utm_medium=shopping&amp;utm_campaign=free_listings/g, '')
   .replace(/\n\s*<g:additional_image_link>[^<]*\.webp<\/g:additional_image_link>/g, '')
   .replace('products for Google Merchant Center', 'products for Microsoft Merchant Center');
 await fs.writeFile(path.join(outDir, 'feed/bing.xml'), bingXml);
@@ -868,15 +888,17 @@ console.log(`built feed/bing.xml (${feedItems.length} products)`);
 // ChatGPT shopping product feed (OpenAI product feed spec, JSONL, discovery only: no checkout in ChatGPT).
 // Daniel adds https://virtualleather.net/feed/chatgpt.jsonl as a hosted feed URL in OpenAI's merchant portal,
 // so ChatGPT shows our own photos, prices and links. Same products as the Google feed.
-const chatgptItems = await Promise.all(feedProducts.map(async (p) => {
-  const photos = productPhotos(p).map(([n]) => imgUrl(n));
-  const mainJpeg = (await ogImage(productPhotos(p)[0][0])).url; // JPEG: the most widely accepted feed image format
+const chatgptItems = await Promise.all(feedProducts.flatMap(feedVariants).map(async (v) => {
+  const { p } = v;
+  const photos = productPhotos(p).map(([n]) => imgUrl(n)).filter((u) => !v.photo || !u.includes(`/${v.photo}-`));
+  const mainJpeg = (await ogImage(v.photo || productPhotos(p)[0][0])).url; // JPEG: the most widely accepted feed image format
   const about = (galleryData[p.gallery] || {}).about || p.description || p.summary;
   return JSON.stringify({
-    item_id: p.id,
-    title: p.title || p.name,
-    description: `${prices(about)} Personalized: engraved with your name, phrase or logo. Full-grain Colombian leather, 1.6 mm thick, handmade to order; you approve a design proof before we make it. Made in 1 to 3 days, then 3 to 5 days to the US with free tracked shipping and US import duties paid.`,
-    url: `${site.siteUrl}${productUrl(p)}?utm_source=chatgpt.com&utm_medium=shopping&utm_campaign=chatgpt_feed`,
+    item_id: v.id,
+    ...(v.group ? { item_group_id: v.group } : {}),
+    title: v.title,
+    description: `${prices(about)} Personalized: engraved with your name, phrase or logo. Full-grain Colombian leather, 1.6 mm thick, ${hasLeatherColors(p) ? 'in natural tan (cognac, a rustic look that darkens with age), dark brown or black, ' : ''}handmade to order; you approve a design proof before we make it. Made in 1 to 3 days, then 3 to 5 days to the US with free tracked shipping and US import duties paid.`,
+    url: `${site.siteUrl}${productUrl(p)}?${v.query}utm_source=chatgpt.com&utm_medium=shopping&utm_campaign=chatgpt_feed`,
     brand: site.siteName,
     seller_name: site.siteName,
     image_url: mainJpeg,
@@ -887,6 +909,7 @@ const chatgptItems = await Promise.all(feedProducts.map(async (p) => {
     condition: 'new',
     product_category: `${FEED_TYPE[p.group]} > ${p.name}`,
     material: 'Full-grain leather',
+    ...(v.label ? { color: v.label === 'Natural Tan' ? 'Natural tan (cognac)' : v.label } : hasLeatherColors(p) ? { color: 'Natural tan (cognac), dark brown or black' } : {}),
     target_countries: ['US'],
     store_country: 'CO',
     is_eligible_search: true,
@@ -976,14 +999,14 @@ Key facts:
 - Seller: ${site.legalName} (${site.siteName}), ${site.legalForm}; founder ${site.ownerName}. Products are handmade in ${site.madeIn}.
 - Personalization: names, short phrases, dates, monograms and logos, laser engraved. A free online designer on the website shows a live preview; a design proof is sent by email or WhatsApp before production.
 - Fit: aprons are made to measure from the wearer's height and weight.
-- Colors: tan, dark brown or black leather, with pockets and straps in any of the three (9 combinations). 10 engraving fonts.
+- Colors: natural tan (the color also called cognac or honey tan: a natural, rustic look that darkens with age), dark brown or black leather, with pockets and straps in any of the three (9 combinations). 10 engraving fonts.
 - Price includes: made-to-measure fit, engraving of a name, phrase or logo (no extra logo fee), a free design proof, and free US shipping with import duties paid.
 - Leather: full-grain leather of the highest quality (natural marks and wrinkles kept) from ${site.madeIn}, 1.6 mm thick. An apron weighs about 800 g (1.8 lb) with its bag and accessories.
 - Payment: ${site.paymentMethods}. Making leather aprons since ${site.foundingYear}.
 - Timing: made in 1 to 3 days after the design proof is approved, then shipped from ${site.madeIn} by FedEx or DHL with tracking. Delivery usually takes 3 to 5 days to the US, Puerto Rico and Canada, and 5 to 7 business days to Europe and other countries. Shipping is free to the US, and US import duties and customs fees are paid by us before the order leaves Colombia (delivered duty paid), so US buyers have no import charges to pay on delivery. Shipping to Europe (including the UK) is $15 per order; everywhere else it is free.
 - Care: leave the leather untreated for a vintage look that develops quickly, or treat it every few months with the leather care grease to keep it moisturized and looking new.
 - Business and team orders: aprons with a company logo for restaurants, cafés, barbershops, breweries, hotels and companies (staff uniforms and corporate gifts), from one apron to over a hundred, no minimum. Each apron is made to the wearer's measurements and can carry their name; one design proof covers the whole order. Send the logo, quantity and date needed by WhatsApp or email for a quote: ${site.siteUrl}/custom-logo-aprons/.
-- Also searched as: leather apron, grill or grilling apron, BBQ or barbecue apron, smoker or pitmaster apron, chef apron, kitchen or cooking apron, restaurant, bartender or barista apron, barber or hair stylist apron, work, shop or tool apron, woodworking or carpenter apron, blacksmith or welding apron, tattoo apron, personalized, custom, engraved or monogrammed apron, apron with a name or logo, men's or women's leather apron. Knife roll is also called a chef knife bag, knife case or knife carrier; the duffle bag a weekender, travel or gym bag; the backpack a laptop backpack.
+- Also searched as: leather apron, tan, cognac, natural or rustic leather apron, grill or grilling apron, BBQ or barbecue apron, smoker or pitmaster apron, chef apron, kitchen or cooking apron, restaurant, bartender or barista apron, barber or hair stylist apron, work, shop or tool apron, woodworking or carpenter apron, blacksmith or welding apron, tattoo apron, personalized, custom, engraved or monogrammed apron, apron with a name or logo, men's or women's leather apron. Knife roll is also called a chef knife bag, knife case or knife carrier; the duffle bag a weekender, travel or gym bag; the backpack a laptop backpack.
 - Leather bags: the minimalist leather laptop backpack is 28 × 38 × 11 cm (about 11 × 15 × 4.3 in), fits a laptop up to 15 inches, has a front pocket, top handle, two shoulder straps and a strap that slides over a suitcase handle, and every engraving on it is included (${site.siteUrl}/backpack/). The leather duffle bag (weekender) is 50 cm long and 27 cm across (about 19.7 × 10.6 in), weighs about 1.1 kg (2.4 lb), has two carry handles and a shoulder strap, and is sized for hand luggage on most airlines (${site.siteUrl}/duffle-bag/). Both come in tan, dark brown or black full-grain leather with a second tone for the pocket or straps, with free US shipping and import duties paid.
 - Gifts: popular for Father's Day, birthdays, Christmas, BBQ lovers, chefs, barbers, woodworkers and tattoo artists.${rating ? `\n- Reviews: ${rating} (${site.etsyUrl}).` : ''}
 - Contact: WhatsApp ${site.whatsappDisplay}, email ${site.email}, Instagram ${site.instagramHandle} (${site.instagramUrl}).

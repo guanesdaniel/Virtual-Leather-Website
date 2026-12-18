@@ -796,3 +796,14 @@
   shade.addEventListener('click', function () { setOpen(false); });
   document.addEventListener('keydown', function (e) { if (open && e.key === 'Escape') { setOpen(false); mini.focus(); } });
 })();
+
+// A shopping-feed color variant links to the product page with ?color=tan|brown|black: carry it into the
+// "Design yours" links so the designer opens in that leather color.
+(function () {
+  var m = /[?&]color=(tan|brown|black)\b/.exec(location.search);
+  if (!m) return;
+  Array.prototype.forEach.call(document.querySelectorAll('a[href*="?style="]'), function (a) {
+    var h = a.getAttribute('href');
+    if (!/[?&]color=/.test(h)) a.setAttribute('href', h.replace(/\?style=([^&#]*)/, '?style=$1&color=' + m[1]));
+  });
+})();
