@@ -105,7 +105,7 @@ def page(g):
     p = products[g['id']]
     photos = [[p['image'], p['imageAlt']]] + p.get('photos', [])
     pid = g['id']; slug = g['slug']; what = g['what']
-    # Shipping words: free from $150 (src/config.json shipping.smallOrder); cheaper goods say what smaller orders pay.
+    # Shipping words: free from $150 (src/config.json shipping.freeFrom); cheaper goods say smaller orders pay the difference.
     prices = [p['price']] + [v for k in ('choices', 'stripeChoices') for v in (p.get(k) or {}).values() if isinstance(v, (int, float))]
     if min(prices) >= 150:
         ship_short = 'with free US shipping ($15 to Europe)'
@@ -113,8 +113,8 @@ def page(g):
         ship_faq = "Shipping is free to the US, and we pay the US import duties before it leaves Colombia, so there's nothing more to pay on delivery. To Europe, shipping is $15 per order."
     else:
         ship_short = 'with free US shipping on orders of $150 or more'
-        ship_long = 'Tracked shipping is free to the US on orders of $150 or more. Smaller orders pay $15 to $45 depending on the order total, and Europe adds $15 per order.'
-        ship_faq = "Shipping is free to the US on orders of $150 or more, so you can add something else to reach it. Smaller orders pay $15 to $45 for tracked shipping, depending on the order total; the cart shows it before you pay. We pay the US import duties, so there's nothing more to pay on delivery. To Europe, add $15 per order."
+        ship_long = 'Tracked shipping is free to the US on orders of $150 or more. Below that, shipping costs the difference up to $150, so add anything else from the shop and it goes toward your order instead. To Europe, shipping is $15 per order or the difference, whichever is more.'
+        ship_faq = "Shipping is free to the US on orders of $150 or more. Below that, shipping costs the difference up to $150, because every parcel goes by courier from Colombia, so add anything else from the shop and it goes toward your order instead; the cart shows how far you are. We pay the US import duties, so there's nothing more to pay on delivery. To Europe, shipping is $15 per order, or the difference up to $150 if that's more."
     thumbs = '\n'.join(f'        <li><button type="button" class="pdp-thumb" aria-pressed="{"true" if i == 0 else "false"}" data-src="/assets/img/{n}-1080.webp" data-alt="{esc(a)}"><img src="/assets/img/{n}-480.webp" alt="Photo {i + 1}" loading="lazy"></button></li>' for i, (n, a) in enumerate(photos))
     sizes = g.get('sizes')
     # Price words: one price, or "From $x" and each size's price when the sizes cost different amounts.

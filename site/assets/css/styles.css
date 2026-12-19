@@ -675,3 +675,9 @@ html:not(.checkout-stripe) .stripe-only { display: none !important; }
 .of-field { display: grid; gap: 4px; font-weight: 600; font-size: .95rem; }
 .of-field input, .of-field select, .of-field textarea { font: inherit; font-weight: 400; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; width: 100%; box-sizing: border-box; }
 .order-form .btn { justify-self: start; }
+
+/* Cart: live bar toward free shipping (cart.js) */
+.ship-bar { height: 8px; border-radius: 99px; background: rgba(0,0,0,.08); overflow: hidden; margin: 12px 0 6px; }
+.ship-bar > span { display: block; height: 100%; width: 4%; border-radius: inherit; background: #8b4a1c; transition: width .3s ease; }
+.ship-bar.done > span { background: #2f7a3e; }
+.cart-free { margin: 0 0 8px; }

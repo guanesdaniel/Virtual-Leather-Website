@@ -260,13 +260,16 @@
     return z === 'europe' || z === 'world' ? z : guessZone();
   }
   // Same rules as the Worker (worker/src/stripe.js shippingFor): the zone's rate plus the small-order charge.
+  // Under shipping.freeFrom, shipping is the difference up to it; else the first shipping.smallOrder tier.
   function smallFee(total) {
-    var t = ((C.shipping || {}).smallOrder || []).filter(function (r) { return total < Number(r.under); })[0];
+    var S = C.shipping || {}, from = Number(S.freeFrom) || 0;
+    if (from > 0) return Math.max(0, Math.round((from - total) * 100) / 100);
+    var t = (S.smallOrder || []).filter(function (r) { return total < Number(r.under); })[0];
     return t ? Number(t.add) || 0 : 0;
   }
   function freeFrom() {
-    var tiers = (C.shipping || {}).smallOrder || [];
-    return tiers.length ? Number(tiers[tiers.length - 1].under) : 0;
+    var S = C.shipping || {}, tiers = S.smallOrder || [];
+    return Number(S.freeFrom) || (tiers.length ? Number(tiers[tiers.length - 1].under) : 0);
   }
   function shipsIn(v) { return v.items.some(function (it) { var p = product(it.product.id); return p && p.group !== 'extras' && p.group !== 'engraving'; }); }
   function hasMain(v) { return v.items.some(function (it) { var p = product(it.product.id); return p && p.group !== 'extras' && p.group !== 'engraving' && !p.addOn; }); }
@@ -274,6 +277,8 @@
     var S = C.shipping || {}, z = S[zone] || { rate: 0 };
     if (!shipsIn(v)) return 0;
     var rate = z.freeOver != null && v.total >= z.freeOver ? 0 : Number(z.rate) || 0;
+    // With freeFrom, every order totals at least freeFrom: the zone rate or the difference, whichever is more.
+    if (Number(S.freeFrom) > 0) return Math.max(rate, smallFee(v.total));
     return rate + smallFee(v.total);
   }
   function renderCart() {
@@ -302,16 +307,29 @@
     $$('input[name="ship-zone"]', page).forEach(function (r) { r.checked = r.value === zone; });
     var ship = shippingFor(v, zone);
     $('[data-cart-subtotal]', page).textContent = money(v.total);
+    // Extras alone can't be checked out, so their total shows no shipping (it would only alarm).
+    if (!hasMain(v)) ship = 0;
     $('[data-cart-shipping]', page).textContent = ship ? money(ship) : 'Free';
     $('[data-cart-total]', page).textContent = money(v.total + ship);
     // How far from free shipping (the small-order charge), and extras on their own can't be checked out.
-    var main = hasMain(v), more = freeFrom() - v.total, hint = $('[data-cart-free]', page), go = $('[data-checkout]', page);
+    var main = hasMain(v), from = freeFrom(), rate = Number(((C.shipping || {})[zone] || {}).rate) || 0, more = from - rate - v.total, hint = $('[data-cart-free]', page), go = $('[data-checkout]', page),
+      bar = $('[data-ship-bar]', page), eu = zone === 'europe';
     if (hint) {
       hint.textContent = !main ? 'Extras like the bottle opener, wings, care grease and keyring are sold with an apron, bag or case. Add one to check out.'
-        : smallFee(v.total) ? 'Add ' + money(more) + ' more for free shipping' + (zone === 'europe' ? ' (Europe: $15 per order)' : '') + '.' : '';
+        : smallFee(v.total) > rate ? 'You\'re ' + money(more) + ' away from ' + (eu ? 'the ' + money(rate) + ' Europe rate' : 'free shipping') + '. Shipping is ' +
+          (eu ? money(rate) + ' to Europe' : 'free') + ' from ' + money(from - rate) + '; below that it costs the difference up to ' + money(from) + ', so add something else and it goes toward your order instead.'
+        : from && shipsIn(v) ? (eu ? 'Your order ships for the $15 Europe rate.' : 'Your order ships free.') : '';
       hint.hidden = !hint.textContent;
     }
+    // The live bar: how far the order is toward free shipping.
+    if (bar) {
+      bar.hidden = !(from && main);
+      bar.firstElementChild.style.width = Math.max(4, Math.min(100, Math.round(v.total / (from - rate) * 100))) + '%';
+      bar.classList.toggle('done', v.total >= from - rate);
+    }
     if (go && !go.getAttribute('data-busy')) go.disabled = !main;
+    var pp = $('[data-paypal]', page);
+    if (pp && !pp.getAttribute('data-busy')) pp.disabled = !main;
   }
   // After main.js has run (it keeps the saved designs, for the "Edit design" links).
   if (page) document.addEventListener('DOMContentLoaded', function () {

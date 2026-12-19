@@ -66,15 +66,21 @@ function linePrice(p, options) {
   return Number(p.price);
 }
 // Shipping for the order: the zone's rate when something in it ships as a parcel (unless the order reaches freeOver),
-// plus the small-order charge (shipping.smallOrder: the first { under, add } the subtotal is under). Same as cart.js.
+// plus the small-order charge: under shipping.freeFrom, the difference up to it (so every order pays at least
+// freeFrom), else the first shipping.smallOrder { under, add } the subtotal is under. Same as cart.js.
 export function smallOrderFee(cat, subtotal) {
-  const t = ((cat.shipping || {}).smallOrder || []).find((r) => subtotal < Number(r.under));
+  const S = cat.shipping || {}, from = Number(S.freeFrom) || 0;
+  if (from > 0) return Math.max(0, Math.round((from - subtotal) * 100) / 100);
+  const t = (S.smallOrder || []).find((r) => subtotal < Number(r.under));
   return t ? Number(t.add) || 0 : 0;
 }
 export function shippingFor(cat, zone, subtotal, ships) {
   const z = (cat.shipping || {})[zone] || { rate: 0 };
   if (!ships) return 0;
   const rate = z.freeOver != null && subtotal >= Number(z.freeOver) ? 0 : Number(z.rate) || 0;
+  // With freeFrom, every order totals at least freeFrom: shipping is the zone rate or the difference, whichever is more
+  // (Europe: a $135 order pays $15; a $40 order pays $110, like everywhere else).
+  if (Number((cat.shipping || {}).freeFrom) > 0) return Math.max(rate, smallOrderFee(cat, subtotal));
   return rate + smallOrderFee(cat, subtotal);
 }
 // What the customer sees under a line on Stripe's page: its leathers, size and design ref.
