@@ -548,13 +548,19 @@ for (const file of pageFiles) {
 // Center feed links to these too). Copy comes from src/data/products.json, photos from gallery.json.
 const tick = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="2.4" d="m4 10 4 4 8-9"/></svg>';
 const GROUP_LABEL = { aprons: 'Leather aprons', more: 'Leather bags & cases', extras: 'Extras & leather care' };
-const engravingLine = FLAGS.extraEngraving ? 'Two engravings included (name, phrase or logo), extra spots $5 each' : 'Name, phrase or logo engraving included, at no extra cost';
+const engravingLine = FLAGS.extraEngraving ? 'Two engravings included (name, initials, phrase or logo, with no logo fee), in 10 fonts; extra spots $5 each' : 'Name, initials, phrase or logo engraving included (no logo fee), in 10 fonts';
 
+// The apron's key specs as countable facts (AI shopping answers quote counts like "17 colors, 9 monogram styles").
+const APRON_SPECS = [['Fit', 'Made to measure from height and build'], ['Leather', 'Full-grain cowhide, 1.6 mm thick'],
+  ['Leather colors', '3 (natural tan, dark brown, black)'], ['Color combinations', '9 (pockets and straps matching or contrasting)'],
+  ['Engraving fonts', '10'], ['Engravings included', FLAGS.extraEngraving ? '2 (name, initials, phrase or logo)' : 'Name, initials, phrase or logo'],
+  ['Logo fee', 'None'], ['Design proof', 'Free, before we make it'], ['US shipping', 'Free, import duties paid']]
+  .map(([name, value]) => ({ '@type': 'PropertyValue', name, value }));
 const AFTERCARE = 'Help after delivery: if a strap, rivet or stitch ever needs attention, message us and we\'ll help';
 const SPLIT_USE = 'Worn every day by blacksmiths, forgers and tattoo artists. It isn\'t certified welding safety gear';
 function productFacts(p) {
   if (p.group === 'aprons') return ['Made to measure from the wearer\'s height and build', 'Full-grain Colombian cowhide, 1.6 mm thick, handmade', 'Weighs about 800 g (1.8 lb) with its bag and accessories', engravingLine,
-    'Tan, dark brown or black leather, with pockets and straps in a matching or contrasting color', 'Free live preview online, then a design proof to approve before we start', 'Made in 1 to 3 days after you approve, then tracked shipping (3 to 5 days to the US)', 'Free shipping to the US with import duties paid (nothing to pay on delivery); $15 per order to Europe', AFTERCARE, ...(p.id === '619501025' ? [SPLIT_USE] : [])];
+    hasLeatherColors(p) ? '3 leather colors (natural tan, dark brown, black) and 9 color combinations: pockets and straps in a matching or contrasting color' : 'Tan, dark brown or black leather, with pockets and straps in a matching or contrasting color', 'Free live preview online, then a design proof to approve before we start', 'Made in 1 to 3 days after you approve, then tracked shipping (3 to 5 days to the US)', 'Free shipping to the US with import duties paid (nothing to pay on delivery); $15 per order to Europe', AFTERCARE, ...(p.id === '619501025' ? [SPLIT_USE] : [])];
   if (p.stripeOnly) return ['Full-grain Colombian cowhide, handmade', ...(p.colors && p.colors.some((c) => /^Hair-on/.test(c)) ? ['Also in hair-on cowhide'] : []),
     'Personalized with your name, initials, a phrase or your logo, included', 'Design proof to approve before we start',
     'Made in 1 to 3 days after you approve, then tracked shipping (3 to 5 days to the US)',
@@ -675,6 +681,7 @@ function productJsonld(p, url, mainJpeg) {
     { '@type': 'Product', '@id': `${url}#product`, name: p.name, description: (galleryData[p.gallery] || {}).about || p.summary,
       image: [mainJpeg, ...productPhotos(p).slice(1, 4).map(([n]) => imgUrl(n))], sku: p.id, productID: p.id,
       brand: { '@type': 'Brand', name: site.siteName }, material: 'Full-grain leather', ...(hasLeatherColors(p) ? { color: LEATHER_COLORS } : {}), countryOfOrigin: { '@type': 'Country', name: site.madeIn }, offers: offer,
+      ...(p.group === 'aprons' ? { additionalProperty: APRON_SPECS.filter((x) => hasLeatherColors(p) || !/color/i.test(x.name)) } : {}),
       ...(siteRating(p.id) ? (() => { const n = {}; addSiteRating(n, p.id); return n; })() : {}) },
     { '@type': 'BreadcrumbList', itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: `${site.siteUrl}/` },
