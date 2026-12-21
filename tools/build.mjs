@@ -22,6 +22,7 @@
 //                          These also work inside a page's JSON header.
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const read = (p) => fs.readFile(path.join(root, p), 'utf8');
@@ -931,6 +932,9 @@ const chatgptItems = await Promise.all(feedProducts.flatMap(feedVariants).map(as
   });
 }));
 await fs.writeFile(path.join(outDir, 'feed/chatgpt.jsonl'), chatgptItems.join('\n') + '\n');
+// OpenAI's Business Hub only accepts a hosted feed as gzip (.jsonl.gz), so publish a gzipped copy too.
+// mtime 0 keeps the bytes identical between builds when the feed hasn't changed.
+await fs.writeFile(path.join(outDir, 'feed/chatgpt.jsonl.gz'), gzipSync(chatgptItems.join('\n') + '\n', { level: 9 }));
 console.log(`built feed/chatgpt.jsonl (${chatgptItems.length} products)`);
 
 // Sitemap dates that are true: a page's <lastmod> moves only when the text a visitor reads in its <main>
