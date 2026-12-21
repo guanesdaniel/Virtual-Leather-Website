@@ -22,6 +22,7 @@
 //                          These also work inside a page's JSON header.
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const read = (p) => fs.readFile(path.join(root, p), 'utf8');
@@ -909,7 +910,8 @@ const chatgptItems = await Promise.all(feedProducts.flatMap(feedVariants).map(as
   const about = (galleryData[p.gallery] || {}).about || p.description || p.summary;
   return JSON.stringify({
     item_id: v.id,
-    ...(v.group ? { item_group_id: v.group } : {}),
+    // OpenAI's spec names variant fields group_id + listing_has_variations + variant_dict (not Google's item_group_id).
+    ...(v.group ? { group_id: v.group, listing_has_variations: true, variant_dict: { color: v.label === 'Natural Tan' ? 'Natural tan (cognac)' : v.label } } : {}),
     title: v.title,
     description: `${prices(about)} Personalized: engraved with your name, phrase or logo. Full-grain Colombian leather, 1.6 mm thick, ${hasLeatherColors(p) ? 'in natural tan (cognac, a rustic look that darkens with age), dark brown or black, ' : ''}handmade to order; you approve a design proof before we make it. Made in 1 to 3 days, then 3 to 5 days to the US with free tracked shipping and US import duties paid.`,
     url: `${site.siteUrl}${productUrl(p)}?${v.query}utm_source=chatgpt.com&utm_medium=shopping&utm_campaign=chatgpt_feed`,
@@ -925,12 +927,15 @@ const chatgptItems = await Promise.all(feedProducts.flatMap(feedVariants).map(as
     material: 'Full-grain leather',
     ...(v.label ? { color: v.label === 'Natural Tan' ? 'Natural tan (cognac)' : v.label } : hasLeatherColors(p) ? { color: 'Natural tan (cognac), dark brown or black' } : {}),
     target_countries: ['US'],
-    store_country: 'CO',
+    store_country: 'US', // OpenAI: standard uploads use US (the market we sell to; products are still described as made in Colombia)
     is_eligible_search: true,
     is_eligible_checkout: false,
   });
 }));
 await fs.writeFile(path.join(outDir, 'feed/chatgpt.jsonl'), chatgptItems.join('\n') + '\n');
+// OpenAI's Business Hub only accepts a hosted feed as gzip (.jsonl.gz), so publish a gzipped copy too.
+// mtime 0 keeps the bytes identical between builds when the feed hasn't changed.
+await fs.writeFile(path.join(outDir, 'feed/chatgpt.jsonl.gz'), gzipSync(chatgptItems.join('\n') + '\n', { level: 9 }));
 console.log(`built feed/chatgpt.jsonl (${chatgptItems.length} products)`);
 
 // Sitemap dates that are true: a page's <lastmod> moves only when the text a visitor reads in its <main>
