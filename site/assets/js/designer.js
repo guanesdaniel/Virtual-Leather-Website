@@ -1912,7 +1912,7 @@
   /* ---------- Saved designs: carry on where you left off, and change an apron already in the cart ---------- */
   // Kept on this device by VL.saved (main.js). editingRef is the design in the cart being changed:
   // submitting then replaces that apron and its extras in the cart instead of adding another one.
-  var SAVE = VL.saved, editingRef = null, lastRef = null, restoredDraft = false, busy = false, draftTimer = null;
+  var SAVE = VL.saved, editingRef = null, lastRef = null, restoredDraft = false, copiedFrom = null, busy = false, draftTimer = null;
   var savedBar = document.getElementById('saved-bar');
   var STYLE_SHORT = { bbq: 'BBQ apron', bbqpattern: 'patterned BBQ apron', barber: 'barber apron', simple: 'simple apron', split: 'split-leg apron', wood: 'woodworking apron' };
   function styleLabel(st) { return STYLE_SHORT[st.style] + ' (' + SHORT[st.main] + ')'; }
@@ -1988,6 +1988,7 @@
     applyDefaults(style, true);
     followAccessory();
     editingRef = null;
+    copiedFrom = null;
     restoredDraft = false;
     clearTimeout(draftTimer);
     if (SAVE) SAVE.setDraft(null);
@@ -1998,9 +1999,24 @@
   function startEditing(d) {
     restore(d.snap);
     editingRef = d.ref;
+    copiedFrom = null;
     restoredDraft = false;
     added.hidden = true;
     form.hidden = false;
+    renderBar();
+  }
+  // A second apron from one in the cart (the cart's "matching apron" link): the same design as a new apron, with
+  // the height and weight left for the other person's.
+  function startCopy(d) {
+    restore(d.snap);
+    form.elements.height.value = '';
+    form.elements.weight.value = '';
+    editingRef = null;
+    restoredDraft = false;
+    copiedFrom = d.ref;
+    added.hidden = true;
+    form.hidden = false;
+    update();
     renderBar();
   }
   // Called after each change the customer makes, so the design is still here if they leave the page.
@@ -2039,6 +2055,10 @@
     if (editing) {
       para('Make your changes, then press "Update my apron in the cart". It replaces the one in your cart.', 'You\'re changing the ' + editing.label + ' in your cart.');
       button('Design a new apron instead', function () { startNew(); savedBar.focus(); });
+    } else if (copiedFrom && SAVE && SAVE.find(copiedFrom)) {
+      var off = Number((C.secondItem || {}).apron) || 0;
+      para('Change the name, height and weight for the second person, then press "Add to cart".' + (off ? ' $' + off + ' comes off in your cart.' : ''), 'This is a copy of your ' + SAVE.find(copiedFrom).label + '.');
+      button('Start from a blank design instead', function () { startNew(); savedBar.focus(); });
     } else {
       if (list.length) {
         para(list.length > 1 ? 'You have ' + list.length + ' aprons in your cart. Want to change one?' : 'Your ' + list[0].label + ' is in your cart. Want to change something?');
@@ -2285,6 +2305,7 @@
       }
       lastRef = ref;
       editingRef = null;
+      copiedFrom = null;
       restoredDraft = false;
       setStatus('');
       showLogoStep(st, ref);
@@ -2384,7 +2405,10 @@
   // the design they were working on.
   if (SAVE) {
     var askEdit = /[?&]edit=([\w-]+)/.exec(location.search), toEdit = askEdit && SAVE.find(askEdit[1]), draft = SAVE.draft();
-    if (draft && (!toEdit || draft.editing === toEdit.ref)) {
+    var askCopy = /[?&]copy=([\w-]+)/.exec(location.search), toCopy = askCopy && SAVE.find(askCopy[1]);
+    if (toCopy) {
+      startCopy(toCopy);
+    } else if (draft && (!toEdit || draft.editing === toEdit.ref)) {
       restore(draft);
       editingRef = draft.editing && SAVE.find(draft.editing) ? draft.editing : null;
       restoredDraft = !editingRef;
@@ -2393,8 +2417,8 @@
     }
     renderBar();
     // The design reference has done its job: keep it out of the address (and so out of analytics).
-    if (askEdit && history.replaceState) {
-      history.replaceState(history.state, '', location.pathname + location.search.replace(/([?&])edit=[^&]*&?/, '$1').replace(/[?&]$/, '') + location.hash);
+    if ((askEdit || askCopy) && history.replaceState) {
+      history.replaceState(history.state, '', location.pathname + location.search.replace(/([?&])(?:edit|copy)=[^&]*&?/, '$1').replace(/[?&]$/, '') + location.hash);
     }
   }
   var qs = /[?&]style=(\w+)/.exec(location.search), qf = /[?&]finish=(\w+)/.exec(location.search);

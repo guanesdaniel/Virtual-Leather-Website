@@ -281,6 +281,50 @@
     if (Number(S.freeFrom) > 0) return Math.max(rate, smallFee(v.total));
     return rate + smallFee(v.total);
   }
+  // The second-item offer (src/config.json "secondItem"): money off once per order. Same rule as the Worker
+  // (worker/src/stripe.js offerFor): two aprons, or an apron with a knife roll, backpack or duffle, or two of those.
+  function offerCount(v) {
+    var O = C.secondItem || {}, n = { aprons: 0, others: 0 };
+    v.items.forEach(function (it) {
+      var p = product(it.product.id);
+      if (p && p.group === 'aprons') n.aprons += it.quantity;
+      else if ((O.ids || []).indexOf(String(it.product.id)) !== -1) n.others += it.quantity;
+    });
+    return n;
+  }
+  function offerFor(v) {
+    var O = C.secondItem || {}, n = offerCount(v);
+    return n.aprons >= 2 ? Number(O.apron) || 0 : n.aprons + n.others >= 2 ? Number(O.other) || 0 : 0;
+  }
+  // The box under the cart lines while there's one such item: what a second one would cost.
+  function renderOffer(v, saved) {
+    var box = $('[data-second-item]', page), O = C.secondItem || {}, n = offerCount(v);
+    if (!box) return;
+    var apronOff = Number(O.apron) || 0, otherOff = Number(O.other) || 0, html = '';
+    if (n.aprons + n.others === 1) {
+      var have = v.items.filter(function (it) { var p = product(it.product.id); return p.group === 'aprons' || (O.ids || []).indexOf(String(it.product.id)) !== -1; })[0];
+      var cards = (O.ids || []).filter(function (id) { return product(id) && id !== String(have.product.id); }).map(function (id) {
+        var p = product(id), low = Number(p.price);
+        Object.keys(p.choices || {}).forEach(function (k) { low = Math.min(low, Number(p.choices[k])); });
+        return '<a class="second-pick" href="' + esc(p.page || p.url) + '"><img src="' + esc(p.thumb) + '" alt="" width="56" height="56" loading="lazy">' +
+          '<span><b>' + esc(p.name) + '</b><span class="small">from ' + money(low - otherOff) + ' after ' + money(otherOff) + ' off</span></span></a>';
+      }).join('');
+      if (n.aprons && apronOff) {
+        var p = product(have.product.id), text = Object.keys(have.options).map(function (k) { return have.options[k]; }).join(' '), m = REF.exec(text);
+        var kept = m && saved.some(function (s) { return s.ref === m[0]; });
+        var href = kept ? '/?copy=' + encodeURIComponent(m[0]) + '#design' : '/?style=' + encodeURIComponent(p.designer || 'bbq') + '#design';
+        html = '<h2 class="panel-title">Making one for someone else too?</h2>' +
+          '<p>Get ' + money(apronOff) + ' off a second apron. ' + (kept ? 'We\'ll copy your design, so you only change the name and size. ' : '') + 'Both aprons arrive together.</p>' +
+          '<a class="btn btn-dark" href="' + href + '">Add a matching apron for ' + money(have.product.price - apronOff) + '</a>';
+        if (otherOff && cards) html += '<p class="small second-or">Or get ' + money(otherOff) + ' off one of these:</p><div class="second-picks">' + cards + '</div>';
+      } else if (n.others && otherOff) {
+        html = '<h2 class="panel-title">Add a second item and get ' + money(otherOff) + ' off</h2><div class="second-picks">' + cards + '</div>' +
+          '<p class="small second-or">Also on <a href="/#design">any leather apron</a>.</p>';
+      }
+    }
+    if (box.innerHTML !== html) box.innerHTML = html;
+    box.hidden = !html;
+  }
   function renderCart() {
     if (!page) return;
     var v = view(read()), list = $('[data-cart-lines]', page), zone = zoneOf();
@@ -310,7 +354,11 @@
     // Extras alone can't be checked out, so their total shows no shipping (it would only alarm).
     if (!hasMain(v)) ship = 0;
     $('[data-cart-shipping]', page).textContent = ship ? money(ship) : 'Free';
-    $('[data-cart-total]', page).textContent = money(v.total + ship);
+    var off = offerFor(v);
+    $('[data-cart-offer-row]', page).hidden = !off;
+    $('[data-cart-offer]', page).textContent = '\u2212' + money(off);
+    $('[data-cart-total]', page).textContent = money(v.total + ship - off);
+    renderOffer(v, saved);
     // How far from free shipping (the small-order charge), and extras on their own can't be checked out.
     var main = hasMain(v), from = freeFrom(), rate = Number(((C.shipping || {})[zone] || {}).rate) || 0, more = from - rate - v.total, hint = $('[data-cart-free]', page), go = $('[data-checkout]', page),
       bar = $('[data-ship-bar]', page), eu = zone === 'europe';

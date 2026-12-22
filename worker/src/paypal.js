@@ -76,13 +76,14 @@ export async function paypalCheckout(req, env, h, deps) {
   const c = await readCart(env, b);
   if (c.error) return json({ error: c.error }, 400, h);
   // PayPal checks that the lines add up to the total, to the cent.
-  const itemCents = c.lines.reduce((t, l) => t + cents(l.price) * l.qty, 0), shipCents = cents(c.shipping);
+  const itemCents = c.lines.reduce((t, l) => t + cents(l.price) * l.qty, 0), shipCents = cents(c.shipping), offCents = cents(c.discount);
   const base = site(env);
   const r = await paypal(env, 'POST', '/v2/checkout/orders', {
     intent: 'CAPTURE',
     purchase_units: [{
       reference_id: c.orderId, custom_id: c.orderId, invoice_id: c.orderId, description: 'Virtual Leather order ' + c.orderId,
-      amount: Object.assign(usd(itemCents + shipCents), { breakdown: { item_total: usd(itemCents), shipping: usd(shipCents) } }),
+      amount: Object.assign(usd(itemCents + shipCents - offCents), { breakdown: Object.assign({ item_total: usd(itemCents), shipping: usd(shipCents) },
+        offCents ? { discount: usd(offCents) } : {}) }),
       items: c.lines.map((l) => Object.assign({ name: s(l.name + (l.options.Size ? ' (' + String(l.options.Size).split(':')[0] + ')' : ''), 127),
         quantity: String(l.qty), unit_amount: usd(cents(l.price)), category: 'PHYSICAL_GOODS', sku: s(l.id, 127) },
         details(l.options) ? { description: s(details(l.options), 127) } : {}))
@@ -114,15 +115,16 @@ function buyerOf(o) {
 }
 const captureOf = (o) => ((((o && o.purchase_units) || [])[0] || {}).payments || {}).captures || [];
 
+const owed = (rec) => (rec.subtotal || 0) + (rec.shipping || 0) - (rec.discount || 0);
 // The answer the thank-you page shows (the same as Stripe's /checkout/status).
 const answer = (rec, buyer) => ({ paid: true, orderId: rec.orderId, email: buyer.email, country: buyer.addr.country,
-  total: (rec.subtotal || 0) + (rec.shipping || 0), shipping: rec.shipping || 0, proof: rec.lines.some((l) => l.ships),
+  total: owed(rec), shipping: rec.shipping || 0, proof: rec.lines.some((l) => l.ships),
   items: rec.lines.map((l) => ({ id: l.id, name: l.name, price: l.price, qty: l.qty })) });
 
 async function place(env, ctx, id, rec, buyer, cap, sandbox, deps) {
   await placeOrder(env, ctx, { once: 'paid:pp:' + id, rec, session: id, test: sandbox, orderId: rec.orderId,
     email: buyer.email, name: buyer.name, phone: buyer.phone, addr: buyer.addr,
-    total: cap.amount ? Number(cap.amount.value) : (rec.subtotal || 0) + (rec.shipping || 0), shipping: rec.shipping || 0,
+    total: cap.amount ? Number(cap.amount.value) : owed(rec), shipping: rec.shipping || 0,
     payBy: 'PayPal', payId: cap.id, payLink: `https://www.${sandbox ? 'sandbox.' : ''}paypal.com/activity/payment/${cap.id}` }, deps);
   const a = answer(rec, buyer);
   await env.DESIGNS.put('ppdone:' + id, JSON.stringify(a), { expirationTtl: 30 * DAY });

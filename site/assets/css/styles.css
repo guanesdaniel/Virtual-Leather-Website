@@ -681,3 +681,16 @@ html:not(.checkout-stripe) .stripe-only { display: none !important; }
 .ship-bar > span { display: block; height: 100%; width: 4%; border-radius: inherit; background: #8b4a1c; transition: width .3s ease; }
 .ship-bar.done > span { background: #2f7a3e; }
 .cart-free { margin: 0 0 8px; }
+
+/* Cart: the second-item offer (cart.js) */
+.second-item { padding: 18px; margin: 14px 0; border-left: 4px solid var(--tan-text); }
+.second-item[hidden], .cart-sums div[hidden] { display: none; }
+.second-item p { margin: 0 0 12px; }
+.second-item .second-or { margin: 14px 0 8px; }
+.second-picks { display: grid; gap: 8px; }
+@media (min-width: 600px) { .second-picks { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); } }
+.second-pick { display: flex; gap: 10px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 12px; color: inherit; text-decoration: none; }
+.second-pick:hover { border-color: var(--tan-text); }
+.second-pick img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; flex: none; }
+.second-pick .small { line-height: 1.35; }
+.second-pick b { display: block; font-size: .92rem; line-height: 1.25; }
