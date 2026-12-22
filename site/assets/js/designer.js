@@ -1912,7 +1912,7 @@
   /* ---------- Saved designs: carry on where you left off, and change an apron already in the cart ---------- */
   // Kept on this device by VL.saved (main.js). editingRef is the design in the cart being changed:
   // submitting then replaces that apron and its extras in the cart instead of adding another one.
-  var SAVE = VL.saved, editingRef = null, lastRef = null, restoredDraft = false, copiedFrom = null, busy = false, draftTimer = null;
+  var SAVE = VL.saved, editingRef = null, lastRef = null, restoredDraft = false, copiedFrom = null, secondNew = false, busy = false, draftTimer = null;
   var savedBar = document.getElementById('saved-bar');
   var STYLE_SHORT = { bbq: 'BBQ apron', bbqpattern: 'patterned BBQ apron', barber: 'barber apron', simple: 'simple apron', split: 'split-leg apron', wood: 'woodworking apron' };
   function styleLabel(st) { return STYLE_SHORT[st.style] + ' (' + SHORT[st.main] + ')'; }
@@ -2060,6 +2060,11 @@
       para('Change the name, height and weight for the second person, then press "Add to cart".' + (off ? ' $' + off + ' comes off in your cart.' : ''), 'This is a copy of your ' + SAVE.find(copiedFrom).label + '.');
       button('Start from a blank design instead', function () { startNew(); savedBar.focus(); });
     } else {
+      // From the cart's "Design a different apron" (?copy=new): say the discount is still there.
+      if (secondNew && list.length === 1) {
+        var less = Number((C.secondItem || {}).apron) || 0;
+        para('Choose any style, color and engraving, then press "Add to cart".' + (less ? ' $' + less + ' comes off in your cart.' : ''), 'Design your second apron.');
+      }
       if (list.length) {
         para(list.length > 1 ? 'You have ' + list.length + ' aprons in your cart. Want to change one?' : 'Your ' + list[0].label + ' is in your cart. Want to change something?');
         list.forEach(function (d) {
@@ -2406,6 +2411,7 @@
   if (SAVE) {
     var askEdit = /[?&]edit=([\w-]+)/.exec(location.search), toEdit = askEdit && SAVE.find(askEdit[1]), draft = SAVE.draft();
     var askCopy = /[?&]copy=([\w-]+)/.exec(location.search), toCopy = askCopy && SAVE.find(askCopy[1]);
+    secondNew = !!askCopy && askCopy[1] === 'new';
     if (toCopy) {
       startCopy(toCopy);
     } else if (draft && (!toEdit || draft.editing === toEdit.ref)) {

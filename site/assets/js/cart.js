@@ -314,8 +314,9 @@
         var kept = m && saved.some(function (s) { return s.ref === m[0]; });
         var href = kept ? '/?copy=' + encodeURIComponent(m[0]) + '#design' : '/?style=' + encodeURIComponent(p.designer || 'bbq') + '#design';
         html = '<h2 class="panel-title">Making one for someone else too?</h2>' +
-          '<p>Get ' + money(apronOff) + ' off a second apron. ' + (kept ? 'We\'ll copy your design, so you only change the name and size. ' : '') + 'Both aprons arrive together.</p>' +
-          '<a class="btn btn-dark" href="' + href + '">Add a matching apron for ' + money(have.product.price - apronOff) + '</a>';
+          '<p>Get ' + money(apronOff) + ' off a second apron. ' + 'Match yours with their name and size, or design a completely different one. Both aprons arrive together.</p>' +
+          '<div class="btn-row"><a class="btn btn-dark" href="' + href + '">Add a matching apron for ' + money(have.product.price - apronOff) + '</a>' +
+          '<a class="btn btn-ghost" href="/?copy=new#design">Design a different apron</a></div>';
         if (otherOff && cards) html += '<p class="small second-or">Or get ' + money(otherOff) + ' off one of these:</p><div class="second-picks">' + cards + '</div>';
       } else if (n.others && otherOff) {
         html = '<h2 class="panel-title">Add a second item and get ' + money(otherOff) + ' off</h2><div class="second-picks">' + cards + '</div>' +
