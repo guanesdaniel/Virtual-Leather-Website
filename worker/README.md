@@ -175,6 +175,10 @@ like the delivery notices. The buyer then gets "Your apron is on its way" with t
 button to track it. The buyer's email comes from our own copy of the order; the notice has no customer details.
 
 - Each tracking number waits an hour first, so parcels sent together make one email and a quick correction counts.
+- The portal sends one notice per item, with the id `shipped:<shop>:<order>:<index>`. A corrected tracking number comes
+  with `:2`, then `:3` added to the id, and the highest counts. If the wrong number was already emailed, the next email
+  says to use the new one instead.
+- The first notice ever received, from either shop, is emailed to the owner, so he knows the connection works.
 - One email per tracking number, and none once the parcel has been delivered.
 - No tracking number, no order or no email address, or an email that fails 4 times: the owner is emailed to send it by hand.
 - The buyer's first name is used only when the name on the payment and on the parcel agree and it's clearly a person's

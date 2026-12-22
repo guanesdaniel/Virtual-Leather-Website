@@ -5,11 +5,16 @@
 //   invite for an Ecwid order).
 // - Each tracking number waits HOLD_MINUTES first, so two aprons in one box, or two boxes sent together, make one email,
 //   and a number corrected straight away replaces the wrong one.
+// - The portal sends one notice per item, with a stable id, "shipped:<shop>:<order>:<index>". A corrected number comes as
+//   a new notice whose id adds ":2", then ":3": the highest one counts, whatever order they arrive in. If the wrong
+//   number was already emailed, the next email says to use the new one instead.
 // - One email per tracking number, however often the portal repeats the notice, and none once it's been delivered.
 // - When the buyer can't be written to (no tracking number, order not found, email refused), the owner is told.
 // - SHIPPED_EMAILS: "0" sends nothing, "preview" sends each email to the owner only, "1" sends it to the buyer.
 //
-// Storage (KV namespace DESIGNS): shipwait:<order>:<tracking> while it waits, then shipdone:<order>:<tracking> (120 days).
+// Storage (KV namespace DESIGNS): shipitem:<order>:<order or part>:<index> (an item's current number and its earlier ones),
+// shipwait:<order>:<tracking> while it waits,
+// then shipdone:<order>:<tracking> (120 days).
 import { sendMail } from './reviews.js';
 
 const DAY = 86400;
@@ -75,9 +80,28 @@ async function buyerOf(env, orderId) {
   return null;
 }
 
+// Which version of an item's tracking number a notice carries: 1, then 2, 3… for corrections (0: the id doesn't say).
+function versionOf(ev) {
+  const base = `shipped:${ev.shop}:${ev.orderId}:${ev.index}`, id = String(ev.id || '');
+  const m = id.startsWith(base) && /^(?::(\d{1,3}))?$/.exec(id.slice(base.length));
+  return m ? Number(m[1] || 1) : 0;
+}
+
+// The very first notice: the owner hears that the connection works, whichever shop it's from.
+async function firstNotice(env, log, note, tracking) {
+  if (!env.OWNER_EMAIL || await env.DESIGNS.get('shipped-first')) return;
+  const text = `The first "shipped" notice from the workshop's portal has arrived: ${note.shop === 'etsy' ? 'Etsy' : 'website'} order ${note.orderId}, ` +
+    `${tracking ? 'with' : 'WITHOUT'} its tracking number. You can tell them it works.` +
+    (note.shop === 'etsy' ? '\n\nEtsy orders get no email from us, so the first preview comes with the first website order.' : '');
+  const r = await sendMail(env, env.OWNER_EMAIL, 'The workshop\'s "shipped" notices are arriving', text, '<p style="font:15px/1.5 system-ui,sans-serif">' + esc(text).replace(/\n/g, '<br>') + '</p>');
+  if (r.ok) await env.DESIGNS.put('shipped-first', new Date().toISOString());
+  else await log(env, 'error', { where: 'first shipped notice email', error: r.error });
+}
+
 export async function handleShipped(env, ev, log) {
   const shop = s(ev.shop, 10), orderId = s(ev.orderId, 40), carrier = s(ev.carrier, 20).toLowerCase().replace(/[^a-z0-9 ]/g, '');
   const note = { orderId, shop, index: Number(ev.index) || 0, carrier };
+  await firstNotice(env, log, note, cleanTracking(ev.tracking));
   // Etsy tells its own buyers.
   if (shop !== 'ecwid' || mode(env) === 'off' || !/^[A-Za-z0-9-]{1,40}$/.test(orderId)) { await log(env, 'shipped', Object.assign(note, { email: 'none' })); return note; }
   const tracking = cleanTracking(ev.tracking);
@@ -92,9 +116,16 @@ export async function handleShipped(env, ev, log) {
     await log(env, 'shipped', note);
     return note;
   }
+  const itemKey = `shipitem:${buyer.orderId}:${orderId}:${note.index}`, version = versionOf(ev);
+  const item = await env.DESIGNS.get(itemKey, 'json');
+  if (item && version && item.version > version) return Object.assign(note, { email: 'older number' });
+  if (!item || item.tracking !== tracking || item.version < version) {
+    const old = item ? item.old.concat(item.tracking).filter((t, i, all) => t !== tracking && all.indexOf(t) === i) : [];
+    await env.DESIGNS.put(itemKey, JSON.stringify({ tracking, version, old }), { expirationTtl: 120 * DAY });
+  }
   const name = buyer.orderId + ':' + tracking;
   if (await env.DESIGNS.get('shipdone:' + name) || await env.DESIGNS.get('shipwait:' + name)) return Object.assign(note, { email: 'already' });
-  await env.DESIGNS.put('shipwait:' + name, JSON.stringify({ orderId: buyer.orderId, part: orderId + ':' + note.index, tracking, carrier, at: new Date().toISOString(), tries: 0 }), { expirationTtl: 30 * DAY });
+  await env.DESIGNS.put('shipwait:' + name, JSON.stringify({ orderId: buyer.orderId, tracking, carrier, at: new Date().toISOString(), tries: 0 }), { expirationTtl: 30 * DAY });
   note.email = 'waiting';
   await log(env, 'shipped', note);
   return note;
@@ -130,11 +161,13 @@ export async function sendDueShipped(env, log, now = Date.now()) {
 }
 
 async function sendOne(env, log, orderId, waiting) {
+  const itemKeys = (await env.DESIGNS.list({ prefix: 'shipitem:' + orderId + ':' })).keys;
+  const items = (await Promise.all(itemKeys.map((k) => env.DESIGNS.get(k.name, 'json')))).filter(Boolean);
+  // A number that was corrected, and that no other item still travels with.
+  const wrong = (t) => items.some((x) => x.old.includes(t)) && !items.some((x) => x.tracking === t);
   const parcels = [];
-  for (const [i, p] of waiting.entries()) {
-    const state = await env.DESIGNS.get(p.done);
-    // A number corrected for the same item before the email went: only the newest counts.
-    const replaced = waiting.slice(i + 1).some((x) => x.part === p.part);
+  for (const p of waiting) {
+    const state = await env.DESIGNS.get(p.done), replaced = wrong(p.tracking);
     if (state === 'sending') {
       // The last run stopped halfway: the buyer may have the email already, so it's not sent again by itself.
       await byHand(env, log, orderId, [p], 'the email was interrupted while it was being sent, so the buyer may or may not have it');
@@ -148,7 +181,14 @@ async function sendOne(env, log, orderId, waiting) {
   const buyer = await buyerOf(env, orderId);
   if (!buyer || !buyer.email) { await byHand(env, log, orderId, parcels, 'the buyer\'s email wasn\'t found'); return settle('by hand'); }
 
-  const live = mode(env) === 'live', m = shippedEmail(buyer, parcels);
+  // Every number here corrects one that was already emailed: the buyer is told to use the new one instead.
+  let corrects = true;
+  for (const p of parcels) {
+    const before = items.filter((x) => x.tracking === p.tracking).flatMap((x) => x.old).filter(wrong);
+    const states = await Promise.all(before.map((t) => env.DESIGNS.get(`shipdone:${orderId}:${t}`)));
+    if (!states.some((x) => x === 'sent' || x === 'preview')) corrects = false;
+  }
+  const live = mode(env) === 'live', m = shippedEmail(buyer, parcels, corrects);
   // Marked before it goes, so a run that stops halfway can never write to the buyer twice.
   for (const p of parcels) await env.DESIGNS.put(p.done, 'sending', { expirationTtl: 120 * DAY });
   const res = live ? await sendMail(env, buyer.email, m.subject, m.text, m.html) : await sendPreview(env, m, `The buyer of order ${orderId} has NOT been sent this. To send it yourself, their address is ${buyer.email}.`);
@@ -184,12 +224,13 @@ function countryLines(country, state) {
     duties: 'The courier may ask you to pay import duties or taxes before delivery.' };
 }
 
-export function shippedEmail(buyer, parcels) {
+export function shippedEmail(buyer, parcels, corrects) {
   const word = itemWord(buyer.items || []), what = word === 'order' ? 'order' : 'leather ' + word;
   const hi = buyer.first ? `Hi ${buyer.first},` : 'Hi,';
-  const subject = `Your ${word} is on its way${buyer.first ? ', ' + buyer.first : ''}`;
+  const subject = `${corrects ? `New tracking number for your ${word}` : `Your ${word} is on its way`}${buyer.first ? ', ' + buyer.first : ''}`;
   const { time, duties } = countryLines(buyer.country, buyer.state);
-  const intro = `Good news: your ${what} is finished and has just left our workshop.`;
+  const intro = corrects ? `There's a new tracking number for your ${what}. Please use this one instead of the number I sent you before.`
+    : `Good news: your ${what} is finished and has just left our workshop.`;
   const quiet = [time, 'Tracking can take a day to show the first update, so don\'t worry if it looks quiet at first.'].filter(Boolean).join(' ');
   const help = 'Any questions, just reply to this email or WhatsApp me on +44 7552 809738.';
   const list = parcels.map((p) => { const c = carrierOf(p.carrier); return { name: c.name, tracking: p.tracking, link: c.url && c.url + encodeURIComponent(p.tracking) }; });
