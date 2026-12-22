@@ -20,6 +20,8 @@
 // live one). The webhook's signing secret is made by &stripe=setup and kept in KV (or set STRIPE_WEBHOOK_SECRET).
 // Test-mode orders are only checked by MarketCenter (dry run), never made, and get no review email.
 
+import { records } from './records.js';
+
 const DAY = 86400;
 // The notices Stripe sends to /stripe/webhook (set by &stripe=setup).
 const EVENTS = ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.async_payment_failed',
@@ -199,10 +201,10 @@ export async function createCheckout(req, env, h, deps) {
     r = await stripe(env, 'POST', 'checkout/sessions', params(countries));
   }
   if (!r.ok || !r.data || !r.data.url) {
-    await log(env, 'error', { where: 'stripe checkout', orderId, status: r.status, error: s(r.data && r.data.error && r.data.error.message, 300) });
+    await (deps.noisyLog || log)(env, 'error', { where: 'stripe checkout', orderId, status: r.status, error: s(r.data && r.data.error && r.data.error.message, 300) });
     return json({ error: 'stripe' }, 502, h);
   }
-  await env.DESIGNS.put('checkout:' + r.data.id, JSON.stringify(c.rec), { expirationTtl: 3 * DAY });
+  await records(env).put('checkout:' + r.data.id, c.rec, 3 * DAY);
   return json({ url: r.data.url, orderId }, 200, h);
 }
 
@@ -212,7 +214,7 @@ export async function checkoutStatus(req, env, url, h, deps) {
   const { json } = deps;
   const id = url.searchParams.get('session_id') || '';
   if (!/^cs_(test|live)_[A-Za-z0-9]{10,200}$/.test(id) || !env.STRIPE_SECRET_KEY) return json({ error: 'id' }, 400, h);
-  const rec = await env.DESIGNS.get('checkout:' + id, 'json');
+  const rec = await records(env).get('checkout:' + id);
   const r = await stripe(env, 'GET', 'checkout/sessions/' + id);
   if (!r.ok || !r.data) return json({ error: 'unknown' }, 404, h);
   const cs = r.data, paid = cs.payment_status === 'paid' || cs.payment_status === 'no_payment_required';
@@ -283,7 +285,7 @@ function shipAddress(cs) {
 // The order as the shop page sent Ecwid orders (index.js intakeOrder): each designed product's ref with this
 // device's key for it, the apron extras, every product, the address. Then the emails and the owner's list.
 async function fulfil(env, ctx, cs, deps) {
-  const rec = await env.DESIGNS.get('checkout:' + cs.id, 'json');
+  const rec = await records(env).get('checkout:' + cs.id);
   const cd = cs.customer_details || {}, test = cs.livemode === false;
   await placeOrder(env, ctx, { once: 'paid:' + cs.id, rec, session: cs.id, test,
     orderId: (rec && rec.orderId) || (cs.metadata && cs.metadata.order) || ('WEB-' + cs.id.slice(-6).toUpperCase()),
@@ -369,15 +371,15 @@ async function orderEmails(env, o, sendMail, log) {
 // A checkout left unpaid (Stripe closes it after 24 hours): kept 60 days for the owner's page, with the email if the
 // customer typed one and Stripe's link that reopens the same cart.
 async function abandoned(env, cs, deps) {
-  const rec = await env.DESIGNS.get('checkout:' + cs.id, 'json');
+  const rec = await records(env).get('checkout:' + cs.id);
   const orderId = (rec && rec.orderId) || (cs.metadata && cs.metadata.order) || '';
   if (await env.DESIGNS.get('paid:' + cs.id) || (orderId && await env.DESIGNS.get('shoporder:' + orderId))) return;
   const cd = cs.customer_details || {};
-  await env.DESIGNS.put('cart:' + new Date().toISOString() + ':' + (orderId || cs.id.slice(-8)), JSON.stringify({
+  await records(env).put('cart:' + new Date().toISOString() + ':' + (orderId || cs.id.slice(-8)), {
     at: new Date().toISOString(), orderId, test: cs.livemode === false, email: cd.email || '', name: cd.name || '', phone: cd.phone || '',
     total: (cs.amount_total || 0) / 100, zone: rec ? rec.zone : '', recovery: (cs.after_expiration && cs.after_expiration.recovery && cs.after_expiration.recovery.url) || '',
-    lines: rec ? rec.lines.map((l) => ({ name: l.name, qty: l.qty, price: l.price, details: details(l.options) })) : [] }), { expirationTtl: 60 * DAY });
-  if (rec) await env.DESIGNS.delete('checkout:' + cs.id);
+    lines: rec ? rec.lines.map((l) => ({ name: l.name, qty: l.qty, price: l.price, details: details(l.options) })) : [] }, 60 * DAY);
+  if (rec) await records(env).delete('checkout:' + cs.id);
   // The owner hears about it when there's someone to write to (and they haven't paid since with the same email).
   if (cd.email && deps && env.OWNER_EMAIL && env.SMTP2GO_API_KEY && !(await env.DESIGNS.get(mailKey(cd.email)))) {
     const lines = rec ? rec.lines.map((l) => `${l.qty} × ${l.name}${details(l.options) ? ' (' + details(l.options) + ')' : ''}: ${money(l.price * l.qty)}`) : [];
@@ -537,7 +539,7 @@ export async function stripeAdmin(env, url, deps) {
       priceList: cat ? Object.keys(cat.products).length + ' products' : 'not found', shipping: cat ? cat.shipping : null });
   }
   if (url.searchParams.has('carts')) {
-    const list = await latest(env, 'cart:', 100);
+    const list = await records(env).latest('cart:', 100);
     return page('Abandoned carts (last 60 days)', list.length ? `<table><tr><th>When</th><th>Customer</th><th>Cart</th><th>Total</th><th>Reopen</th></tr>${list.map((c) =>
       `<tr><td>${esc(c.at.slice(0, 16).replace('T', ' '))}${c.test ? ' <span class="t">TEST</span>' : ''}</td><td>${esc(c.name)}<br>${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : '<small>no email typed</small>'}${c.phone ? '<br>' + esc(c.phone) : ''}</td>` +
       `<td>${c.lines.map((l) => `${l.qty} × ${esc(l.name)}${l.details ? ` <small>${esc(l.details)}</small>` : ''}`).join('<br>')}</td><td>${money(c.total || c.lines.reduce((t, l) => t + l.price * l.qty, 0))}</td>` +

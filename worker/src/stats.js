@@ -141,6 +141,23 @@ export class Stats extends DurableObject {
     // Rate limits (index.js limited()): how many requests each bucket ("order:<ip hash>:<hour>", "design:day:<day>"...)
     // has had. Kept here, not in KV, so a flood of requests can't use up the KV writes the orders need.
     this.sql.exec('CREATE TABLE IF NOT EXISTS rate (bucket TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL)');
+    // Designs and open checkouts (records.js): JSON text v under key k, gone after exp (ms).
+    this.sql.exec('CREATE TABLE IF NOT EXISTS rec (k TEXT PRIMARY KEY, v TEXT NOT NULL, exp INTEGER NOT NULL)');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS rec_exp ON rec (exp)');
+  }
+  recGet(k) {
+    const row = this.sql.exec('SELECT v FROM rec WHERE k = ? AND exp > ?', k, Date.now()).toArray()[0];
+    return row ? row.v : null;
+  }
+  recPut(k, v, exp) {
+    if (Math.random() < 0.05) this.sql.exec('DELETE FROM rec WHERE exp < ?', Date.now());
+    this.sql.exec('INSERT INTO rec (k, v, exp) VALUES (?, ?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v, exp = excluded.exp', k, v, exp);
+  }
+  recDelete(k) {
+    this.sql.exec('DELETE FROM rec WHERE k = ?', k);
+  }
+  recLatest(prefix, n) {
+    return this.sql.exec('SELECT k, v FROM rec WHERE k >= ? AND k < ? AND exp > ? ORDER BY k DESC LIMIT ?', prefix, prefix + '\uffff', Date.now(), n).toArray();
   }
   // One more request in this bucket: true while it's within the limit. The bucket ends at `until` (ms).
   allow(bucket, limit, until) {

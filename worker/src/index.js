@@ -36,6 +36,7 @@
 // Storage: the DESIGNS KV namespace.
 
 import { hit, statsPage, Stats } from './stats.js';
+import { records } from './records.js';
 import { fileInvite, markInvitePaid, sendDueInvites, reviewEndpoint, reviewAdmin, reviewsPage, approvedList, sendMail } from './reviews.js';
 import { noteSale, runInsights } from './insights.js';
 import { etsyConnect, etsyCallback, pollEtsy, etsyAdmin } from './etsy.js';
@@ -164,15 +165,17 @@ async function route(req, env, ctx) {
 
 /* ---------- Security: rate limits and headers ---------- */
 
-// Per visitor (IP address, kept only as a hash) per hour, and for everyone per day. A real customer saves a few
-// designs and places one order; the daily totals keep a flood from using up the free plan's 1,000 KV writes a day,
-// which would stop real orders being saved. The counts live in the Stats Durable Object, not in KV.
+// Per visitor (IP address, kept only as a hash) per hour, and for everyone per day where a request writes to KV. A real
+// customer saves a few designs and places one order; the daily totals keep a flood from using up the free plan's
+// 1,000 KV writes a day, which would stop real orders being saved. Designs and checkouts are kept in the Stats Durable
+// Object (records.js), not in KV, so they have no daily total: nobody can switch the checkout off for a day by using
+// the total up. The counts live in the Stats Durable Object too.
 const LIMITS = {
-  '/design': { hour: 60, day: 600 },
+  '/design': { hour: 60 },
   '/order': { hour: 10, day: 150 },
-  '/checkout': { hour: 30, day: 400 },
-  '/paypal/checkout': { hour: 30, day: 400 },
-  '/paypal/capture': { hour: 30, day: 400 },
+  '/checkout': { hour: 30 },
+  '/paypal/checkout': { hour: 30 },
+  '/paypal/capture': { hour: 30 },
   '/review': { hour: 10, day: 100 },
   key: { hour: 20 }   // wrong owner keys
 };
@@ -228,10 +231,10 @@ async function saveDesign(req, env) {
   const apron = body.apron ? cleanApron(body.apron, env) : null, item = body.item ? cleanItem(body.item, env) : null;
   if (!apron && !item) return json({ error: body.item ? 'item' : 'apron' }, 400, h);
   const keyHash = await sha256(body.key);
-  const old = await env.DESIGNS.get('design:' + ref, 'json');
+  const old = await records(env).get('design:' + ref);
   if (old && old.keyHash !== keyHash) return json({ error: 'taken' }, 409, h);
   const saved = apron ? { keyHash, savedAt: new Date().toISOString(), apron } : { keyHash, savedAt: new Date().toISOString(), item };
-  await env.DESIGNS.put('design:' + ref, JSON.stringify(saved), { expirationTtl: 30 * DAY });
+  await records(env).put('design:' + ref, saved, 30 * DAY);
   return json({ ok: true }, 200, h);
 }
 
@@ -330,7 +333,7 @@ async function intakeOrder(env, ctx, b, opts) {
   for (const it of (Array.isArray(b.items) ? b.items : []).slice(0, 20)) {
     const ref = s(it && it.ref, 12);
     if (!/^VL-[A-Z0-9]{4,8}$/.test(ref)) continue;
-    const saved = await env.DESIGNS.get('design:' + ref, 'json');
+    const saved = await records(env).get('design:' + ref);
     if (!saved || saved.keyHash !== await sha256(it.key)) continue;
     items.push({ ref, qty: Math.max(1, Math.min(12, Number(it.qty) || 1)), height: s(it.height, 40), weight: s(it.weight, 40), description: s(it.description, 4000) });
   }
@@ -407,7 +410,7 @@ async function buildCalls(env, order, opts) {
     (order.direct.items || []).forEach((it) => items.push(Object.assign({}, it)));
   }
   for (const item of order.items) {
-    const saved = await env.DESIGNS.get('design:' + item.ref, 'json');
+    const saved = await records(env).get('design:' + item.ref);
     if (!saved) { missing.push(item.ref); continue; }
     if (saved.item) {
       const it = Object.assign({ ref: item.ref }, saved.item);
@@ -588,7 +591,7 @@ async function admin(req, env, url) {
     return json(await sendOrder(env, send, { live, dryRun: !live, again: url.searchParams.get('again') === '1', v2: url.searchParams.get('v') !== '1' }));
   }
   const ref = url.searchParams.get('ref');
-  if (ref) return json(await env.DESIGNS.get('design:' + ref, 'json') || { error: 'no design saved for ' + ref });
+  if (ref) return json(await records(env).get('design:' + ref) || { error: 'no design saved for ' + ref });
   const logs = await env.DESIGNS.list({ prefix: 'log:', limit: 1000 });
   const latest = logs.keys.map((k) => k.name).sort().reverse().slice(0, 20);
   const events = await Promise.all(latest.map((k) => env.DESIGNS.get(k, 'json')));
