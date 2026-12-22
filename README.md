@@ -134,6 +134,8 @@ Hosting is **GitHub Pages**, which is free for this public repo. Hostinger is us
 
 ## Analytics and ads
 
+**Two cookie banners.** Europe and the UK (by the device's time zone) get a fuller one, and only pressing a button counts. Everyone else gets the short one, where scrolling on also counts as accepting. Both are set in `main.js`; the rule is `strict` in `analytics.js`.
+
 All tracking is **consent-first**. GA4 and the Meta Pixel load only after the visitor allows them in the cookie banner, and Google Consent Mode v2 defaults to *denied*. Use `?vl_debug=1` on any page to see events in the browser console.
 
 | When | GA4 event | Meta event |
@@ -169,7 +171,7 @@ All tracking is **consent-first**. GA4 and the Meta Pixel load only after the vi
 
 ### Visit recordings and heatmaps (Microsoft Clarity)
 Shows how visitors scroll, what they click and where they get stuck (clarity.microsoft.com, free). `src/config.json` → `clarityProjectId` turns it on; empty turns it off, with its text in the cookie banner and policies.
-- **Consent:** part of the Analytics choice. In Europe and the UK only pressing a button counts, not scrolling. The owner's browsers (`?me=on`) are never recorded.
+- **Consent:** part of the Analytics choice. The owner's browsers (`?me=on`) are never recorded.
 - **Hidden:** everything typed, the design preview, logos and the cart's items. The list is `PRIVATE` in `site/assets/js/recordings.js`: add any new place that shows what a customer typed.
 - **Never recorded:** `/order-complete/`, `/review/`, addresses with a private key, and Stripe's and PayPal's pages.
 - **Speed:** it loads after the page has finished loading.

@@ -160,12 +160,22 @@
   });
   gtag('set', 'ads_data_redaction', true);
 
+  // European and UK law asks for a clear yes: there, only pressing a button in the cookie banner counts, never
+  // scrolling (main.js). Told by the device's time zone; when in doubt, the strict rule applies.
+  var strict = true;
+  try {
+    var tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    strict = !/^(America|US|Canada|Australia|Asia|Pacific|Africa)\//.test(tz) || /Nicosia|Famagusta|Ceuta/.test(tz);
+  } catch (e) { /* old browser: strict */ }
+
   function readConsent() {
     try {
       var v = JSON.parse(localStorage.getItem(KEY));
       if (!v || typeof v !== 'object') return null;
       // Ask again after 12 months.
       if (!v.ts || Date.now() - Date.parse(v.ts) > 365 * 864e5) return null;
+      // A yes from before the two banners may have been a scroll: ask again.
+      if (strict && !v.clicked && (v.analytics || v.marketing)) return null;
       return v;
     }
     catch (e) { return null; }
@@ -335,12 +345,14 @@
   window.VL.owner = owner;   // the owner's own browser (?me=on): his test orders are left out of the order emails
   window.VL.consent = {
     get: function () { return state; },
+    strict: strict,
     // Visitors who allowed analytics before there were recordings are asked again, as they never agreed to those.
     ask: function () { return !state || !!(C.clarityProjectId && state.analytics && state.recordings === undefined); },
     ecwid: function () { return ecwidConsent(state); },
     set: function (c) {
       var wasOn = state && (state.analytics || state.marketing);
       state = { analytics: !!c.analytics, marketing: !!c.marketing, ts: new Date().toISOString(), v: 1 };
+      if (c.clicked) state.clicked = true;
       if (C.clarityProjectId) state.recordings = !!(c.analytics && c.recordings);   // left out while recordings are off
       writeConsent(state);
       apply(state);
