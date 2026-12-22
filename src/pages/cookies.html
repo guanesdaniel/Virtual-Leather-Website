@@ -28,7 +28,10 @@
   <div class="table-scroll" tabindex="0" role="region" aria-label="Analytics cookies table"><table>
     <thead><tr><th scope="col">Name</th><th scope="col">Provider</th><th scope="col">Purpose</th><th scope="col">Duration</th></tr></thead>
     <tbody>
-      <tr><td>_ga, _ga_*</td><td>Google Analytics 4</td><td>Counts visits and shows how people use the site</td><td>Up to 2 years</td></tr>
+      <tr><td>_ga, _ga_*</td><td>Google Analytics 4</td><td>Counts visits and shows how people use the site</td><td>Up to 2 years</td></tr>{{#if recordings}}
+      <tr><td>_clck, _clsk</td><td>Microsoft Clarity</td><td>Connect the pages of a visit into one recording of how it scrolled and clicked, so we can see where the site is confusing. What you type is hidden.</td><td>1 year / 1 day</td></tr>
+      <tr><td>_cltk (session storage)</td><td>Microsoft Clarity</td><td>Tells browser tabs apart in a recording</td><td>Until you close the tab</td></tr>
+      <tr><td>MUID, CLID, SM, MR, ANONCHK</td><td>Microsoft (clarity.ms, bing.com)</td><td>Recognize a browser across sites that use Microsoft services. They are Microsoft's own; delete them in your browser settings.</td><td>Set by Microsoft, up to about 1 year</td></tr>{{/if recordings}}
     </tbody>
   </table></div>
 

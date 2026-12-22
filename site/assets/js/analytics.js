@@ -3,6 +3,7 @@
  * Nothing that sets tracking cookies loads until the visitor opts in:
  *   - "analytics" consent loads Google Analytics 4 (gtag.js)
  *   - "marketing" consent loads the Meta Pixel
+ *   - "recordings" consent (part of the Analytics choice) loads Microsoft Clarity, see recordings.js
  * Google Consent Mode v2 defaults are set to "denied" before anything else.
  *
  * Use VL.track(eventName, params) everywhere. Event names follow GA4's
@@ -233,6 +234,18 @@
     window.fbq('track', 'PageView', {}, { eventID: newId('PageView') });
   }
 
+  // Visit recordings (recordings.js): only once the page has loaded and the browser is idle, so pages stay as fast.
+  var recordingsAsked = false;
+  function loadRecordings() {
+    if (recordingsAsked || !C.clarityProjectId || owner || navigator.webdriver) return;
+    recordingsAsked = true;
+    var go = function () {
+      var start = function () { if (state && state.recordings) loadScript('/assets/js/recordings.js'); };
+      if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 4000 }); else setTimeout(start, 1500);
+    };
+    if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
+  }
+
   function apply(c) {
     gtag('consent', 'update', {
       analytics_storage: c.analytics ? 'granted' : 'denied',
@@ -241,6 +254,7 @@
       ad_personalization: c.marketing ? 'granted' : 'denied'
     });
     if (c.analytics) loadGA();
+    if (c.recordings) loadRecordings();
     if (c.marketing) loadPixel();
     else if (fbLoaded && window.fbq) metaConsent('revoke');
     // Ecwid takes "ACCEPT"/"DECLINE" before it loads and "ACCEPTED"/"DECLINED" afterwards.
@@ -281,6 +295,9 @@
     if (debug) console.info('[VL track]', name, params, 'consent:', consent, fromStore ? '(shop event)' : '');
     if (COUNT_STEPS[name]) count(COUNT_STEPS[name], name === 'purchase' ? params.transaction_id : null);
 
+    // Marks the moment in the visit's recording (the step's name only), to find e.g. everyone who added to cart.
+    if (window.VL.recording && window.clarity) window.clarity('event', name);
+
     if (consent.analytics && gaLoaded) gtag('event', name, Object.assign({ page_location: cleanUrl() }, params));
 
     if (!consent.marketing || privateUrl()) return;
@@ -318,16 +335,20 @@
   window.VL.owner = owner;   // the owner's own browser (?me=on): his test orders are left out of the order emails
   window.VL.consent = {
     get: function () { return state; },
+    // Visitors who allowed analytics before there were recordings are asked again, as they never agreed to those.
+    ask: function () { return !state || !!(C.clarityProjectId && state.analytics && state.recordings === undefined); },
     ecwid: function () { return ecwidConsent(state); },
     set: function (c) {
       var wasOn = state && (state.analytics || state.marketing);
       state = { analytics: !!c.analytics, marketing: !!c.marketing, ts: new Date().toISOString(), v: 1 };
+      if (C.clarityProjectId) state.recordings = !!(c.analytics && c.recordings);   // left out while recordings are off
       writeConsent(state);
       apply(state);
       // Withdrawing consent after scripts loaded: reload so they are fully removed from the page.
       if (!state.analytics) clearCookies(/^_ga/);
+      if (!state.recordings) clearCookies(/^_cl(ck|sk)$/);
       if (!state.marketing) clearCookies(/^_fb[pc]$/);
-      if (wasOn && ((!state.analytics && gaLoaded) || (!state.marketing && fbLoaded))) location.reload();
+      if (wasOn && ((!state.analytics && gaLoaded) || (!state.marketing && fbLoaded) || (!state.recordings && window.VL.recording))) location.reload();
     }
   };
 })();

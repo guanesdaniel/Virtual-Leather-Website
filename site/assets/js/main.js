@@ -39,6 +39,20 @@
     var btnSave = $('[data-consent="save"]', banner);
     var lastFocus = null;
 
+    // With visit recordings on (clarityProjectId, see recordings.js), the banner says so. Added here, not in
+    // consent.html, so the text of every page stays the same for search engines.
+    if (C.clarityProjectId) {
+      $('.consent-text', banner).firstChild.nodeValue = 'We use cookies for stats, visit recordings and ads. ';
+      $('p', opts).insertBefore(document.createTextNode('Analytics also covers Microsoft Clarity, which records how visitors scroll and click so we can fix what is confusing. What you type is hidden. '), $('p a', opts));
+    }
+    // Scrolling isn't clear enough a yes to being recorded under European and UK law: there, only a button counts.
+    var inEurope = function () {
+      try {
+        var tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        return !/^(America|US|Canada|Australia|Asia|Pacific|Africa)\//.test(tz) || /Nicosia|Famagusta|Ceuta/.test(tz);
+      } catch (e) { return true; }
+    };
+
     var openBanner = function (showOptions) {
       var cur = VL.consent && VL.consent.get();
       opts.analytics.checked = !!(cur && cur.analytics);
@@ -63,15 +77,15 @@
       var b = e.target.closest('[data-consent]');
       if (!b) return;
       var a = b.getAttribute('data-consent');
-      if (a === 'accept') close({ analytics: true, marketing: true });
+      if (a === 'accept') close({ analytics: true, marketing: true, recordings: true });
       else if (a === 'reject') close({ analytics: false, marketing: false });
       else if (a === 'customise') { var open = opts.hidden; setOptions(open); if (open) opts.analytics.focus(); }
-      else if (a === 'save') close({ analytics: opts.analytics.checked, marketing: opts.marketing.checked });
+      else if (a === 'save') close({ analytics: opts.analytics.checked, marketing: opts.marketing.checked, recordings: opts.analytics.checked });
     });
     document.addEventListener('click', function (e) {
       if (e.target.closest('[data-open-consent]')) openBanner(true);
     });
-    if (!(VL.consent && VL.consent.get())) {
+    if (!VL.consent || VL.consent.ask()) {
       openBanner(false);
       // Scrolling the page counts as accepting, like pressing Accept, so the banner
       // does not stay on screen. Not while the visitor has "More info" open.
@@ -81,7 +95,7 @@
       var touchY = null;
       var events = ['scroll', 'touchstart', 'touchmove', 'wheel'];
       var stop = function () { events.forEach(function (n) { document.removeEventListener(n, onMove, true); }); };
-      var accept = function () { stop(); close({ analytics: true, marketing: true }); };
+      var accept = function () { stop(); close({ analytics: true, marketing: true, recordings: !inEurope() }); };
       var onMove = function (e) {
         if (banner.hidden) return stop();
         if (!opts.hidden || banner.contains(e.target)) return;

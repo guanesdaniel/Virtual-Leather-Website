@@ -46,6 +46,8 @@
   "ecwidPublicToken": "public_gkdqq91XvZ1kBNSEd4ZbrsuZX3RkSgBu",
   "extraEngravingProductId": "619492030",
   "ga4MeasurementId": "G-E8BMXTPN7L",
+  "_clarity": "Microsoft Clarity project ID (clarity.microsoft.com, Settings > Overview): recordings and heatmaps of visits, only for visitors who agree (site/assets/js/recordings.js). Also adds the text about it to the cookie banner and the privacy and cookie pages, so update policiesUpdated when it changes. Empty turns it all off.",
+  "clarityProjectId": "",
   "_cloudinary": "Customer logo files and design pictures are uploaded here with each order (unsigned upload preset; see README).",
   "cloudinaryCloud": "ndixlyhg",
   "cloudinaryPreset": "vl_orders",
