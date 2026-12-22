@@ -325,8 +325,9 @@ export async function placeOrder(env, ctx, p, deps) {
     shipTo: Object.assign({}, addr, { name: addr.name || p.name || '', phone }) };
   const r = await intake(env, ctx, b, { verified: true, test });
   const order = { orderId, session: p.session || '', paymentIntent: p.payId || '', payBy: p.payBy, payLink: p.payLink, test, paidAt: new Date().toISOString(),
-    total: b.total, shipping: p.shipping, email, phone, shipTo: b.shipTo, payer: s(p.name, 80),   // payer: may not be who it's sent to (a gift)
+    total: b.total, shipping: p.shipping, email, phone, shipTo: b.shipTo,
     lines: lines.map((l) => ({ id: l.id, name: l.name, qty: l.qty, price: l.price, options: l.options, ships: !!l.ships })),
+    payer: s(p.name, 80),   // may not be who it's sent to (a gift)
     files: rec ? rec.files : '', notes: b.notes, workshop: r && r.designs != null ? { designs: r.designs, extras: r.extras } : null };
   await env.DESIGNS.put('shoporder:' + orderId, JSON.stringify(order), { expirationTtl: 400 * DAY });
   await log(env, (p.payBy === 'PayPal' ? 'paypal' : 'stripe') + (test ? '-test-order' : '-order'), { orderId, total: b.total, lines: lines.length, designs: items.length });
