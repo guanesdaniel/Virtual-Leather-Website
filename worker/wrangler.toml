@@ -38,6 +38,9 @@ V2_LIVE = "1"
 REVIEW_DAYS_AFTER_DELIVERY = "2"
 REVIEW_FROM = "Daniel at Virtual Leather <danielguanes@virtualleather.info>"
 OWNER_EMAIL = "danielguanes@virtualleather.info"
+# "Your order is on its way" emails with the tracking number (src/shipped.js), once the portal says a website order was
+# shipped. "preview": each one goes to OWNER_EMAIL only; "1": to the buyer; "0": none.
+SHIPPED_EMAILS = "preview"
 WORKER_URL = "https://vl-orders.virtualleather.workers.dev"
 # Stripe checkout (src/stripe.js): the website whose price list (assets/data/catalog.json) the checkout charges from,
 # and where Stripe sends customers back. Needs the STRIPE_SECRET_KEY secret; see README "Stripe checkout".

@@ -36,6 +36,7 @@
 // Storage: the DESIGNS KV namespace.
 
 import { hit, statsPage, Stats } from './stats.js';
+import { sendDueShipped, shippedAdmin } from './shipped.js';
 import { fileInvite, markInvitePaid, sendDueInvites, reviewEndpoint, reviewAdmin, reviewsPage, approvedList, sendMail } from './reviews.js';
 import { noteSale, runInsights } from './insights.js';
 import { etsyConnect, etsyCallback, pollEtsy, etsyAdmin } from './etsy.js';
@@ -104,6 +105,8 @@ export default {
     ctx.waitUntil(pollEtsy(env, sendOrder, log).catch((e) => log(env, 'error', { where: 'etsy orders', error: String(e.message || e) })));
     // Review emails once an hour (the cron runs every 15 minutes), so the KV listing stays well inside the free plan.
     if (new Date(event.scheduledTime).getUTCMinutes() < 15) ctx.waitUntil(sendDueInvites(env, log).catch((e) => log(env, 'error', { where: 'review emails', error: String(e.message || e) })));
+    // "Your order is on its way" emails with the tracking number (shipped.js).
+    ctx.waitUntil(sendDueShipped(env, log).catch((e) => log(env, 'error', { where: 'shipped emails', error: String(e.message || e) })));
     // New orders emailed to the owner with where the buyer came from, and on Monday morning the weekly summary.
     ctx.waitUntil(runInsights(env, event.scheduledTime, log).catch((e) => log(env, 'error', { where: 'order insights', error: String(e.message || e) })));
     // Declined card payments (Ecwid's or ours) that weren't retried: the owner gets an email (stripe.js).
@@ -575,6 +578,7 @@ async function admin(req, env, url) {
   if (!env.ADMIN_KEY || !safeEqual(key, env.ADMIN_KEY)) return await wrongKey(req, env);
   if (url.searchParams.has('stats')) return await statsPage(env, parseInt(url.searchParams.get('stats'), 10) || 14);
   if (url.searchParams.has('reviews')) return await reviewsPage(env, url, key);
+  if (url.searchParams.has('shipped')) return json(await shippedAdmin(env, url));
   if (url.searchParams.has('etsy')) return json(await etsyAdmin(env, url, sendOrder, log));
   if (url.searchParams.has('paypal')) return json(await paypalAdmin(env));
   if (url.searchParams.has('stripe') || url.searchParams.has('shop') || url.searchParams.has('carts')) return await stripeAdmin(env, url, deps());
