@@ -36,9 +36,9 @@
 // Storage: the DESIGNS KV namespace.
 
 import { hit, statsPage, Stats } from './stats.js';
-import { sendDueShipped, shippedAdmin } from './shipped.js';
 import { fileInvite, markInvitePaid, sendDueInvites, reviewEndpoint, reviewAdmin, reviewsPage, approvedList, sendMail } from './reviews.js';
 import { noteSale, runInsights } from './insights.js';
+import { sendDueShipped, shippedAdmin } from './shipped.js';
 import { etsyConnect, etsyCallback, pollEtsy, etsyAdmin } from './etsy.js';
 import { shipmentEndpoint } from './shipment.js';
 import { createCheckout, checkoutStatus, stripeWebhook, stripeAdmin, sendDueDeclines } from './stripe.js';
