@@ -157,7 +157,7 @@ async function route(req, env, ctx) {
     if (p === '/reviews.json') return await approvedList(env);
     return new Response('Virtual Leather orders', { status: 200 });
   } catch (e) {
-    await log(env, 'error', { path: url.pathname, error: String(e && e.message || e) });
+    await noisyLog(env, 'error', { path: url.pathname, error: String(e && e.message || e) });
     return json({ error: 'server' }, 500);
   }
 }
@@ -599,7 +599,7 @@ async function admin(req, env, url) {
 /* ---------- Helpers ---------- */
 
 // What stripe.js needs from here (passed in, so the two files don't import each other).
-function deps() { return { json, log, sendMail, intake: intakeOrder }; }
+function deps() { return { json, log, noisyLog, sendMail, intake: intakeOrder }; }
 
 function json(o, status, headers) {
   return new Response(JSON.stringify(o, null, 1), { status: status || 200, headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, headers || {}) });
@@ -608,6 +608,18 @@ function json(o, status, headers) {
 async function log(env, kind, data) {
   const at = new Date().toISOString();
   await env.DESIGNS.put('log:' + at + ':' + Math.random().toString(36).slice(2, 6), JSON.stringify({ at, kind, data }), { expirationTtl: 60 * DAY });
+}
+// For lines anyone on the internet can cause (a request with a forged Stripe signature, a request that breaks):
+// at most NOISY_PER_HOUR of each kind an hour are written, counted in the Stats Durable Object, so a flood of bad
+// requests can't use up the free plan's 1,000 KV writes a day that real orders need.
+const NOISY_PER_HOUR = 20;
+async function noisyLog(env, kind, data) {
+  if (env.STATS) {
+    const hour = Math.floor(Date.now() / 3600000);
+    const ok = await env.STATS.get(env.STATS.idFromName('all')).allow('log:' + kind + ':' + hour, NOISY_PER_HOUR, (hour + 1) * 3600000);
+    if (!ok) return;
+  }
+  await log(env, kind, data);
 }
 async function sha256(text) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text)));

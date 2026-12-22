@@ -255,7 +255,8 @@ export async function stripeWebhook(req, env, ctx, deps) {
   const body = await req.text();
   if (body.length > 262144) return json({ error: 'size' }, 413);
   if (!(await verifySignature(req.headers.get('Stripe-Signature'), body, await webhookSecrets(env)))) {
-    await log(env, 'stripe-bad-signature', {});
+    // Anyone can post here: only a few of these are written down (index.js noisyLog), never one per request.
+    await (deps.noisyLog || log)(env, 'stripe-bad-signature', {});
     return json({ error: 'signature' }, 400);
   }
   const ev = JSON.parse(body), cs = ev.data && ev.data.object;
