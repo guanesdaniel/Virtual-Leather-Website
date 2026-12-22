@@ -168,6 +168,25 @@ email is sent: invites that are due show on the reviews page with their link, to
 Not covered: an order whose customer closed the page before Ecwid's thank-you step never reaches the Worker, so it
 gets no invite. Etsy buyers are never asked (Etsy's own reviews show on the site already).
 
+## Shipped emails (`src/shipped.js`)
+
+When the workshop's portal marks a website order as shipped, it calls `POST /shipment` with `event: "shipped"`, signed
+like the delivery notices. The buyer then gets "Your apron is on its way" with the courier, the tracking number and a
+button to track it. The buyer's email comes from our own copy of the order; the notice has no customer details.
+
+- Each tracking number waits an hour first, so parcels sent together make one email and a quick correction counts.
+- One email per tracking number, and none once the parcel has been delivered.
+- No tracking number, no order or no email address, or an email that fails 4 times: the owner is emailed to send it by hand.
+- The buyer's first name is used only when the name on the payment and on the parcel agree and it's clearly a person's
+  name. Otherwise (a gift, a business, initials…) the email says "Hi," and the subject has no name.
+- Etsy orders are only logged (Etsy tells its own buyers), and test orders are ignored.
+
+`SHIPPED_EMAILS` in `wrangler.toml`: `"preview"` sends each email to `OWNER_EMAIL` only, `"1"` to the buyer, `"0"` to
+nobody. Orders already previewed aren't emailed again when it changes to `"1"`.
+
+Owner's page: `&shipped=sample` emails the owner an example with a made-up order; `&shipped` lists the mode and what's
+waiting. The delivery times and duties in the email repeat `src/pages/shipping-returns.html`: change both together.
+
 ## Security limits
 
 - **Rate limits** (`src/index.js`, `LIMITS`): per visitor (IP address, kept only as a hash) per hour, and for everyone per
