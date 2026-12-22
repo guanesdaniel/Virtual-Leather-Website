@@ -177,6 +177,8 @@ button to track it. The buyer's email comes from our own copy of the order; the 
 - Each tracking number waits an hour first, so parcels sent together make one email and a quick correction counts.
 - One email per tracking number, and none once the parcel has been delivered.
 - No tracking number, no order or no email address, or an email that fails 4 times: the owner is emailed to send it by hand.
+- The buyer's first name is used only when the name on the payment and on the parcel agree and it's clearly a person's
+  name. Otherwise (a gift, a business, initials…) the email says "Hi," and the subject has no name.
 - Etsy orders are only logged (Etsy tells its own buyers), and test orders are ignored.
 
 `SHIPPED_EMAILS` in `wrangler.toml`: `"preview"` sends each email to `OWNER_EMAIL` only, `"1"` to the buyer, `"0"` to

@@ -37,16 +37,39 @@ export const cleanTracking = (v) => { const t = String(v == null ? '' : v).repla
 // An order of more than 4 aprons went to the portal as "<order>-2", "<order>-3"…: those parts are the same order here.
 const orderNames = (orderId) => { const base = orderId.replace(/-\d{1,2}$/, ''); return base === orderId ? [orderId] : [orderId, base]; };
 
+// The first name to greet the buyer by, only when we're sure of it; otherwise '' and the email just says "Hi,".
+// A gift is often sent to someone else, so the name on the payment and the name on the parcel have to agree (an Ecwid
+// order only has the parcel's). Businesses, couples, initials, single words and names not in Latin letters are left out.
+const NOT_A_PERSON = /[&+@,\d\/()]|\b(and|und|et|llc|inc|ltd|limited|corp|co|company|gmbh|shop|store|studio|bbq|grill|kitchen|restaurant|cafe|catering|the|team|family|customer|guest|test|home|office)\b/i;
+const TITLE = /^(mr|mrs|ms|miss|mx|dr|prof|rev|sir|sr|sra|herr|frau|mme)\.?$/i;
+function firstName(full) {
+  const text = s(full, 80).normalize('NFC').replace(/[’`]/g, "'");
+  if (NOT_A_PERSON.test(text)) return '';
+  const words = text.split(/\s+/).filter((w) => w && !TITLE.test(w));
+  const first = words[0] || '';
+  if (words.length < 2 || !/^\p{Script=Latin}[\p{Script=Latin}\p{M}'-]{0,18}\p{Script=Latin}$/u.test(first)) return '';
+  const shouted = text === text.toUpperCase(), lower = first === first.toLowerCase();
+  // "JO SMITH" could be Jo or J.O.: two letters count only as the buyer capitalized them.
+  if (first.length === 2) return shouted || lower ? '' : first;
+  if (!lower && first !== first.toUpperCase()) return first;
+  return first.toLowerCase().replace(/(^|['-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+}
+const plain = (v) => v.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+export function sureFirstName(payer, parcel) {
+  const a = firstName(payer), b = firstName(parcel);
+  return a && b && plain(a) === plain(b) ? a : '';
+}
+
 async function buyerOf(env, orderId) {
   for (const o of orderNames(orderId)) {
     const order = await env.DESIGNS.get('shoporder:' + o, 'json');
     if (order) {
       const to = order.shipTo || {};
-      return { orderId: o, test: !!order.test, email: order.email || '', first: s(String(to.name || '').split(/\s+/)[0], 40),
+      return { orderId: o, test: !!order.test, email: order.email || '', first: sureFirstName(order.payer, to.name),
         country: s(to.country, 4).toUpperCase(), state: s(to.state, 40), items: (order.lines || []).filter((l) => l.ships !== false) };
     }
     const inv = await env.DESIGNS.get('invite:' + o, 'json');
-    if (inv) return { orderId: o, email: inv.email || '', first: inv.first || '', country: inv.country || '', state: '',
+    if (inv) return { orderId: o, email: inv.email || '', first: '', country: inv.country || '', state: '',
       items: (inv.products || []).filter((p) => !EXTRA_IDS.includes(String(p.id))) };
   }
   return null;
