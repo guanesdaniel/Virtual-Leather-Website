@@ -66,6 +66,10 @@ for (const [style, g] of Object.entries(gallery)) {
 for (const f of (await fs.readdir(new URL('./photos/', import.meta.url))).sort()) {
   if (/^np-.+\.jpg$/.test(f)) IMAGES[f.slice(0, -4)] = [null, f, [480, 1080]];
 }
+// The other product photos (1 onwards; 0 is the main image below), for the galleries on /backpack/, /duffle-bag/ and /knife-case/.
+for (const id of ['619488531', '619501024', '619492031']) {
+  byId[id].images.slice(1).forEach((_, i) => { IMAGES[`pg-${id}-${i + 1}`] = [id, i + 1, [240, 1080]]; });
+}
 // Main image of every product, for product cards.
 for (const p of products) IMAGES[`p-${p.id}`] = [p.id, 0, [480, 800]];
 
