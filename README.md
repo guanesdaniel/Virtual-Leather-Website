@@ -9,6 +9,7 @@ The Virtual Leather website: a fast, hand-coded static site with the existing **
 | `/` | Home, laid out like marketcenterco.com: hero → gift ideas → **live apron designer** → customer gallery → products → reviews (from Etsy, shown on the site) → how to order → business orders → FAQ |
 | `/shop/` | Full Ecwid storefront (all products, cart, checkout, customer account) |
 | `/about/` | Story |
+| `/es/`, `/es/mandil-parrillero/`, `/es/mandiles-para-barberos/`, `/es/mandiles-para-negocios/` | Spanish pages for Spanish speakers in the US (`src/pages/es/`, card texts in `src/data/products-es.json`, `*-es.html` partials). The designer and checkout stay in English |
 | `/shipping-returns/`, `/terms/`, `/privacy/`, `/cookies/`, `/accessibility/` | Policies |
 
 **The apron designer** (`site/assets/js/designer.js`) shows a live preview and puts the apron straight into the Ecwid cart. It uses the store's exact product options (Main Color, Secondary Color, Customer Height and Weight, Description For Personalization, Email, Phone) and adds the Wings and Bottle Opener extras. If the cart can't load (for example because of an ad blocker), the customer gets a WhatsApp message with their design already written in.

@@ -31,6 +31,32 @@
     return p ? { item_id: String(id), item_name: p.name, price: p.price, item_category: p.group } : { item_id: String(id) };
   }
 
+  /* ---------- Spanish ---------- */
+  // An "Español" link at the top of every English page, to the Spanish page on the same subject (src/pages/es/), and
+  // a line in Spanish above the header when the visitor's device is set to Spanish. Added here rather than in the
+  // pages, so the English pages' text stays the same for search engines and AI assistants. Nobody is redirected.
+  if (document.documentElement.lang !== 'es') {
+    var esPath = location.pathname;
+    var esUrl = /barber/.test(esPath) ? '/es/mandiles-para-barberos/'
+      : /bbq/.test(esPath) ? '/es/mandil-parrillero/'
+      : /custom-logo|bartender|barista|employees/.test(esPath) ? '/es/mandiles-para-negocios/' : '/es/';
+    var esLink = function (text, cls) {
+      var a = document.createElement('a');
+      a.href = esUrl; a.lang = 'es'; a.hreflang = 'es'; a.textContent = text; if (cls) a.className = cls;
+      return a;
+    };
+    var actions = $('.header-actions');
+    if (actions) actions.insertBefore(esLink('Español', 'lang-link'), actions.firstChild);
+    // Not in the middle of paying or leaving a review.
+    if (/^es\b/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '') && !/^\/(cart|order-complete|review)\//.test(esPath)) {
+      var esBar = document.createElement('p'), esHeader = $('.site-header');
+      esBar.className = 'season-bar'; esBar.lang = 'es';
+      esBar.appendChild(document.createTextNode('¿Prefieres español?'));
+      esBar.appendChild(esLink('Ver esta tienda en español'));
+      if (esHeader) esHeader.parentNode.insertBefore(esBar, esHeader);
+    }
+  }
+
   /* ---------- Consent banner ---------- */
   var banner = $('#consent');
   if (banner) {
@@ -42,11 +68,16 @@
     // Two banners. Europe and the UK (VL.consent.strict) get a fuller one: nothing starts until they press a button.
     // Everyone else gets the short one, where scrolling on also counts as accepting. The words are set here, not in
     // consent.html, so the text of every page stays the same for search engines.
-    var strict = !VL.consent || VL.consent.strict, rec = C.clarityProjectId ? ', visit recordings' : '';
-    $('.consent-text', banner).firstChild.nodeValue = strict
+    var es = document.documentElement.lang === 'es';
+    var strict = !VL.consent || VL.consent.strict, rec = C.clarityProjectId ? (es ? ', grabaciones de visitas' : ', visit recordings') : '';
+    $('.consent-text', banner).firstChild.nodeValue = es ? (strict
+      ? 'Con tu permiso, usamos cookies para estadísticas de visitas' + rec + ' y anuncios. Están desactivadas si no las aceptas, y puedes cambiar de opinión cuando quieras en "Configurar cookies", al final de la página. '
+      : 'Usamos cookies para estadísticas' + rec + ' y anuncios. ')
+      : strict
       ? 'With your OK, we use cookies for visit stats' + rec + ' and ads. They stay off unless you accept, and you can change your mind any time in "Cookie settings" at the bottom of the page. '
       : 'We use cookies for stats' + rec + ' and ads. ';
-    if (rec) $('p', opts).insertBefore(document.createTextNode('Analytics also covers Microsoft Clarity, which records how visitors scroll and click so we can fix what is confusing. What you type is hidden. '), $('p a', opts));
+    if (rec) $('p', opts).insertBefore(document.createTextNode(es ? 'Las estadísticas incluyen Microsoft Clarity, que graba cómo los visitantes se desplazan y hacen clic para que podamos corregir lo que confunde. Lo que escribes queda oculto. '
+      : 'Analytics also covers Microsoft Clarity, which records how visitors scroll and click so we can fix what is confusing. What you type is hidden. '), $('p a', opts));
 
     var openBanner = function (showOptions) {
       var cur = VL.consent && VL.consent.get();
