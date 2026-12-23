@@ -1,12 +1,5 @@
 {
- "changed": [
-  "https://virtualleather.net/accessibility/",
-  "https://virtualleather.net/cookies/",
-  "https://virtualleather.net/privacy/",
-  "https://virtualleather.net/shipping-returns/",
-  "https://virtualleather.net/terms/",
-  "https://virtualleather.net/products/leather-keyring/"
- ],
+ "changed": [],
  "pages": {
   "https://virtualleather.net/about/": {
    "hash": "439cfdf7bf33fb67",
