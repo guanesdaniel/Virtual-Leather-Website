@@ -134,6 +134,8 @@ Hosting is **GitHub Pages**, which is free for this public repo. Hostinger is us
 
 ## Analytics and ads
 
+**Two cookie banners.** Europe and the UK (by the device's time zone) get a fuller one, and only pressing a button counts. Everyone else gets the short one, where scrolling on also counts as accepting. Both are set in `main.js`; the rule is `strict` in `analytics.js`.
+
 All tracking is **consent-first**. GA4 and the Meta Pixel load only after the visitor allows them in the cookie banner, and Google Consent Mode v2 defaults to *denied*. Use `?vl_debug=1` on any page to see events in the browser console.
 
 | When | GA4 event | Meta event |
@@ -166,6 +168,14 @@ All tracking is **consent-first**. GA4 and the Meta Pixel load only after the vi
 4. In GA4 → *Admin → Events*, mark `purchase` and `generate_lead` as **key events**.
 5. Optional: link Google Ads and Search Console in GA4 → *Admin → Product links*.
 6. To see which suggested designs and engraving spots customers use, register `engraving_spot` as an event-scoped **custom dimension** (*Admin → Custom definitions*). `content_type` and `content_id` are standard for `select_content`.
+
+### Visit recordings and heatmaps (Microsoft Clarity)
+Shows how visitors scroll, what they click and where they get stuck (clarity.microsoft.com, free). `src/config.json` → `clarityProjectId` turns it on; empty turns it off, with its text in the cookie banner and policies.
+- **Consent:** part of the Analytics choice. The owner's browsers (`?me=on`) are never recorded.
+- **Hidden:** everything typed, the design preview, logos and the cart's items. The list is `PRIVATE` in `site/assets/js/recordings.js`: add any new place that shows what a customer typed.
+- **Never recorded:** `/order-complete/`, `/review/`, addresses with a private key, and Stripe's and PayPal's pages.
+- **Speed:** it loads after the page has finished loading.
+- Each step (`add_to_cart`, `begin_checkout`…) is a Clarity event, to filter recordings by.
 
 ### Set up the Meta Pixel and ads
 1. The pixel is already set: `src/config.json` → `metaPixelId` is the owner's own pixel (the one Ecwid uses). Optional extra safety: in Meta **Events Manager**, open the pixel's **Settings** and turn **Automatic advanced matching** off. The website already stops it from reading forms.

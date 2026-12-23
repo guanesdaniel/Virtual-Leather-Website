@@ -20,6 +20,8 @@
 // live one). The webhook's signing secret is made by &stripe=setup and kept in KV (or set STRIPE_WEBHOOK_SECRET).
 // Test-mode orders are only checked by MarketCenter (dry run), never made, and get no review email.
 
+import { records } from './records.js';
+
 const DAY = 86400;
 // The notices Stripe sends to /stripe/webhook (set by &stripe=setup).
 const EVENTS = ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.async_payment_failed',
@@ -66,15 +68,21 @@ function linePrice(p, options) {
   return Number(p.price);
 }
 // Shipping for the order: the zone's rate when something in it ships as a parcel (unless the order reaches freeOver),
-// plus the small-order charge (shipping.smallOrder: the first { under, add } the subtotal is under). Same as cart.js.
+// plus the small-order charge: under shipping.freeFrom, the difference up to it (so every order pays at least
+// freeFrom), else the first shipping.smallOrder { under, add } the subtotal is under. Same as cart.js.
 export function smallOrderFee(cat, subtotal) {
-  const t = ((cat.shipping || {}).smallOrder || []).find((r) => subtotal < Number(r.under));
+  const S = cat.shipping || {}, from = Number(S.freeFrom) || 0;
+  if (from > 0) return Math.max(0, Math.round((from - subtotal) * 100) / 100);
+  const t = (S.smallOrder || []).find((r) => subtotal < Number(r.under));
   return t ? Number(t.add) || 0 : 0;
 }
 export function shippingFor(cat, zone, subtotal, ships) {
   const z = (cat.shipping || {})[zone] || { rate: 0 };
   if (!ships) return 0;
   const rate = z.freeOver != null && subtotal >= Number(z.freeOver) ? 0 : Number(z.rate) || 0;
+  // With freeFrom, every order totals at least freeFrom: shipping is the zone rate or the difference, whichever is more
+  // (Europe: a $135 order pays $15; a $40 order pays $110, like everywhere else).
+  if (Number((cat.shipping || {}).freeFrom) > 0) return Math.max(rate, smallOrderFee(cat, subtotal));
   return rate + smallOrderFee(cat, subtotal);
 }
 // What the customer sees under a line on Stripe's page: its leathers, size and design ref.
@@ -193,10 +201,10 @@ export async function createCheckout(req, env, h, deps) {
     r = await stripe(env, 'POST', 'checkout/sessions', params(countries));
   }
   if (!r.ok || !r.data || !r.data.url) {
-    await log(env, 'error', { where: 'stripe checkout', orderId, status: r.status, error: s(r.data && r.data.error && r.data.error.message, 300) });
+    await (deps.noisyLog || log)(env, 'error', { where: 'stripe checkout', orderId, status: r.status, error: s(r.data && r.data.error && r.data.error.message, 300) });
     return json({ error: 'stripe' }, 502, h);
   }
-  await env.DESIGNS.put('checkout:' + r.data.id, JSON.stringify(c.rec), { expirationTtl: 3 * DAY });
+  await records(env).put('checkout:' + r.data.id, c.rec, 3 * DAY);
   return json({ url: r.data.url, orderId }, 200, h);
 }
 
@@ -206,7 +214,7 @@ export async function checkoutStatus(req, env, url, h, deps) {
   const { json } = deps;
   const id = url.searchParams.get('session_id') || '';
   if (!/^cs_(test|live)_[A-Za-z0-9]{10,200}$/.test(id) || !env.STRIPE_SECRET_KEY) return json({ error: 'id' }, 400, h);
-  const rec = await env.DESIGNS.get('checkout:' + id, 'json');
+  const rec = await records(env).get('checkout:' + id);
   const r = await stripe(env, 'GET', 'checkout/sessions/' + id);
   if (!r.ok || !r.data) return json({ error: 'unknown' }, 404, h);
   const cs = r.data, paid = cs.payment_status === 'paid' || cs.payment_status === 'no_payment_required';
@@ -249,7 +257,8 @@ export async function stripeWebhook(req, env, ctx, deps) {
   const body = await req.text();
   if (body.length > 262144) return json({ error: 'size' }, 413);
   if (!(await verifySignature(req.headers.get('Stripe-Signature'), body, await webhookSecrets(env)))) {
-    await log(env, 'stripe-bad-signature', {});
+    // Anyone can post here: only a few of these are written down (index.js noisyLog), never one per request.
+    await (deps.noisyLog || log)(env, 'stripe-bad-signature', {});
     return json({ error: 'signature' }, 400);
   }
   const ev = JSON.parse(body), cs = ev.data && ev.data.object;
@@ -276,7 +285,7 @@ function shipAddress(cs) {
 // The order as the shop page sent Ecwid orders (index.js intakeOrder): each designed product's ref with this
 // device's key for it, the apron extras, every product, the address. Then the emails and the owner's list.
 async function fulfil(env, ctx, cs, deps) {
-  const rec = await env.DESIGNS.get('checkout:' + cs.id, 'json');
+  const rec = await records(env).get('checkout:' + cs.id);
   const cd = cs.customer_details || {}, test = cs.livemode === false;
   await placeOrder(env, ctx, { once: 'paid:' + cs.id, rec, session: cs.id, test,
     orderId: (rec && rec.orderId) || (cs.metadata && cs.metadata.order) || ('WEB-' + cs.id.slice(-6).toUpperCase()),
@@ -321,6 +330,7 @@ export async function placeOrder(env, ctx, p, deps) {
   const order = { orderId, session: p.session || '', paymentIntent: p.payId || '', payBy: p.payBy, payLink: p.payLink, test, paidAt: new Date().toISOString(),
     total: b.total, shipping: p.shipping, email, phone, shipTo: b.shipTo,
     lines: lines.map((l) => ({ id: l.id, name: l.name, qty: l.qty, price: l.price, options: l.options, ships: !!l.ships })),
+    payer: s(p.name, 80),   // may not be who it's sent to (a gift)
     files: rec ? rec.files : '', notes: b.notes, workshop: r && r.designs != null ? { designs: r.designs, extras: r.extras } : null };
   await env.DESIGNS.put('shoporder:' + orderId, JSON.stringify(order), { expirationTtl: 400 * DAY });
   await log(env, (p.payBy === 'PayPal' ? 'paypal' : 'stripe') + (test ? '-test-order' : '-order'), { orderId, total: b.total, lines: lines.length, designs: items.length });
@@ -362,15 +372,15 @@ async function orderEmails(env, o, sendMail, log) {
 // A checkout left unpaid (Stripe closes it after 24 hours): kept 60 days for the owner's page, with the email if the
 // customer typed one and Stripe's link that reopens the same cart.
 async function abandoned(env, cs, deps) {
-  const rec = await env.DESIGNS.get('checkout:' + cs.id, 'json');
+  const rec = await records(env).get('checkout:' + cs.id);
   const orderId = (rec && rec.orderId) || (cs.metadata && cs.metadata.order) || '';
   if (await env.DESIGNS.get('paid:' + cs.id) || (orderId && await env.DESIGNS.get('shoporder:' + orderId))) return;
   const cd = cs.customer_details || {};
-  await env.DESIGNS.put('cart:' + new Date().toISOString() + ':' + (orderId || cs.id.slice(-8)), JSON.stringify({
+  await records(env).put('cart:' + new Date().toISOString() + ':' + (orderId || cs.id.slice(-8)), {
     at: new Date().toISOString(), orderId, test: cs.livemode === false, email: cd.email || '', name: cd.name || '', phone: cd.phone || '',
     total: (cs.amount_total || 0) / 100, zone: rec ? rec.zone : '', recovery: (cs.after_expiration && cs.after_expiration.recovery && cs.after_expiration.recovery.url) || '',
-    lines: rec ? rec.lines.map((l) => ({ name: l.name, qty: l.qty, price: l.price, details: details(l.options) })) : [] }), { expirationTtl: 60 * DAY });
-  if (rec) await env.DESIGNS.delete('checkout:' + cs.id);
+    lines: rec ? rec.lines.map((l) => ({ name: l.name, qty: l.qty, price: l.price, details: details(l.options) })) : [] }, 60 * DAY);
+  if (rec) await records(env).delete('checkout:' + cs.id);
   // The owner hears about it when there's someone to write to (and they haven't paid since with the same email).
   if (cd.email && deps && env.OWNER_EMAIL && env.SMTP2GO_API_KEY && !(await env.DESIGNS.get(mailKey(cd.email)))) {
     const lines = rec ? rec.lines.map((l) => `${l.qty} × ${l.name}${details(l.options) ? ' (' + details(l.options) + ')' : ''}: ${money(l.price * l.qty)}`) : [];
@@ -530,7 +540,7 @@ export async function stripeAdmin(env, url, deps) {
       priceList: cat ? Object.keys(cat.products).length + ' products' : 'not found', shipping: cat ? cat.shipping : null });
   }
   if (url.searchParams.has('carts')) {
-    const list = await latest(env, 'cart:', 100);
+    const list = await records(env).latest('cart:', 100);
     return page('Abandoned carts (last 60 days)', list.length ? `<table><tr><th>When</th><th>Customer</th><th>Cart</th><th>Total</th><th>Reopen</th></tr>${list.map((c) =>
       `<tr><td>${esc(c.at.slice(0, 16).replace('T', ' '))}${c.test ? ' <span class="t">TEST</span>' : ''}</td><td>${esc(c.name)}<br>${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : '<small>no email typed</small>'}${c.phone ? '<br>' + esc(c.phone) : ''}</td>` +
       `<td>${c.lines.map((l) => `${l.qty} × ${esc(l.name)}${l.details ? ` <small>${esc(l.details)}</small>` : ''}`).join('<br>')}</td><td>${money(c.total || c.lines.reduce((t, l) => t + l.price * l.qty, 0))}</td>` +

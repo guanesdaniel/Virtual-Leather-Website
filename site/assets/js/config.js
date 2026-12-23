@@ -8,6 +8,7 @@ window.VL_CONFIG = {
   "extraEngravingId": "619492030",
   "ga4MeasurementId": "G-E8BMXTPN7L",
   "metaPixelId": "298202042517671",
+  "clarityProjectId": "zx2c0z5waw",
   "cloudinaryCloud": "ndixlyhg",
   "cloudinaryPreset": "vl_orders",
   "orderWorker": "https://vl-orders.virtualleather.workers.dev",
@@ -38,21 +39,10 @@ window.VL_CONFIG = {
   "checkout": "stripe",
   "paypal": true,
   "shipping": {
-    "_smallOrder": "Orders under the last 'under' pay the first matching 'add' on top of the zone rate (Daniel, 14 Dec 2026: free from $150, never ship at a loss; a parcel costs about $70).",
-    "smallOrder": [
-      {
-        "under": 50,
-        "add": 45
-      },
-      {
-        "under": 100,
-        "add": 35
-      },
-      {
-        "under": 150,
-        "add": 15
-      }
-    ],
+    "_freeFrom": "Shipping is free from this order total (USD, before shipping); under it, shipping costs the difference, so every order pays at least this much (Daniel, 16 Dec 2026: 'free shipping at 150, otherwise they pay the difference'; a parcel costs about $70). Europe's rate is added on top. 0 turns it off.",
+    "freeFrom": 150,
+    "_smallOrder": "Optional instead of freeFrom: orders under the last 'under' pay the first matching 'add' on top of the zone rate, e.g. [{ \"under\": 50, \"add\": 45 }, { \"under\": 100, \"add\": 35 }, { \"under\": 150, \"add\": 15 }] (used 14-16 Dec 2026). Empty: none.",
+    "smallOrder": [],
     "world": {
       "rate": 0,
       "freeOver": null

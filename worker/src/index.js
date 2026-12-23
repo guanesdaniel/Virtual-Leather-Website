@@ -36,8 +36,10 @@
 // Storage: the DESIGNS KV namespace.
 
 import { hit, statsPage, Stats } from './stats.js';
+import { records } from './records.js';
 import { fileInvite, markInvitePaid, sendDueInvites, reviewEndpoint, reviewAdmin, reviewsPage, approvedList, sendMail } from './reviews.js';
 import { noteSale, runInsights } from './insights.js';
+import { sendDueShipped, shippedAdmin } from './shipped.js';
 import { etsyConnect, etsyCallback, pollEtsy, etsyAdmin } from './etsy.js';
 import { shipmentEndpoint } from './shipment.js';
 import { createCheckout, checkoutStatus, stripeWebhook, stripeAdmin, sendDueDeclines } from './stripe.js';
@@ -104,6 +106,8 @@ export default {
     ctx.waitUntil(pollEtsy(env, sendOrder, log).catch((e) => log(env, 'error', { where: 'etsy orders', error: String(e.message || e) })));
     // Review emails once an hour (the cron runs every 15 minutes), so the KV listing stays well inside the free plan.
     if (new Date(event.scheduledTime).getUTCMinutes() < 15) ctx.waitUntil(sendDueInvites(env, log).catch((e) => log(env, 'error', { where: 'review emails', error: String(e.message || e) })));
+    // "Your order is on its way" emails with the tracking number (shipped.js).
+    ctx.waitUntil(sendDueShipped(env, log).catch((e) => log(env, 'error', { where: 'shipped emails', error: String(e.message || e) })));
     // New orders emailed to the owner with where the buyer came from, and on Monday morning the weekly summary.
     ctx.waitUntil(runInsights(env, event.scheduledTime, log).catch((e) => log(env, 'error', { where: 'order insights', error: String(e.message || e) })));
     // Declined card payments (Ecwid's or ours) that weren't retried: the owner gets an email (stripe.js).
@@ -157,22 +161,24 @@ async function route(req, env, ctx) {
     if (p === '/reviews.json') return await approvedList(env);
     return new Response('Virtual Leather orders', { status: 200 });
   } catch (e) {
-    await log(env, 'error', { path: url.pathname, error: String(e && e.message || e) });
+    await noisyLog(env, 'error', { path: url.pathname, error: String(e && e.message || e) });
     return json({ error: 'server' }, 500);
   }
 }
 
 /* ---------- Security: rate limits and headers ---------- */
 
-// Per visitor (IP address, kept only as a hash) per hour, and for everyone per day. A real customer saves a few
-// designs and places one order; the daily totals keep a flood from using up the free plan's 1,000 KV writes a day,
-// which would stop real orders being saved. The counts live in the Stats Durable Object, not in KV.
+// Per visitor (IP address, kept only as a hash) per hour, and for everyone per day where a request writes to KV. A real
+// customer saves a few designs and places one order; the daily totals keep a flood from using up the free plan's
+// 1,000 KV writes a day, which would stop real orders being saved. Designs and checkouts are kept in the Stats Durable
+// Object (records.js), not in KV, so they have no daily total: nobody can switch the checkout off for a day by using
+// the total up. The counts live in the Stats Durable Object too.
 const LIMITS = {
-  '/design': { hour: 60, day: 600 },
+  '/design': { hour: 60 },
   '/order': { hour: 10, day: 150 },
-  '/checkout': { hour: 30, day: 400 },
-  '/paypal/checkout': { hour: 30, day: 400 },
-  '/paypal/capture': { hour: 30, day: 400 },
+  '/checkout': { hour: 30 },
+  '/paypal/checkout': { hour: 30 },
+  '/paypal/capture': { hour: 30 },
   '/review': { hour: 10, day: 100 },
   key: { hour: 20 }   // wrong owner keys
 };
@@ -228,10 +234,10 @@ async function saveDesign(req, env) {
   const apron = body.apron ? cleanApron(body.apron, env) : null, item = body.item ? cleanItem(body.item, env) : null;
   if (!apron && !item) return json({ error: body.item ? 'item' : 'apron' }, 400, h);
   const keyHash = await sha256(body.key);
-  const old = await env.DESIGNS.get('design:' + ref, 'json');
+  const old = await records(env).get('design:' + ref);
   if (old && old.keyHash !== keyHash) return json({ error: 'taken' }, 409, h);
   const saved = apron ? { keyHash, savedAt: new Date().toISOString(), apron } : { keyHash, savedAt: new Date().toISOString(), item };
-  await env.DESIGNS.put('design:' + ref, JSON.stringify(saved), { expirationTtl: 30 * DAY });
+  await records(env).put('design:' + ref, saved, 30 * DAY);
   return json({ ok: true }, 200, h);
 }
 
@@ -330,7 +336,7 @@ async function intakeOrder(env, ctx, b, opts) {
   for (const it of (Array.isArray(b.items) ? b.items : []).slice(0, 20)) {
     const ref = s(it && it.ref, 12);
     if (!/^VL-[A-Z0-9]{4,8}$/.test(ref)) continue;
-    const saved = await env.DESIGNS.get('design:' + ref, 'json');
+    const saved = await records(env).get('design:' + ref);
     if (!saved || saved.keyHash !== await sha256(it.key)) continue;
     items.push({ ref, qty: Math.max(1, Math.min(12, Number(it.qty) || 1)), height: s(it.height, 40), weight: s(it.weight, 40), description: s(it.description, 4000) });
   }
@@ -407,7 +413,7 @@ async function buildCalls(env, order, opts) {
     (order.direct.items || []).forEach((it) => items.push(Object.assign({}, it)));
   }
   for (const item of order.items) {
-    const saved = await env.DESIGNS.get('design:' + item.ref, 'json');
+    const saved = await records(env).get('design:' + item.ref);
     if (!saved) { missing.push(item.ref); continue; }
     if (saved.item) {
       const it = Object.assign({ ref: item.ref }, saved.item);
@@ -575,6 +581,7 @@ async function admin(req, env, url) {
   if (!env.ADMIN_KEY || !safeEqual(key, env.ADMIN_KEY)) return await wrongKey(req, env);
   if (url.searchParams.has('stats')) return await statsPage(env, parseInt(url.searchParams.get('stats'), 10) || 14);
   if (url.searchParams.has('reviews')) return await reviewsPage(env, url, key);
+  if (url.searchParams.has('shipped')) return json(await shippedAdmin(env, url));
   if (url.searchParams.has('etsy')) return json(await etsyAdmin(env, url, sendOrder, log));
   if (url.searchParams.has('paypal')) return json(await paypalAdmin(env));
   if (url.searchParams.has('stripe') || url.searchParams.has('shop') || url.searchParams.has('carts')) return await stripeAdmin(env, url, deps());
@@ -588,7 +595,7 @@ async function admin(req, env, url) {
     return json(await sendOrder(env, send, { live, dryRun: !live, again: url.searchParams.get('again') === '1', v2: url.searchParams.get('v') !== '1' }));
   }
   const ref = url.searchParams.get('ref');
-  if (ref) return json(await env.DESIGNS.get('design:' + ref, 'json') || { error: 'no design saved for ' + ref });
+  if (ref) return json(await records(env).get('design:' + ref) || { error: 'no design saved for ' + ref });
   const logs = await env.DESIGNS.list({ prefix: 'log:', limit: 1000 });
   const latest = logs.keys.map((k) => k.name).sort().reverse().slice(0, 20);
   const events = await Promise.all(latest.map((k) => env.DESIGNS.get(k, 'json')));
@@ -599,7 +606,7 @@ async function admin(req, env, url) {
 /* ---------- Helpers ---------- */
 
 // What stripe.js needs from here (passed in, so the two files don't import each other).
-function deps() { return { json, log, sendMail, intake: intakeOrder }; }
+function deps() { return { json, log, noisyLog, sendMail, intake: intakeOrder }; }
 
 function json(o, status, headers) {
   return new Response(JSON.stringify(o, null, 1), { status: status || 200, headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, headers || {}) });
@@ -608,6 +615,18 @@ function json(o, status, headers) {
 async function log(env, kind, data) {
   const at = new Date().toISOString();
   await env.DESIGNS.put('log:' + at + ':' + Math.random().toString(36).slice(2, 6), JSON.stringify({ at, kind, data }), { expirationTtl: 60 * DAY });
+}
+// For lines anyone on the internet can cause (a request with a forged Stripe signature, a request that breaks):
+// at most NOISY_PER_HOUR of each kind an hour are written, counted in the Stats Durable Object, so a flood of bad
+// requests can't use up the free plan's 1,000 KV writes a day that real orders need.
+const NOISY_PER_HOUR = 20;
+async function noisyLog(env, kind, data) {
+  if (env.STATS) {
+    const hour = Math.floor(Date.now() / 3600000);
+    const ok = await env.STATS.get(env.STATS.idFromName('all')).allow('log:' + kind + ':' + hour, NOISY_PER_HOUR, (hour + 1) * 3600000);
+    if (!ok) return;
+  }
+  await log(env, kind, data);
 }
 async function sha256(text) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text)));

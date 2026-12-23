@@ -20,6 +20,8 @@
   "christmasOrderBy": "2026-12-15",
   "_christmasEurope": "Christmas order-by date for Europe (longer shipping, 5 to 7 business days). Shown next to the US date until this day ends; set it to \"\" to leave Europe out.",
   "christmasOrderByEurope": "2026-12-09",
+  "_lateGift": "Late-gift message (Daniel, 15 Dec 2026): from the day after christmasOrderBy until this day ends, the bar and the line under the order buttons say we email the design proof to print and put under the tree. \"\" turns it off.",
+  "lateGiftUntil": "2026-12-25",
   "_etsySales": "Orders on the Etsy shop, shown next to the review score (update now and then).",
   "etsySales": "2,100+",
   "foundingYear": "2020",
@@ -32,8 +34,10 @@
   "paypal": true,
   "_shipping": "Shipping charged in the Stripe checkout (Ecwid has its own settings). Two zones: Europe (these countries) and the rest of the world. rate = per order, in USD, when the order has a bag, case or apron in it (extras alone ship free). freeOver = the order total from which shipping is free (null: rate always applies).",
   "shipping": {
-    "_smallOrder": "Orders under the last 'under' pay the first matching 'add' on top of the zone rate (Daniel, 14 Dec 2026: free from $150, never ship at a loss; a parcel costs about $70).",
-    "smallOrder": [{ "under": 50, "add": 45 }, { "under": 100, "add": 35 }, { "under": 150, "add": 15 }],
+    "_freeFrom": "Shipping is free from this order total (USD, before shipping); under it, shipping costs the difference, so every order pays at least this much (Daniel, 16 Dec 2026: 'free shipping at 150, otherwise they pay the difference'; a parcel costs about $70). Europe's rate is added on top. 0 turns it off.",
+    "freeFrom": 150,
+    "_smallOrder": "Optional instead of freeFrom: orders under the last 'under' pay the first matching 'add' on top of the zone rate, e.g. [{ \"under\": 50, \"add\": 45 }, { \"under\": 100, \"add\": 35 }, { \"under\": 150, \"add\": 15 }] (used 14-16 Dec 2026). Empty: none.",
+    "smallOrder": [],
     "world": { "rate": 0, "freeOver": null },
     "europe": { "rate": 15, "freeOver": null },
     "europeCountries": ["AD", "AL", "AT", "AX", "BA", "BE", "BG", "CH", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FO", "FR", "GB", "GG", "GI", "GR", "HR", "HU", "IE", "IM", "IS", "IT", "JE", "LI", "LT", "LU", "LV", "MC", "MD", "ME", "MK", "MT", "NL", "NO", "PL", "PT", "RO", "RS", "SE", "SI", "SJ", "SK", "SM", "TR", "UA", "VA", "XK"]
@@ -42,6 +46,8 @@
   "ecwidPublicToken": "public_gkdqq91XvZ1kBNSEd4ZbrsuZX3RkSgBu",
   "extraEngravingProductId": "619492030",
   "ga4MeasurementId": "G-E8BMXTPN7L",
+  "_clarity": "Microsoft Clarity project ID (clarity.microsoft.com, Settings > Overview): recordings and heatmaps of visits, only for visitors who agree (site/assets/js/recordings.js). Also adds the text about it to the cookie banner and the privacy and cookie pages, so update policiesUpdated when it changes. Empty turns it all off.",
+  "clarityProjectId": "zx2c0z5waw",
   "_cloudinary": "Customer logo files and design pictures are uploaded here with each order (unsigned upload preset; see README).",
   "cloudinaryCloud": "ndixlyhg",
   "cloudinaryPreset": "vl_orders",
@@ -92,5 +98,5 @@
   "etaHolidays": ["2026-12-08", "2026-12-25", "2027-01-01", "2027-01-11", "2027-03-22", "2027-03-25", "2027-03-26", "2027-05-01", "2027-05-10", "2027-05-31", "2027-06-07", "2027-07-05", "2027-07-20", "2027-08-07", "2027-08-16", "2027-10-18", "2027-11-01", "2027-11-15", "2027-12-08", "2027-12-25"],
   "_googleCustomerReviewsId": "Merchant Center account for Google Customer Reviews: after an order, Google offers the customer a survey email once it has arrived; the answers become Google's store rating. Empty turns it off.",
   "googleCustomerReviewsId": "5927280763",
-  "policiesUpdated": "10 December 2026"
+  "policiesUpdated": "22 December 2026"
 }
