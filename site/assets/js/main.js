@@ -42,11 +42,16 @@
     // Two banners. Europe and the UK (VL.consent.strict) get a fuller one: nothing starts until they press a button.
     // Everyone else gets the short one, where scrolling on also counts as accepting. The words are set here, not in
     // consent.html, so the text of every page stays the same for search engines.
-    var strict = !VL.consent || VL.consent.strict, rec = C.clarityProjectId ? ', visit recordings' : '';
-    $('.consent-text', banner).firstChild.nodeValue = strict
+    var es = document.documentElement.lang === 'es';
+    var strict = !VL.consent || VL.consent.strict, rec = C.clarityProjectId ? (es ? ', grabaciones de visitas' : ', visit recordings') : '';
+    $('.consent-text', banner).firstChild.nodeValue = es ? (strict
+      ? 'Con tu permiso, usamos cookies para estadísticas de visitas' + rec + ' y anuncios. Están desactivadas si no las aceptas, y puedes cambiar de opinión cuando quieras en "Configurar cookies", al final de la página. '
+      : 'Usamos cookies para estadísticas' + rec + ' y anuncios. ')
+      : strict
       ? 'With your OK, we use cookies for visit stats' + rec + ' and ads. They stay off unless you accept, and you can change your mind any time in "Cookie settings" at the bottom of the page. '
       : 'We use cookies for stats' + rec + ' and ads. ';
-    if (rec) $('p', opts).insertBefore(document.createTextNode('Analytics also covers Microsoft Clarity, which records how visitors scroll and click so we can fix what is confusing. What you type is hidden. '), $('p a', opts));
+    if (rec) $('p', opts).insertBefore(document.createTextNode(es ? 'Las estadísticas incluyen Microsoft Clarity, que graba cómo los visitantes se desplazan y hacen clic para que podamos corregir lo que confunde. Lo que escribes queda oculto. '
+      : 'Analytics also covers Microsoft Clarity, which records how visitors scroll and click so we can fix what is confusing. What you type is hidden. '), $('p a', opts));
 
     var openBanner = function (showOptions) {
       var cur = VL.consent && VL.consent.get();
