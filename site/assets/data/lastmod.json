@@ -1,17 +1,11 @@
 {
  "changed": [
-  "https://virtualleather.net/half-moon-leather-bag/",
-  "https://virtualleather.net/leather-card-holder/",
-  "https://virtualleather.net/leather-desk-mat/",
-  "https://virtualleather.net/leather-dopp-kit/",
-  "https://virtualleather.net/leather-envelope-case/",
-  "https://virtualleather.net/leather-ipad-case/",
-  "https://virtualleather.net/leather-laptop-sleeve/",
-  "https://virtualleather.net/leather-mouse-pad/",
-  "https://virtualleather.net/leather-passport-holder/",
-  "https://virtualleather.net/leather-valet-box/",
+  "https://virtualleather.net/accessibility/",
+  "https://virtualleather.net/cookies/",
+  "https://virtualleather.net/privacy/",
   "https://virtualleather.net/shipping-returns/",
-  "https://virtualleather.net/terms/"
+  "https://virtualleather.net/terms/",
+  "https://virtualleather.net/products/leather-keyring/"
  ],
  "pages": {
   "https://virtualleather.net/about/": {
@@ -19,8 +13,8 @@
    "date": "2026-12-09"
   },
   "https://virtualleather.net/accessibility/": {
-   "hash": "87ea80dda8d496e1",
-   "date": "2026-12-16"
+   "hash": "4c46a94c2ecba299",
+   "date": "2026-12-23"
   },
   "https://virtualleather.net/backpack/": {
    "hash": "db449f7f0ded899a",
@@ -55,8 +49,8 @@
    "date": "2026-12-13"
   },
   "https://virtualleather.net/cookies/": {
-   "hash": "70d6a8594dc236a7",
-   "date": "2026-12-16"
+   "hash": "9c5e500cc04a4e4a",
+   "date": "2026-12-23"
   },
   "https://virtualleather.net/custom-logo-aprons/": {
    "hash": "cea041812b8bc348",
@@ -187,12 +181,12 @@
    "date": "2026-12-17"
   },
   "https://virtualleather.net/privacy/": {
-   "hash": "9a72f8d5349abc9c",
-   "date": "2026-12-16"
+   "hash": "ba48b63f501c391a",
+   "date": "2026-12-23"
   },
   "https://virtualleather.net/shipping-returns/": {
-   "hash": "767235ef911dc140",
-   "date": "2026-12-19"
+   "hash": "9250474565c18ec7",
+   "date": "2026-12-23"
   },
   "https://virtualleather.net/shop/": {
    "hash": "b3105e462791504d",
@@ -203,8 +197,8 @@
    "date": "2026-12-18"
   },
   "https://virtualleather.net/terms/": {
-   "hash": "8b057354be4e4ae7",
-   "date": "2026-12-19"
+   "hash": "451b0dfb528f7a03",
+   "date": "2026-12-23"
   },
   "https://virtualleather.net/products/bbq-leather-apron-beer-holder/": {
    "hash": "98ccb12c9b402aaa",
@@ -243,8 +237,8 @@
    "date": "2026-12-17"
   },
   "https://virtualleather.net/products/leather-keyring/": {
-   "hash": "fa49b1f8efe2e31d",
-   "date": "2026-12-17"
+   "hash": "005bbbc153c49047",
+   "date": "2026-12-23"
   }
  }
 }
