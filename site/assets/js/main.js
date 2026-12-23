@@ -31,6 +31,32 @@
     return p ? { item_id: String(id), item_name: p.name, price: p.price, item_category: p.group } : { item_id: String(id) };
   }
 
+  /* ---------- Spanish ---------- */
+  // An "Español" link at the top of every English page, to the Spanish page on the same subject (src/pages/es/), and
+  // a line in Spanish above the header when the visitor's device is set to Spanish. Added here rather than in the
+  // pages, so the English pages' text stays the same for search engines and AI assistants. Nobody is redirected.
+  if (document.documentElement.lang !== 'es') {
+    var esPath = location.pathname;
+    var esUrl = /barber/.test(esPath) ? '/es/mandiles-para-barberos/'
+      : /bbq/.test(esPath) ? '/es/mandil-parrillero/'
+      : /custom-logo|bartender|barista|employees/.test(esPath) ? '/es/mandiles-para-negocios/' : '/es/';
+    var esLink = function (text, cls) {
+      var a = document.createElement('a');
+      a.href = esUrl; a.lang = 'es'; a.hreflang = 'es'; a.textContent = text; if (cls) a.className = cls;
+      return a;
+    };
+    var actions = $('.header-actions');
+    if (actions) actions.insertBefore(esLink('Español', 'lang-link'), actions.firstChild);
+    // Not in the middle of paying or leaving a review.
+    if (/^es\b/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '') && !/^\/(cart|order-complete|review)\//.test(esPath)) {
+      var esBar = document.createElement('p'), esHeader = $('.site-header');
+      esBar.className = 'season-bar'; esBar.lang = 'es';
+      esBar.appendChild(document.createTextNode('¿Prefieres español?'));
+      esBar.appendChild(esLink('Ver esta tienda en español'));
+      if (esHeader) esHeader.parentNode.insertBefore(esBar, esHeader);
+    }
+  }
+
   /* ---------- Consent banner ---------- */
   var banner = $('#consent');
   if (banner) {
