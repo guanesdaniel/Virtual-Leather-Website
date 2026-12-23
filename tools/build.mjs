@@ -1010,7 +1010,7 @@ if (site.indexNowKey) await fs.writeFile(path.join(outDir, `${site.indexNowKey}.
     .map((m) => { try { return JSON.parse(m[1]); } catch { return {}; } })
     .flatMap((d) => d['@graph'] || [d]).filter((d) => d['@type'] === 'FAQPage')
     .flatMap((d) => d.mainEntity || []).map((q) => [q.name, q.acceptedAnswer?.text]).filter(([q, a]) => q && a);
-  const line = (p) => `- [${p.name}](${site.siteUrl}${productUrl(p)}): ${p.summary} ${money(p.price)} USD${p.group === 'extras' ? ', added to an apron order' : ', free US shipping'}.`;
+  const line = (p) => `- [${p.name}](${site.siteUrl}${productUrl(p)}): ${p.summary} ${money(p.price)} USD${p.group === 'extras' ? ', added to an apron order' : ', free US shipping'}.${p.llmsNote ? ` ${p.llmsNote}` : ''}`;
   const rating = reviewData.etsyRating && reviewData.etsyReviewCount ? `${reviewData.etsyRating} out of 5 from ${reviewData.etsyReviewCount} reviews on Etsy` : '';
   const md = `# ${site.siteName}
 
