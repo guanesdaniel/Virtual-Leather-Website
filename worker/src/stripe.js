@@ -85,6 +85,29 @@ export function shippingFor(cat, zone, subtotal, ships) {
   if (Number((cat.shipping || {}).freeFrom) > 0) return Math.max(rate, smallOrderFee(cat, subtotal));
   return rate + smallOrderFee(cat, subtotal);
 }
+// The second-item offer (src/config.json "secondItem", published in the price list): dollars off once per order, for
+// two aprons, or an apron with one of its ids (knife roll, backpack, duffle), or two of those. Same as cart.js.
+export function offerFor(cat, lines) {
+  const O = cat.secondItem || {}, ids = (O.ids || []).map(String);
+  let aprons = 0, others = 0;
+  for (const l of lines) {
+    if ((cat.products[l.id] || {}).group === 'aprons') aprons += l.qty;
+    else if (ids.includes(String(l.id))) others += l.qty;
+  }
+  return Math.max(0, aprons >= 2 ? Number(O.apron) || 0 : aprons + others >= 2 ? Number(O.other) || 0 : 0);
+}
+// The lines Stripe's page shows. Stripe takes no negative lines, so the offer comes off one piece of the last line it
+// can (an apron when it's the second-apron offer), shown on its own with the reason. The order itself (rec) keeps
+// its lines whole and the offer apart.
+export function payLines(cat, lines, discount) {
+  if (!discount) return lines;
+  const ids = ((cat.secondItem || {}).ids || []).map(String), apron = (l) => (cat.products[l.id] || {}).group === 'aprons';
+  const aprons = lines.filter(apron).reduce((t, l) => t + l.qty, 0);
+  const at = lines.map((l, i) => (aprons >= 2 ? apron(l) : ids.includes(String(l.id))) ? i : -1).reduce((a, i) => Math.max(a, i), -1);
+  return lines.flatMap((l, i) => i !== at ? [l] : [
+    ...(l.qty > 1 ? [Object.assign({}, l, { qty: l.qty - 1 })] : []),
+    Object.assign({}, l, { qty: 1, price: l.price - discount, offer: `Second-item offer: ${money(discount)} off` })]);
+}
 // What the customer sees under a line on Stripe's page: its leathers, size and design ref.
 export function details(options) {
   const out = [];
@@ -146,6 +169,7 @@ export async function readCart(env, b) {
   const zone = b.zone === 'europe' ? 'europe' : 'world';
   const subtotal = lines.reduce((t, l) => t + l.price * l.qty, 0);
   const shipping = shippingFor(cat, zone, subtotal, lines.some((l) => l.ships));
+  const discount = offerFor(cat, lines);
   const europe = ((cat.shipping || {}).europeCountries || []).filter((c) => COUNTRIES.includes(c));
   const countries = zone === 'europe' ? europe : COUNTRIES.filter((c) => !europe.includes(c));
   const orderId = newOrderId();
@@ -155,8 +179,8 @@ export async function readCart(env, b) {
   Object.keys(b.keys && typeof b.keys === 'object' ? b.keys : {}).slice(0, 30).forEach((ref) => {
     if (/^VL-[A-Z0-9]{4,8}$/.test(ref) && /^[0-9a-f]{32}$/.test(String(b.keys[ref]))) keys[ref] = String(b.keys[ref]);
   });
-  const rec = { orderId, zone, lines, subtotal, shipping, keys, files: s(b.files, 4000), notes: s(b.notes, 1000), owner: !!b.owner, at: new Date().toISOString() };
-  return { lines, zone, subtotal, shipping, countries, europe, orderId, proof, days, rec };
+  const rec = { orderId, zone, lines, subtotal, shipping, discount, keys, files: s(b.files, 4000), notes: s(b.notes, 1000), owner: !!b.owner, at: new Date().toISOString() };
+  return { lines, pay: payLines(cat, lines, discount), zone, subtotal, shipping, discount, countries, europe, orderId, proof, days, rec };
 }
 
 export async function createCheckout(req, env, h, deps) {
@@ -170,16 +194,16 @@ export async function createCheckout(req, env, h, deps) {
   try { b = JSON.parse(text); } catch (e) { return json({ error: 'json' }, 400, h); }
   const c = await readCart(env, b);
   if (c.error) return json({ error: c.error }, 400, h);
-  const { lines, zone, shipping, orderId, proof, days } = c;
+  const { pay, zone, shipping, orderId, proof, days } = c;
   let countries = c.countries;
   const base = site(env);
   const params = (allowed) => ({
     mode: 'payment', locale: 'auto', client_reference_id: orderId,
     success_url: base + '/order-complete/?session_id={CHECKOUT_SESSION_ID}', cancel_url: base + '/cart/',
     metadata: { order: orderId, zone }, payment_intent_data: { description: 'Virtual Leather order ' + orderId, metadata: { order: orderId } },
-    line_items: lines.map((l) => ({ quantity: l.qty, price_data: { currency: 'usd', unit_amount: Math.round(l.price * 100),
+    line_items: pay.map((l) => ({ quantity: l.qty, price_data: { currency: 'usd', unit_amount: Math.round(l.price * 100),
       product_data: Object.assign({ name: s(l.name + (l.options.Size ? ' (' + String(l.options.Size).split(':')[0] + ')' : ''), 250), metadata: { id: l.id } },
-        details(l.options) ? { description: details(l.options) } : {}, l.image ? { images: [l.image] } : {}) } })),
+        l.offer || details(l.options) ? { description: [l.offer, details(l.options)].filter(Boolean).join(' · ') } : {}, l.image ? { images: [l.image] } : {}) } })),
     phone_number_collection: { enabled: true },
     shipping_address_collection: { allowed_countries: allowed },
     shipping_options: [{ shipping_rate_data: { type: 'fixed_amount', fixed_amount: { amount: Math.round(shipping * 100), currency: 'usd' },
@@ -328,7 +352,7 @@ export async function placeOrder(env, ctx, p, deps) {
     shipTo: Object.assign({}, addr, { name: addr.name || p.name || '', phone }) };
   const r = await intake(env, ctx, b, { verified: true, test });
   const order = { orderId, session: p.session || '', paymentIntent: p.payId || '', payBy: p.payBy, payLink: p.payLink, test, paidAt: new Date().toISOString(),
-    total: b.total, shipping: p.shipping, email, phone, shipTo: b.shipTo,
+    total: b.total, shipping: p.shipping, discount: (rec && rec.discount) || 0, email, phone, shipTo: b.shipTo,
     lines: lines.map((l) => ({ id: l.id, name: l.name, qty: l.qty, price: l.price, options: l.options, ships: !!l.ships })),
     payer: s(p.name, 80),   // may not be who it's sent to (a gift)
     files: rec ? rec.files : '', notes: b.notes, workshop: r && r.designs != null ? { designs: r.designs, extras: r.extras } : null };
@@ -342,6 +366,7 @@ async function orderEmails(env, o, sendMail, log) {
   if (!env.SMTP2GO_API_KEY) return;
   const tag = o.test ? '[TEST] ' : '';
   const sum = o.lines.map((l) => `${l.qty} × ${l.name}${details(l.options) ? ' (' + details(l.options) + ')' : ''}: ${money(l.price * l.qty)}`);
+  if (o.discount) sum.push(`Second-item offer: -${money(o.discount)}`);
   // The customer: what they ordered and what happens next (the proof first).
   if (o.email) {
     const first = s(String(o.shipTo.name || '').split(/\s+/)[0], 40);
@@ -361,7 +386,7 @@ async function orderEmails(env, o, sendMail, log) {
     const full = o.lines.map((l) => `${l.qty} × ${l.name} — ${money(l.price * l.qty)}\n` + Object.keys(l.options || {}).map((k) => `   ${k}: ${l.options[k]}`).join('\n'));
     const text = `${tag}New website order ${o.orderId}: ${money(o.total)} USD (shipping ${o.shipping ? money(o.shipping) : 'free'})\n\n` +
       `Customer: ${o.shipTo.name}\nEmail: ${o.email || '-'}\nPhone: ${o.phone || '-'}\nShip to: ${[o.shipTo.street, o.shipTo.city, o.shipTo.state, o.shipTo.postal, o.shipTo.country].filter(Boolean).join(', ')}\n\n` +
-      full.join('\n\n') + (o.files ? `\n\nDesign files: ${o.files}` : '') + (o.notes ? `\n\nCustomer's notes: ${o.notes}` : '') +
+      full.join('\n\n') + (o.discount ? `\n\nSecond-item offer: -${money(o.discount)}` : '') + (o.files ? `\n\nDesign files: ${o.files}` : '') + (o.notes ? `\n\nCustomer's notes: ${o.notes}` : '') +
       `\n\nWorkshop (MarketCenter): ${o.test ? 'test order, only checked (dry run)' : o.workshop ? `${o.workshop.designs} design(s) and ${o.workshop.extras} extra(s) sent` : 'nothing to send automatically: enter by hand'}.` +
       `\n${o.payBy || 'Stripe'} payment: ${o.payLink || `https://dashboard.stripe.com/${o.test ? 'test/' : ''}payments/${o.paymentIntent}`}`;
     const r = await sendMail(env, env.OWNER_EMAIL, text.split('\n')[0], text, '<pre style="font-family:Arial,sans-serif;font-size:14px;white-space:pre-wrap">' + esc(text) + '</pre>');
