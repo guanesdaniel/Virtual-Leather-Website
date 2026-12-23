@@ -43,7 +43,7 @@
     "europeCountries": ["AD", "AL", "AT", "AX", "BA", "BE", "BG", "CH", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FO", "FR", "GB", "GG", "GI", "GR", "HR", "HU", "IE", "IM", "IS", "IT", "JE", "LI", "LT", "LU", "LV", "MC", "MD", "ME", "MK", "MT", "NL", "NO", "PL", "PT", "RO", "RS", "SE", "SI", "SJ", "SK", "SM", "TR", "UA", "VA", "XK"]
   },
   "_secondItem": "Second-item offer, shown only on the cart page (Daniel, 22 Dec 2026: a small discount on a second apron or another main item, never on the extras). USD off once per order: apron = the order has two or more aprons; other = an apron with one of the ids below, or two of those. ids: knife roll, backpack, duffle bag. The order Worker applies the same amounts from the published price list. 0 turns either off.",
-  "secondItem": { "apron": 20, "other": 10, "ids": ["619492031", "619501024", "619488531"] },
+  "secondItem": { "apron": 20, "other": 20, "ids": ["619492031", "619501024", "619488531"] },
   "ecwidStoreId": "97299801",
   "ecwidPublicToken": "public_gkdqq91XvZ1kBNSEd4ZbrsuZX3RkSgBu",
   "extraEngravingProductId": "619492030",

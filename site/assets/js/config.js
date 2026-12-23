@@ -108,7 +108,7 @@ window.VL_CONFIG = {
   },
   "secondItem": {
     "apron": 20,
-    "other": 10,
+    "other": 20,
     "ids": [
       "619492031",
       "619501024",
