@@ -17,6 +17,11 @@
 //   {{#if reviews}}…{{/if reviews}}  kept only when there are reviews
 //   Reviews website buyers left (src/data/site-reviews.json) come first, marked "Verified buyer", and give the
 //   product's structured data its aggregateRating and reviews (Google's stars). Etsy reviews never do.
+//   {{productos <id>,<id>}}  product cards in Spanish (src/data/products-es.json), for the pages in src/pages/es/
+//   {{wa <text>}}          WhatsApp link with that message already written
+//   Pages in src/pages/es/ are in Spanish ("lang": "es" is set for them): they use the header, footer and cookie
+//   banner in src/partials/<name>-es.html. "alternateOf": "<slug>" in the header names the English page a Spanish
+//   page is the version of; the sitemap tells Google (hreflang), so the English pages don't change.
 //   {{#if recordings}}…{{/if recordings}}  kept only when visit recordings are on (clarityProjectId)
 //   {{#if extraEngraving}}…{{else}}…{{/if extraEngraving}}  first part once the Ecwid "Extra engraving"
 //                          product is set (extraEngravingProductId in src/config.json), else the second.
@@ -53,6 +58,7 @@ for (const p of allProducts) {
 const reviewData = await json('src/data/reviews.json');
 // Reviews from customers who ordered on this website (worker/src/reviews.js, approved by the owner; tools/site-reviews.mjs).
 const siteReviewData = await json('src/data/site-reviews.json').catch(() => ({ reviews: [] }));
+const productsEs = await json('src/data/products-es.json');
 const galleryData = await json('src/data/gallery.json');
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -274,6 +280,25 @@ function productCards(group, not, soon = false) {
   }).join('\n');
 }
 
+// Product cards for the Spanish pages. The designers are in English, so each card opens its designer directly
+// (the page explains the steps in Spanish) instead of an English product page.
+function productCardsEs(ids) {
+  return ids.split(',').map((id) => {
+    const p = products.find((x) => x.id === id), es = productsEs[id];
+    if (!p || !es) throw new Error(`{{productos}}: product ${id} is missing or has no Spanish text (src/data/products-es.json)`);
+    const href = p.designer ? `/?style=${p.designer}#design` : `${p.page}#design`;
+    const track = p.designer ? `data-style="${p.designer}" data-track="select_style"` : `data-track="select_item" data-id="${p.id}"`;
+    return `<article class="card product">
+  <div class="product-media">${img(p.image || `p-${p.id}`, es.imageAlt, '(min-width: 1000px) 300px, 45vw')}</div>
+  <div class="product-body">
+    <div class="product-title"><a href="${href}" ${track}>${esc(es.name)}</a></div>
+    <p>${esc(es.summary)}</p>
+    <div class="product-foot"><span class="price">${money(p.price)}</span><a class="btn btn-sm btn-ghost" href="${href}" ${track}>Diséñalo<span class="visually-hidden">: ${esc(es.name)}</span></a></div>
+  </div>
+</article>`;
+  }).join('\n');
+}
+
 // Plain links to every product page (the shop page, so Google can find them without the Ecwid widget).
 function productLinks() {
   return `<ul class="product-links" role="list">${products.map((p) => `
@@ -427,17 +452,32 @@ function gallery() {
 </div>`).join('');
 }
 
+// What the shared layout says in each language.
+const LANG = {
+  en: { lang: 'en', locale: 'en_US', skip: 'Skip to content', quickContact: 'Quick contact',
+    waText: "Hi Virtual Leather, I'm on your website and have a question.", waLabel: 'Chat with us on WhatsApp (opens in a new tab)' },
+  es: { lang: 'es', locale: 'es_US', skip: 'Ir al contenido', quickContact: 'Contacto rápido',
+    waText: 'Hola Virtual Leather, estoy en su página web y tengo una pregunta.', waLabel: 'Escríbenos por WhatsApp (se abre en otra pestaña)' },
+};
+const ES_PARTIALS = new Set(['header', 'footer', 'consent']);
+const waHref = (text) => `${site.whatsappUrl}?text=${encodeURIComponent(text).replace(/'/g, '%27')}`;
+
 async function render(tpl, page, depth = 0) {
   if (depth > 5) throw new Error('Partial nesting too deep');
   let out = tpl;
   const partials = [...out.matchAll(/\{\{>\s*([\w-]+)\s*\}\}/g)];
   for (const [tag, name] of partials) {
-    out = out.replace(tag, await render(await read(`src/partials/${name}.html`), page, depth + 1));
+    const file = page.lang === 'es' && ES_PARTIALS.has(name) ? `${name}-es` : name;
+    out = out.replace(tag, await render(await read(`src/partials/${file}.html`), page, depth + 1));
   }
   return prices(ifFlags(out))
     .replace(/\{\{img ([^}]+)\}\}/g, (_, a) => img(...a.split('|').map((s) => s.trim())))
     .replace(/\{\{products ids ([\d,]+)\}\}/g, (_, ids) => productCards('ids', ids))
     .replace(/\{\{products (\w+)(?: not (\d+))?( soon)?\}\}/g, (_, g, not, soon) => productCards(g, not, !!soon))
+    .replace(/\{\{productos ([\d,]+)\}\}/g, (_, ids) => productCardsEs(ids))
+    .replace(/\{\{wa ([^}]+)\}\}/g, (_, t) => waHref(t.trim()))
+    .replace(/\{\{waText\}\}/g, () => waHref((LANG[page.lang] || LANG.en).waText))
+    .replace(/\{\{t (\w+)\}\}/g, (_, k) => esc((LANG[page.lang] || LANG.en)[k]))
     .replace(/\{\{productLinks\}\}/g, () => productLinks())
     .replace(/\{\{reviews\}\}/g, () => reviews())
     .replace(/\{\{reviews (\d+)\}\}/g, (_, id) => productReviews(id))
@@ -456,7 +496,10 @@ async function render(tpl, page, depth = 0) {
     .replace(/\{\{ratingLine\}\}/g, () => (rating && hasReviews
       ? `<p class="pdp-rating"><a href="#reviews"><span class="pdp-stars" aria-hidden="true">${'★'.repeat(rating.stars)}<span class="off">${'★'.repeat(5 - rating.stars)}</span></span><strong>${esc(rating.score)} out of 5</strong> from ${esc(rating.count)} Etsy reviews${site.etsySales ? ` · ${esc(site.etsySales)} orders${site.foundingYear ? ` since ${esc(site.foundingYear)}` : ''}` : ''}</a></p>`
       : ''))
-    .replace(/\{\{seasonBar\}\}/g, () => seasonBar())
+    .replace(/\{\{ratingLineEs\}\}/g, () => (rating && hasReviews
+      ? `<p class="pdp-rating"><a href="/#reviews"><span class="pdp-stars" aria-hidden="true">${'★'.repeat(rating.stars)}<span class="off">${'★'.repeat(5 - rating.stars)}</span></span><strong>${esc(rating.score)} de 5</strong> en ${esc(rating.count)} reseñas de Etsy${site.etsySales ? ` · ${esc(site.etsySales)} pedidos${site.foundingYear ? ` desde ${esc(site.foundingYear)}` : ''}` : ''}</a></p>`
+      : ''))
+    .replace(/\{\{seasonBar\}\}/g, () => (page.lang === 'es' ? '' : seasonBar()))
     .replace(/\{\{eta\}\}/g, () => eta())
     .replace(/\{\{site\.(\w+)\}\}/g, (_, k) => esc(site[k]))
     .replace(/\{\{page\.(\w+)\}\}/g, (_, k) => esc(page[k]))
@@ -517,7 +560,9 @@ ${HIDE_PAST}`;
 }
 
 const outDir = path.join(root, 'site');
-const pageFiles = (await fs.readdir(path.join(root, 'src/pages'))).filter((f) => f.endsWith('.html'));
+const htmlIn = async (dir) => (await fs.readdir(path.join(root, 'src/pages', dir))).filter((f) => f.endsWith('.html')).map((f) => dir + f);
+const pageFiles = [...await htmlIn(''), ...await htmlIn('es/')];
+const alternates = {}; // Spanish page's address -> the English page it's the version of
 const sitemap = [];
 
 for (const file of pageFiles) {
@@ -525,7 +570,8 @@ for (const file of pageFiles) {
   const m = src.match(/^<!--(\{[\s\S]*?\})-->\n?/);
   if (!m) throw new Error(`${file}: missing JSON header`);
   const page = JSON.parse(m[1]);
-  const slug = file.replace(/\.html$/, '');
+  const slug = file.replace(/\.html$/, '').replace(/\/index$/, ''); // es/index.html -> /es/
+  page.lang = file.startsWith('es/') ? 'es' : 'en';
   page.path = slug === 'index' ? '/' : slug === '404' ? '/404.html' : `/${slug}/`;
   page.canonical = site.siteUrl + (page.path === '/404.html' ? '/' : page.path);
   // A page for a product sold only with the Stripe checkout: not indexed while the site is on Ecwid.
@@ -547,6 +593,10 @@ for (const file of pageFiles) {
   await fs.mkdir(path.dirname(path.join(outDir, dest)), { recursive: true });
   await fs.writeFile(path.join(outDir, dest), html);
   if (!page.noindex && slug !== '404') sitemap.push(page.canonical);
+  if (page.alternateOf) {
+    if (!pageFiles.includes(`${page.alternateOf}.html`)) throw new Error(`${file}: alternateOf "${page.alternateOf}" is not a page`);
+    alternates[page.canonical] = `${site.siteUrl}/${page.alternateOf}/`;
+  }
   console.log('built', dest);
 }
 
@@ -985,9 +1035,16 @@ for (const u of sitemap) {
 await fs.mkdir(path.dirname(lastmodFile), { recursive: true });
 await fs.writeFile(lastmodFile, JSON.stringify({ changed, pages: pagesNow }, null, 1) + '\n');
 console.log(`sitemap: ${changed.length} of ${sitemap.length} pages changed`);
+// Language versions (hreflang), here instead of in the pages so the English pages stay as they are. Both pages of a
+// pair must name both. es-US: Spanish speakers in the US.
+const hreflang = (u) => {
+  const pair = Object.entries(alternates).find((x) => x.includes(u));
+  return pair ? [['en', pair[1]], ['es-US', pair[0]], ['x-default', pair[1]]]
+    .map(([l, href]) => `<xhtml:link rel="alternate" hreflang="${l}" href="${href}"/>`).join('') : '';
+};
 await fs.writeFile(path.join(outDir, 'sitemap.xml'),
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${sitemap
-    .map((u) => `  <url><loc>${u}</loc><lastmod>${pagesNow[u].date}</lastmod>${(pageImages[u] || [])
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${sitemap
+    .map((u) => `  <url><loc>${u}</loc><lastmod>${pagesNow[u].date}</lastmod>${hreflang(u)}${(pageImages[u] || [])
       .map((i) => `<image:image><image:loc>${esc(i)}</image:loc></image:image>`).join('')}</url>`).join('\n')}\n</urlset>\n`);
 // Every crawler may read the whole site. The AI assistants' crawlers are also named one by one, so it's
 // plain to them (and to anyone checking) that they're welcome: being found through ChatGPT, Claude, Gemini,
