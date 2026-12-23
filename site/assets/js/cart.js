@@ -70,7 +70,26 @@
   }
   var listeners = { cart: [], page: [], order: [] };
   function emit(kind, arg) { listeners[kind].forEach(function (f) { try { f(arg); } catch (e) {} }); }
+  // The "Extra engraving" line always follows the designs in the cart: each design's description says how many extra
+  // engravings it has ("Engravings: 4 (2 included + 2 extra)", designer.js and product-designer.js), times its quantity.
+  // So it goes down when an apron or bag is removed, and up when its quantity does.
+  var EXTRA = /(?:^| \| )Engravings: \d+ \(\d+ included \+ (\d+) extra\)/;
+  function countEngravings(c) {
+    var eid = String(C.extraEngravingId || ''), n = 0, line = null;
+    if (!eid) return false;
+    c.items.forEach(function (it) {
+      if (String(it.id) === eid) { line = line || it; return; }
+      var o = it.options || {};
+      Object.keys(o).some(function (k) { var m = REF.test(o[k]) && EXTRA.exec(o[k]); if (m) n += Number(m[1]) * it.quantity; return !!m; });
+    });
+    if ((line ? line.quantity : 0) === n) return false;
+    if (!line) c.items.push({ id: eid, quantity: n, options: {} });
+    else if (n) line.quantity = n;
+    else c.items = c.items.filter(function (it) { return String(it.id) !== eid; });
+    return true;
+  }
   function write(c) {
+    countEngravings(c);
     c.updated = Date.now();
     try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { /* full: keep going in memory */ }
     emit('cart', view(c));
@@ -80,6 +99,8 @@
     var ka = Object.keys(a), kb = Object.keys(b);
     return ka.length === kb.length && ka.every(function (k) { return String(a[k]) === String(b[k]); });
   }
+  // A cart left from before with too many or too few extra engravings is put right when the page opens.
+  (function () { var c = read(); if (countEngravings(c)) write(c); })();
   // Another tab changed the cart: show it here too.
   window.addEventListener('storage', function (e) { if (e.key === KEY) emit('cart', view(read())); });
 
@@ -111,6 +132,28 @@
     },
     clear: function (cb) { write({ items: [] }); if (cb) setTimeout(cb); }
   };
+  // Removing an apron on the cart page also takes out the extras added with it (wings, bottle opener, grease; kept with
+  // the saved design, main.js VL.saved), but never those another apron still in the cart came with.
+  function removeLine(index) {
+    var c = read(), it = c.items[index]; if (!it) return;
+    var refOf = function (x) { return (REF.exec(Object.keys(x.options || {}).map(function (k) { return x.options[k]; }).join(' ')) || [])[0]; };
+    var extrasOf = function (x) { var d = refOf(x) && VL.saved && VL.saved.find(refOf(x)); return d && d.cart.extras || []; };
+    var eid = String(C.extraEngravingId || ''), took = false;
+    c.items.splice(index, 1);
+    extrasOf(it).forEach(function (x) {
+      if (String(x.id) === eid) return;
+      var isIt = function (l) { return String(l.id) === String(x.id) && same(l.options, x.options); };
+      var line = c.items.filter(isIt)[0]; if (!line) return;
+      var needed = 0;
+      c.items.forEach(function (o) { extrasOf(o).forEach(function (y) { if (isIt(y)) needed += y.qty; }); });
+      var left = Math.max(line.quantity - x.qty, Math.min(line.quantity, needed));
+      if (left === line.quantity) return;
+      took = true;
+      if (left) line.quantity = left; else c.items.splice(c.items.indexOf(line), 1);
+    });
+    write(c);
+    if (took && VL.toast) VL.toast('Removed, together with the extras you added to it.');
+  }
   // An order confirmed before main.js listens (the thank-you page loads fast) is handed over when it does.
   var pendingOrder = null;
   var hook = function (kind) { return { add: function (f) {
@@ -385,12 +428,17 @@
     renderCart();
     VL.localStore.OnCartChanged.add(renderCart);
     page.addEventListener('change', function (e) {
-      if (e.target.matches('[data-qty]')) Cart.setQuantity(Number(e.target.getAttribute('data-qty')), e.target.value);
+      if (e.target.matches('[data-qty]')) {
+        var at = Number(e.target.getAttribute('data-qty')), n = parseInt(e.target.value, 10);
+        if (isNaN(n)) renderCart();   // left empty: back to the quantity it had
+        else if (n <= 0) removeLine(at);
+        else Cart.setQuantity(at, n);
+      }
       if (e.target.name === 'ship-zone') { try { localStorage.setItem('vl_ship_zone', e.target.value); } catch (err) {} renderCart(); }
     });
     page.addEventListener('click', function (e) {
       var r = e.target.closest('[data-remove]');
-      if (r) Cart.removeProduct(Number(r.getAttribute('data-remove')));
+      if (r) removeLine(Number(r.getAttribute('data-remove')));
     });
     setTimeout(function () { VL.localStore.page({ type: 'CART' }); }, 0);
     var go = $('[data-checkout]', page), status = $('[data-checkout-status]', page), pal = $('[data-paypal]', page);

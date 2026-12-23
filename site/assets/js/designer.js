@@ -1898,15 +1898,18 @@
     email: 'Please enter a valid email address, for example name@example.com.',
     phone: 'Please enter a phone number including the country code, for example +1 555 123 4567.'
   };
-  function validateField(f) {
+  // A height we can't read (like "abc") is pointed out when leaving the field. On submit only one without any number
+  // stops the order: anything else we can still make out, or ask about with the design proof.
+  function validateField(f, submitting) {
     var err = document.getElementById(f.id + '-error');
     var ok = f.checkValidity();
+    if (ok && f.name === 'height' && f.value.trim() && !parseHeight(f.value)) ok = !!submitting && /\d/.test(f.value);
     f.setAttribute('aria-invalid', ok ? 'false' : 'true');
     if (err) err.textContent = ok ? '' : (MESSAGES[f.name] || f.validationMessage);
     return ok;
   }
   ['height', 'weight', 'email', 'phone'].forEach(function (n) {
-    form.elements[n].addEventListener('blur', function () { if (this.value) validateField(this); });
+    form.elements[n].addEventListener('blur', function () { if (this.value || this.getAttribute('aria-invalid') === 'true') validateField(this); });
   });
 
   /* ---------- Saved designs: carry on where you left off, and change an apron already in the cart ---------- */
@@ -2248,7 +2251,7 @@
       return;
     }
     var bad = ['height', 'weight', 'email', 'phone'].map(function (n) { return form.elements[n]; })
-      .filter(function (f) { return !validateField(f); });
+      .filter(function (f) { return !validateField(f, true); });
     if (bad.length) {
       setStatus('Please check the highlighted fields.', 'error');
       bad[0].focus();
