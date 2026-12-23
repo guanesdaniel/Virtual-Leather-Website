@@ -43,11 +43,13 @@
     "europeCountries": ["AD", "AL", "AT", "AX", "BA", "BE", "BG", "CH", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FO", "FR", "GB", "GG", "GI", "GR", "HR", "HU", "IE", "IM", "IS", "IT", "JE", "LI", "LT", "LU", "LV", "MC", "MD", "ME", "MK", "MT", "NL", "NO", "PL", "PT", "RO", "RS", "SE", "SI", "SJ", "SK", "SM", "TR", "UA", "VA", "XK"]
   },
   "_secondItem": "Second-item offer, shown only on the cart page (Daniel, 22 Dec 2026: a small discount on a second apron or another main item, never on the extras). USD off once per order: apron = the order has two or more aprons; other = an apron with one of the ids below, or two of those. ids: knife roll, backpack, duffle bag. The order Worker applies the same amounts from the published price list. 0 turns either off.",
-  "secondItem": { "apron": 15, "other": 10, "ids": ["619492031", "619501024", "619488531"] },
+  "secondItem": { "apron": 20, "other": 10, "ids": ["619492031", "619501024", "619488531"] },
   "ecwidStoreId": "97299801",
   "ecwidPublicToken": "public_gkdqq91XvZ1kBNSEd4ZbrsuZX3RkSgBu",
   "extraEngravingProductId": "619492030",
   "ga4MeasurementId": "G-E8BMXTPN7L",
+  "_clarity": "Microsoft Clarity project ID (clarity.microsoft.com, Settings > Overview): recordings and heatmaps of visits, only for visitors who agree (site/assets/js/recordings.js). Also adds the text about it to the cookie banner and the privacy and cookie pages, so update policiesUpdated when it changes. Empty turns it all off.",
+  "clarityProjectId": "zx2c0z5waw",
   "_cloudinary": "Customer logo files and design pictures are uploaded here with each order (unsigned upload preset; see README).",
   "cloudinaryCloud": "ndixlyhg",
   "cloudinaryPreset": "vl_orders",
@@ -98,5 +100,5 @@
   "etaHolidays": ["2026-12-08", "2026-12-25", "2027-01-01", "2027-01-11", "2027-03-22", "2027-03-25", "2027-03-26", "2027-05-01", "2027-05-10", "2027-05-31", "2027-06-07", "2027-07-05", "2027-07-20", "2027-08-07", "2027-08-16", "2027-10-18", "2027-11-01", "2027-11-15", "2027-12-08", "2027-12-25"],
   "_googleCustomerReviewsId": "Merchant Center account for Google Customer Reviews: after an order, Google offers the customer a survey email once it has arrived; the answers become Google's store rating. Empty turns it off.",
   "googleCustomerReviewsId": "5927280763",
-  "policiesUpdated": "10 December 2026"
+  "policiesUpdated": "22 December 2026"
 }

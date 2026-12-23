@@ -39,6 +39,15 @@
     var btnSave = $('[data-consent="save"]', banner);
     var lastFocus = null;
 
+    // Two banners. Europe and the UK (VL.consent.strict) get a fuller one: nothing starts until they press a button.
+    // Everyone else gets the short one, where scrolling on also counts as accepting. The words are set here, not in
+    // consent.html, so the text of every page stays the same for search engines.
+    var strict = !VL.consent || VL.consent.strict, rec = C.clarityProjectId ? ', visit recordings' : '';
+    $('.consent-text', banner).firstChild.nodeValue = strict
+      ? 'With your OK, we use cookies for visit stats' + rec + ' and ads. They stay off unless you accept, and you can change your mind any time in "Cookie settings" at the bottom of the page. '
+      : 'We use cookies for stats' + rec + ' and ads. ';
+    if (rec) $('p', opts).insertBefore(document.createTextNode('Analytics also covers Microsoft Clarity, which records how visitors scroll and click so we can fix what is confusing. What you type is hidden. '), $('p a', opts));
+
     var openBanner = function (showOptions) {
       var cur = VL.consent && VL.consent.get();
       opts.analytics.checked = !!(cur && cur.analytics);
@@ -63,17 +72,18 @@
       var b = e.target.closest('[data-consent]');
       if (!b) return;
       var a = b.getAttribute('data-consent');
-      if (a === 'accept') close({ analytics: true, marketing: true });
-      else if (a === 'reject') close({ analytics: false, marketing: false });
+      if (a === 'accept') close({ analytics: true, marketing: true, recordings: true, clicked: true });
+      else if (a === 'reject') close({ analytics: false, marketing: false, clicked: true });
       else if (a === 'customise') { var open = opts.hidden; setOptions(open); if (open) opts.analytics.focus(); }
-      else if (a === 'save') close({ analytics: opts.analytics.checked, marketing: opts.marketing.checked });
+      else if (a === 'save') close({ analytics: opts.analytics.checked, marketing: opts.marketing.checked, recordings: opts.analytics.checked, clicked: true });
     });
     document.addEventListener('click', function (e) {
       if (e.target.closest('[data-open-consent]')) openBanner(true);
     });
-    if (!(VL.consent && VL.consent.get())) {
+    if (!VL.consent || VL.consent.ask()) {
       openBanner(false);
-      // Scrolling the page counts as accepting, like pressing Accept, so the banner
+      if (strict) return;
+      // Outside Europe, scrolling the page counts as accepting, like pressing Accept, so the banner
       // does not stay on screen. Not while the visitor has "More info" open.
       // Listens to the page scroll and to the finger/wheel gesture itself, because
       // iPhone Safari does not always report the scroll while the finger is moving.
@@ -81,7 +91,7 @@
       var touchY = null;
       var events = ['scroll', 'touchstart', 'touchmove', 'wheel'];
       var stop = function () { events.forEach(function (n) { document.removeEventListener(n, onMove, true); }); };
-      var accept = function () { stop(); close({ analytics: true, marketing: true }); };
+      var accept = function () { stop(); close({ analytics: true, marketing: true, recordings: true }); };
       var onMove = function (e) {
         if (banner.hidden) return stop();
         if (!opts.hidden || banner.contains(e.target)) return;

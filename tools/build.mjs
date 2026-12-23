@@ -17,6 +17,7 @@
 //   {{#if reviews}}…{{/if reviews}}  kept only when there are reviews
 //   Reviews website buyers left (src/data/site-reviews.json) come first, marked "Verified buyer", and give the
 //   product's structured data its aggregateRating and reviews (Google's stars). Etsy reviews never do.
+//   {{#if recordings}}…{{/if recordings}}  kept only when visit recordings are on (clarityProjectId)
 //   {{#if extraEngraving}}…{{else}}…{{/if extraEngraving}}  first part once the Ecwid "Extra engraving"
 //                          product is set (extraEngravingProductId in src/config.json), else the second.
 //                          These also work inside a page's JSON header.
@@ -406,7 +407,8 @@ const rating = reviewData.etsyRating && reviewData.etsyReviewCount ? {
 } : null;
 
 // {{#if flag}} … {{else}} … {{/if flag}} blocks (the {{else}} part is optional).
-const FLAGS = { reviews: hasReviews, extraEngraving: !!String(site.extraEngravingProductId || '').trim() };
+const FLAGS = { reviews: hasReviews, extraEngraving: !!String(site.extraEngravingProductId || '').trim(),
+  recordings: !!site.clarityProjectId };
 function ifFlags(s) {
   return s.replace(/\{\{#if (\w+)\}\}([\s\S]*?)(?:\{\{else\}\}([\s\S]*?))?\{\{\/if \1\}\}/g,
     (all, k, yes, no = '') => (k in FLAGS ? (FLAGS[k] ? yes : no) : all));
@@ -714,7 +716,7 @@ for (const p of allProducts.filter((x) => !x.page)) {
 const pub = {
   siteUrl: site.siteUrl, whatsappNumber: site.whatsappNumber, email: site.email,
   ecwidStoreId: site.ecwidStoreId, currency: site.currency, extraEngravingId: site.extraEngravingProductId || '',
-  ga4MeasurementId: site.ga4MeasurementId, metaPixelId: site.metaPixelId,
+  ga4MeasurementId: site.ga4MeasurementId, metaPixelId: site.metaPixelId, clarityProjectId: site.clarityProjectId || '',
   cloudinaryCloud: site.cloudinaryCloud || '', cloudinaryPreset: site.cloudinaryPreset || '',
   orderWorker: site.orderWorker || '',
   etaHolidays: site.etaHolidays || [],

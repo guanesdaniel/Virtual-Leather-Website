@@ -8,6 +8,7 @@ window.VL_CONFIG = {
   "extraEngravingId": "619492030",
   "ga4MeasurementId": "G-E8BMXTPN7L",
   "metaPixelId": "298202042517671",
+  "clarityProjectId": "zx2c0z5waw",
   "cloudinaryCloud": "ndixlyhg",
   "cloudinaryPreset": "vl_orders",
   "orderWorker": "https://vl-orders.virtualleather.workers.dev",
@@ -106,7 +107,7 @@ window.VL_CONFIG = {
     ]
   },
   "secondItem": {
-    "apron": 15,
+    "apron": 20,
     "other": 10,
     "ids": [
       "619492031",

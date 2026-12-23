@@ -20,6 +20,7 @@
 // MarketCenter (dry run) and marked TEST, like Stripe test orders.
 
 import { readCart, placeOrder, catalog, COUNTRIES, details, s, site } from './stripe.js';
+import { records } from './records.js';
 
 const DAY = 86400;
 const LIVE = 'https://api-m.paypal.com', SANDBOX = 'https://api-m.sandbox.paypal.com';
@@ -93,10 +94,10 @@ export async function paypalCheckout(req, env, h, deps) {
   }, { 'PayPal-Request-Id': 'create-' + c.orderId });
   const link = approveLink(r.data);
   if (!r.ok || !r.data || !r.data.id || !link) {
-    await log(env, 'error', { where: 'paypal checkout', orderId: c.orderId, status: r.status, error: s(issue(r.data) || (r.data && r.data.message), 200) });
+    await (deps.noisyLog || log)(env, 'error', { where: 'paypal checkout', orderId: c.orderId, status: r.status, error: s(issue(r.data) || (r.data && r.data.message), 200) });
     return json({ error: 'paypal' }, 502, h);
   }
-  await env.DESIGNS.put('ppcheckout:' + r.data.id, JSON.stringify(c.rec), { expirationTtl: 3 * DAY });
+  await records(env).put('ppcheckout:' + r.data.id, c.rec, 3 * DAY);
   return json({ url: link.href, orderId: c.orderId }, 200, h);
 }
 
@@ -141,7 +142,7 @@ export async function paypalCapture(req, env, ctx, h, deps) {
   if (!/^[A-Z0-9]{10,40}$/.test(id)) return json({ error: 'id' }, 400, h);
   const done = await env.DESIGNS.get('ppdone:' + id, 'json');
   if (done) return json(done, 200, h);
-  const rec = await env.DESIGNS.get('ppcheckout:' + id, 'json');
+  const rec = await records(env).get('ppcheckout:' + id);
   if (!rec) return json({ error: 'unknown' }, 404, h);
   const g = await paypal(env, 'GET', '/v2/checkout/orders/' + id);
   if (!g.ok || !g.data) return json({ error: 'unknown' }, 404, h);
@@ -197,7 +198,7 @@ export async function sendDuePaypal(env, ctx, deps) {
   for (const p of list) {
     const r = await paypal(env, 'GET', '/v2/payments/captures/' + p.capture);
     const st = r.ok && r.data ? r.data.status : '';
-    const rec = await env.DESIGNS.get('ppcheckout:' + p.id, 'json');
+    const rec = await records(env).get('ppcheckout:' + p.id);
     if (st === 'COMPLETED' && rec) { await place(env, ctx, p.id, rec, p.buyer, r.data, p.sandbox, deps); continue; }
     if (st === 'DECLINED' || st === 'FAILED' || !rec) { await deps.log(env, 'paypal-failed', { id: p.id, status: st || 'cart gone' }); continue; }
     if (Date.now() - p.at < 30 * DAY * 1000) keep.push(p);

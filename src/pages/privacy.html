@@ -25,7 +25,8 @@
       <tr><td>Order records</td><td>Accounting and tax obligations</td><td>Legal obligation</td></tr>
       <tr><td>Visitor counts without cookies: the page viewed, the website or campaign that sent you (its name only), your type of device, and steps such as adding to cart. When you place an order, the order number, what you bought, its value and the delivery country are noted with the website or campaign that sent you and the first page you saw (not your name or contact details). Nothing is stored on your device beyond the current browser tab, and no IP address or other identifier is kept</td><td>To count how many people visit and order, including those who decline cookies</td><td>Our legitimate interest in understanding how our shop is used</td></tr>
       <tr><td>Your email, order number, delivery country and estimated delivery date, passed to Google's box shown after you order</td><td>So Google can ask whether you'd like one short survey email about your order once it has arrived (Google Customer Reviews). Google only emails you if you say yes, and your answers count towards the store rating Google shows for us</td><td>Our legitimate interest in showing the question; the survey itself is your choice</td></tr>
-      <tr><td>Website usage data (Google Analytics)</td><td>To understand how the site is used and improve it</td><td>Your consent (cookie settings)</td></tr>
+      <tr><td>Website usage data (Google Analytics)</td><td>To understand how the site is used and improve it</td><td>Your consent (cookie settings)</td></tr>{{#if recordings}}
+      <tr><td>Recordings and heatmaps of visits (Microsoft Clarity): the pages you see, how you scroll, move and click, your type of device and your approximate location. What you type, your design, your logo and your cart items are hidden, and the thank-you, review and payment pages are never recorded</td><td>To see where the site is confusing and fix it</td><td>Your consent (cookie settings)</td></tr>{{/if recordings}}
       <tr><td>Advertising measurement data (Meta Pixel)</td><td>To measure our Facebook and Instagram ads and show them to people likely to be interested</td><td>Your consent (cookie settings)</td></tr>
     </tbody>
   </table>
@@ -45,14 +46,15 @@
     <li><strong>Delivery carriers</strong>: to deliver your order and provide tracking.</li>
     <li><strong>Meta (WhatsApp, Instagram)</strong>: if you contact us through those apps.</li>
     <li><strong>Google (Analytics)</strong> and <strong>Meta (Pixel)</strong>: only if you allow analytics or marketing cookies. They get what you do on the site (for example the pages you view and the aprons you add to your cart), never your name, email address or phone number.</li>
-    <li><strong>Hostinger</strong>: our website host, which keeps standard server logs for security.</li>
+{{#if recordings}}    <li><strong>Microsoft (Clarity)</strong>: only if you allow analytics cookies. We use Microsoft Clarity to see how visitors use our website, through recordings and heatmaps. Microsoft collects this data with cookies and similar technologies and may also use it for its own purposes, including to improve its products and for Microsoft Advertising. We tell it not to store anything on your device for ads. See the <a href="https://www.microsoft.com/privacy/privacystatement" target="_blank" rel="noopener">Microsoft Privacy Statement</a>.</li>
+{{/if recordings}}    <li><strong>Hostinger</strong>: our website host, which keeps standard server logs for security.</li>
   </ul>
 
   <h2>International transfers</h2>
   <p>Our products are made in Colombia, and some of our service providers are based in the USA and other countries. Where we transfer personal data outside the UK or EEA, we rely on appropriate safeguards. These include adequacy decisions or standard contractual clauses used by our providers, or the transfer being necessary to perform your contract.</p>
 
   <h2>How long we keep it</h2>
-  <p>We keep order records (what you bought, the price, your name and delivery address) for as long as UK tax law requires: 5 years after the 31 January tax-return deadline for the tax year of your order, so about 6 to 7 years. We delete sizing details, logos and design files when they are no longer needed for your order or any repeat order you ask for. Analytics data is kept for up to 14 months.</p>
+  <p>We keep order records (what you bought, the price, your name and delivery address) for as long as UK tax law requires: 5 years after the 31 January tax-return deadline for the tax year of your order, so about 6 to 7 years. We delete sizing details, logos and design files when they are no longer needed for your order or any repeat order you ask for. Analytics data is kept for up to 14 months.{{#if recordings}} Visit recordings are kept for 30 days, and a small sample of them, with the heatmaps, for up to 9 months.{{/if recordings}}</p>
 
   <h2>Your rights</h2>
   <p>Depending on where you live, you can ask us to:</p>

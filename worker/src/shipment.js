@@ -1,13 +1,15 @@
-// POST /shipment: the workshop's portal tells us a parcel was delivered, so the review email can go
-// REVIEW_DAYS_AFTER_DELIVERY days later (reviews.js markDelivered) without the owner tapping "Delivered".
+// POST /shipment: the workshop's portal tells us a parcel was shipped, so the buyer gets the tracking number
+// (shipped.js), or delivered, so the review email can go REVIEW_DAYS_AFTER_DELIVERY days later (reviews.js
+// markDelivered) without the owner tapping "Delivered".
 //
 // The portal signs each call: header x-mc-timestamp (Unix seconds) and x-mc-signature "v1=<hex>", the HMAC-SHA256 of
 // "<timestamp>.<raw body>" with the shared secret MC_SHIPMENT_SECRET (a Cloudflare secret, never in the repo).
-// Body: { v: 1, event: "delivered", id, shop, orderId, index, ref, mcCode, tracking, carrier, deliveredAt }, no
-// customer details. The portal retries every hour for 24 hours until it gets a 2xx, so the same id can arrive more
+// Body: { v: 1, event: "delivered", id, shop, orderId, index, ref, mcCode, tracking, carrier, deliveredAt } (event
+// "shipped": shippedAt instead of deliveredAt), no customer details. The portal retries every hour for 24 hours until it gets a 2xx, so the same id can arrive more
 // than once: each id is handled once. Only website orders (shop "ecwid") have a review invite; Etsy buyers are never
 // asked, so an Etsy delivery is noted and nothing else happens.
 import { markDelivered } from './reviews.js';
+import { handleShipped, shippedDelivered } from './shipped.js';
 
 const DAY = 86400;
 const json = (o, status) => new Response(JSON.stringify(o), { status: status || 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -32,7 +34,8 @@ export async function shipmentEndpoint(req, env, ctx, log) {
   if (!ok) return json({ error: 'signature' }, 401);
   let ev;
   try { ev = JSON.parse(body); } catch (e) { return json({ error: 'json' }, 400); }
-  ctx.waitUntil(handleDelivered(env, ev, log).catch((e) => log(env, 'error', { where: 'shipment', error: String(e.message || e) })));
+  const handle = ev && ev.event === 'shipped' ? handleShipped : handleDelivered;
+  ctx.waitUntil(handle(env, ev, log).catch((e) => log(env, 'error', { where: 'shipment', error: String(e.message || e) })));
   return json({ ok: true });
 }
 
@@ -49,6 +52,7 @@ export async function handleDelivered(env, ev, log) {
   const note = { orderId, shop, index: Number(ev.index) || 0, carrier: String(ev.carrier || '').slice(0, 20), deliveredAt: at };
   let inv = null;
   if (shop === 'ecwid' && /^[A-Za-z0-9-]{1,40}$/.test(orderId)) {
+    await shippedDelivered(env, orderId, ev.tracking);
     const base = orderId.replace(/-\d{1,2}$/, '');
     for (const o of base === orderId ? [orderId] : [orderId, base]) {
       if (await env.DESIGNS.get('invite:' + o)) { inv = await markDelivered(env, o, at ? at.slice(0, 10) + 'T18:00:00Z' : null); note.invite = o; break; }
