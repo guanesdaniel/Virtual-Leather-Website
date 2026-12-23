@@ -82,26 +82,29 @@
     });
     if (!VL.consent || VL.consent.ask()) {
       openBanner(false);
-      if (strict) return;
-      // Outside Europe, scrolling the page counts as accepting, like pressing Accept, so the banner
-      // does not stay on screen. Not while the visitor has "More info" open.
-      // Listens to the page scroll and to the finger/wheel gesture itself, because
-      // iPhone Safari does not always report the scroll while the finger is moving.
-      var startY = window.scrollY || document.documentElement.scrollTop || 0;
-      var touchY = null;
-      var events = ['scroll', 'touchstart', 'touchmove', 'wheel'];
-      var stop = function () { events.forEach(function (n) { document.removeEventListener(n, onMove, true); }); };
-      var accept = function () { stop(); close({ analytics: true, marketing: true, recordings: true }); };
-      var onMove = function (e) {
-        if (banner.hidden) return stop();
-        if (!opts.hidden || banner.contains(e.target)) return;
-        if (e.type === 'touchstart') { touchY = e.touches[0].clientY; return; }
-        if (e.type === 'touchmove') { if (touchY !== null && Math.abs(e.touches[0].clientY - touchY) >= 40) accept(); return; }
-        if (e.type === 'wheel') { if (Math.abs(e.deltaY) >= 20) accept(); return; }
-        var y = window.scrollY || document.documentElement.scrollTop || 0;
-        if (Math.abs(y - startY) >= 60) accept();
-      };
-      events.forEach(function (n) { document.addEventListener(n, onMove, { capture: true, passive: true }); });
+      // In Europe only a button counts. (An `if`, not a `return`: returning here would stop the rest of this file,
+      // which includes adding to the cart.)
+      if (!strict) {
+        // Outside Europe, scrolling the page counts as accepting, like pressing Accept, so the banner
+        // does not stay on screen. Not while the visitor has "More info" open.
+        // Listens to the page scroll and to the finger/wheel gesture itself, because
+        // iPhone Safari does not always report the scroll while the finger is moving.
+        var startY = window.scrollY || document.documentElement.scrollTop || 0;
+        var touchY = null;
+        var events = ['scroll', 'touchstart', 'touchmove', 'wheel'];
+        var stop = function () { events.forEach(function (n) { document.removeEventListener(n, onMove, true); }); };
+        var accept = function () { stop(); close({ analytics: true, marketing: true, recordings: true }); };
+        var onMove = function (e) {
+          if (banner.hidden) return stop();
+          if (!opts.hidden || banner.contains(e.target)) return;
+          if (e.type === 'touchstart') { touchY = e.touches[0].clientY; return; }
+          if (e.type === 'touchmove') { if (touchY !== null && Math.abs(e.touches[0].clientY - touchY) >= 40) accept(); return; }
+          if (e.type === 'wheel') { if (Math.abs(e.deltaY) >= 20) accept(); return; }
+          var y = window.scrollY || document.documentElement.scrollTop || 0;
+          if (Math.abs(y - startY) >= 60) accept();
+        };
+        events.forEach(function (n) { document.addEventListener(n, onMove, { capture: true, passive: true }); });
+      }
     }
   }
 
