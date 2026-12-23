@@ -1,0 +1,12 @@
+{
+  "_comment": "Spanish names and summaries for the cards on the pages in src/pages/es/ ({{productos <id>,<id>}}). Prices and photos come from products.json.",
+  "619498562": { "name": "Mandil parrillero con portacervezas", "summary": "Portacervezas, trabillas para tus utensilios y bolsa. El favorito para la carne asada.", "imageAlt": "Hombre con un mandil parrillero de piel color miel, grabado con el nombre Paul Smith y con una cerveza en el portacervezas" },
+  "738486114": { "name": "Mandil parrillero de retazos", "summary": "Hecho con retazos de piel de distintos tonos, así que cada mandil es único.", "imageAlt": "Mandil parrillero hecho con retazos de piel en tonos miel" },
+  "619492033": { "name": "Mandil para barbero", "summary": "Trabillas para tijeras y peines, bolsa y argolla lateral, con el logo de tu barbería.", "imageAlt": "Mandil de piel para barbero con trabillas y bolsa" },
+  "619505538": { "name": "Mandil sencillo", "summary": "Pechera limpia y bolsa al centro. Para cocina, meseros, baristas y talleres.", "imageAlt": "Mandil de piel sencillo con bolsa al centro" },
+  "619501025": { "name": "Mandil de pierna partida", "summary": "Para herreros, forjadores y tatuadores. No es equipo de seguridad certificado para soldar.", "imageAlt": "Mandil de piel con la parte de abajo dividida en dos piernas" },
+  "619498560": { "name": "Mandil para carpintero", "summary": "Bolsa para las manos y trabilla para el martillo, para el trabajo de taller.", "imageAlt": "Mandil de piel para carpintero con bolsa y trabilla para martillo" },
+  "619492031": { "name": "Estuche de piel para cuchillos", "summary": "Se enrolla y lleva tus cuchillos seguros al trabajo o al asador, con tu nombre o logo.", "imageAlt": "Estuche de piel para cuchillos, enrollado, con correas café oscuro y un nombre grabado" },
+  "619501024": { "name": "Maleta de piel para viaje o gimnasio", "summary": "Dos asas y correa para el hombro, grabada con tu nombre o tus iniciales.", "imageAlt": "Maleta de piel tipo duffle personalizada con un grabado" },
+  "619488531": { "name": "Mochila de piel minimalista", "summary": "Para laptop de hasta 15 pulgadas, con bolsa al frente. Los grabados están incluidos.", "imageAlt": "Mochila de piel minimalista personalizada con un grabado" }
+}

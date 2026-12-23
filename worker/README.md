@@ -230,7 +230,8 @@ How it works:
    securely" sends the cart to `POST /checkout`. The Worker prices every line from the site's own price list
    (`/assets/data/catalog.json`, written by the build), adds shipping (`"shipping"` in `src/config.json`: Europe $15
    per order when it has a bag, case or apron; the rest of the world free; `freeOver` can make shipping free from an
-   order total), and opens Stripe's checkout page in USD. Stripe asks for the address (only countries of the zone
+   order total), takes off the second-item offer (`"secondItem"` in `src/config.json`: once per order, for a second
+   apron or a second main item; 0 turns it off), and opens Stripe's checkout page in USD. Stripe asks for the address (only countries of the zone
    chosen), email and phone, and shows whatever payment methods are switched on in the Stripe Dashboard (card, Apple
    Pay, Google Pay, PayPal, Klarna). Order numbers look like `WEB-K7P2QX`.
 3. **Paid**: Stripe tells the Worker (`POST /stripe/webhook`, signed). The order goes the same way as an Ecwid order:

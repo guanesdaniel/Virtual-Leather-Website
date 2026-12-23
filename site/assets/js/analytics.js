@@ -190,7 +190,7 @@
   // (The same rule as on marketcenterco.com.)
   function privateUrl() { return /[?&#\/;](key|token|access_?token|auth|secret|session)=/i.test(location.href); }
   function cleanUrl() {
-    var q = location.search.replace(/([?&])edit=[^&]*&?/, '$1').replace(/[?&]$/, '');
+    var q = location.search.replace(/([?&])(?:edit|copy)=[^&]*&?/, '$1').replace(/[?&]$/, '');
     return location.origin + location.pathname + q;
   }
 

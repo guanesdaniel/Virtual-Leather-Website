@@ -106,6 +106,15 @@ window.VL_CONFIG = {
       "XK"
     ]
   },
+  "secondItem": {
+    "apron": 20,
+    "other": 20,
+    "ids": [
+      "619492031",
+      "619501024",
+      "619488531"
+    ]
+  },
   "products": {
     "619483308": {
       "name": "Leather Bottle Opener (apron extra)",
