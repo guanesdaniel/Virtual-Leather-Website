@@ -155,6 +155,14 @@ try {
   for (const [name, t] of Object.entries(totals).sort((a, b) => b[1].count - a[1].count)) {
     console.log(`Etsy reviews of ${name || '(listing no longer readable)'}: ${t.count}, average ${(t.stars / t.count).toFixed(2)}, ${t.words} with words`);
   }
+  const gone = {};
+  for (const r of all.filter((x) => !titles[x.listing_id])) {
+    const g = gone[r.listing_id] ||= { count: 0, bag: 0, apron: 0 };
+    g.count++;
+    if (/\b(bags?|duff\w+|weekend\w*|gym|travel|luggage)\b/i.test(plain(r.review))) g.bag++;
+    if (/apron/i.test(plain(r.review))) g.apron++;
+  }
+  console.log('Listings no longer readable: ' + JSON.stringify(gone));
   console.log(`Read ${all.length} Etsy reviews in all, oldest ${all.length ? monthYear(Math.min(...all.map(time))) : 'n/a'}.`);
 
   // Only Etsy's own image addresses are kept (they're shown straight from Etsy, not copied).
