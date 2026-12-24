@@ -132,7 +132,7 @@ try {
 
   // Product names for the reviews shown (optional: reviews still show if this fails).
   const titles = {};
-  const ids = [...new Set(written.flatMap((r) => r.listings).filter(Boolean))];
+  const ids = [...new Set([...written.flatMap((r) => r.listings), ...all.map((r) => r.listing_id)].filter(Boolean))];
   // Etsy takes up to 100 listings per request. Listings no longer on sale may be missing: those reviews
   // still show on the home page, just without a product name.
   for (let i = 0; i < ids.length; i += 100) {
@@ -143,6 +143,20 @@ try {
       console.warn('Could not fetch product names: ' + e.message);
     }
   }
+  // Every review of each product, including those with stars only: how many, and the sum of their stars.
+  const totals = {};
+  for (const r of all) {
+    const name = titles[r.listing_id] || '';
+    const t = totals[name] ||= { count: 0, stars: 0, words: 0 };
+    t.count++;
+    t.stars += Number(r.rating) || 0;
+    if (plain(r.review)) t.words++;
+  }
+  for (const [name, t] of Object.entries(totals).sort((a, b) => b[1].count - a[1].count)) {
+    console.log(`Etsy reviews of ${name || '(listing no longer readable)'}: ${t.count}, average ${(t.stars / t.count).toFixed(2)}, ${t.words} with words`);
+  }
+  console.log(`Read ${all.length} Etsy reviews in all, oldest ${all.length ? monthYear(Math.min(...all.map(time))) : 'n/a'}.`);
+
   // Only Etsy's own image addresses are kept (they're shown straight from Etsy, not copied).
   const photo = (u) => (/^https:\/\/i\.etsystatic\.com\/[^\s"'<>]+$/.test(String(u || '')) ? String(u) : '');
 
