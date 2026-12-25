@@ -1644,5 +1644,68 @@
    240,
    1080
   ]
+ },
+ "fd-best-dad-ever": {
+  "ratio": 1.3322,
+  "widths": [
+   480,
+   1080
+  ]
+ },
+ "fd-dad-on-the-grill": {
+  "ratio": 0.75,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "fd-myth-legend": {
+  "ratio": 0.75,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "fd-super-hero": {
+  "ratio": 0.7493,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "fd-dad-year": {
+  "ratio": 0.7493,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "fd-rad-dad": {
+  "ratio": 0.75,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "fd-knife-roll": {
+  "ratio": 0.7493,
+  "widths": [
+   480,
+   800
+  ]
+ },
+ "fd-duffle": {
+  "ratio": 0.8405,
+  "widths": [
+   480,
+   1080
+  ]
+ },
+ "fd-apron-worn": {
+  "ratio": 0.8006,
+  "widths": [
+   480,
+   1080
+  ]
  }
 }

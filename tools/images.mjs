@@ -54,6 +54,16 @@ const IMAGES = {
   'bp-black-logo': [null, 'backpack-black-logo.jpg', [480, 800]],
   'bp-brown-anchor': [null, 'backpack-brown-anchor.jpg', [480, 800]],
   'bp-brown-quote': [null, 'backpack-brown-quote.jpg', [480, 800]],
+  // Father's Day gifts made for customers (June 2022 and 2023 album photos), for /fathers-day-gifts/.
+  'fd-best-dad-ever': [null, 'dad-best-dad-ever-bbq-master.jpg', [480, 1080]],
+  'fd-dad-on-the-grill': [null, 'dad-everybody-chill-dad-is-on-the-grill.jpg', [480, 800]],
+  'fd-myth-legend': [null, 'dad-man-myth-legend-pair.jpg', [480, 800]],
+  'fd-super-hero': [null, 'dad-my-dad-super-hero.jpg', [480, 800]],
+  'fd-dad-year': [null, 'dad-dad-2023.jpg', [480, 800]],
+  'fd-rad-dad': [null, 'dad-rad-dad-black.jpg', [480, 800]],
+  'fd-knife-roll': [null, 'knife-roll-grill-master-open.jpg', [480, 800]],
+  'fd-duffle': [null, 'duffle-carried-outdoors.jpg', [480, 1080]],
+  'fd-apron-worn': [null, 'apron-worn-beer-phone.jpg', [480, 1080]],
 };
 // Real photos for the designer, per apron style (src/data/gallery.json).
 const gallery = JSON.parse(await fs.readFile(new URL('../src/data/gallery.json', import.meta.url)));

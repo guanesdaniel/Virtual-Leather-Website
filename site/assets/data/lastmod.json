@@ -1,5 +1,7 @@
 {
- "changed": [],
+ "changed": [
+  "https://virtualleather.net/fathers-day-gifts/"
+ ],
  "pages": {
   "https://virtualleather.net/about/": {
    "hash": "439cfdf7bf33fb67",
@@ -10,8 +12,8 @@
    "date": "2026-12-23"
   },
   "https://virtualleather.net/backpack/": {
-   "hash": "db449f7f0ded899a",
-   "date": "2026-12-23"
+   "hash": "0e4f75e9acf00039",
+   "date": "2026-12-25"
   },
   "https://virtualleather.net/barbershop-aprons/": {
    "hash": "917ad31c8eefdb54",
@@ -56,6 +58,10 @@
   "https://virtualleather.net/duffle-bag/": {
    "hash": "7823fe73bf9d8231",
    "date": "2026-12-23"
+  },
+  "https://virtualleather.net/fathers-day-gifts/": {
+   "hash": "c6bc14d120b5689e",
+   "date": "2026-12-25"
   },
   "https://virtualleather.net/full-grain-leather-aprons/": {
    "hash": "614822a9d6db231e",
