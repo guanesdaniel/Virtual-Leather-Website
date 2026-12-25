@@ -1124,7 +1124,6 @@ ${products.filter((p) => p.group === 'extras').map(line).join('\n')}
 - [Leather bartender aprons with a bar, pub or brewery logo](${site.siteUrl}/bartender-aprons/)
 - [Leather barista aprons with a coffee shop's logo](${site.siteUrl}/barista-aprons/)
 - [Gifts for chefs and culinary students: personalized leather knife rolls and chef aprons](${site.siteUrl}/gifts-for-chefs/)
-- [Personalized leather Father's Day gifts for dad, husband or grandpa: aprons, knife rolls and duffle bags](${site.siteUrl}/fathers-day-gifts/)
 - [Leather gifts for men](${site.siteUrl}/leather-gifts-for-men/)
 - [Personalized leather duffle bag gift ideas (weekender, travel and gym bag)](${site.siteUrl}/leather-duffle-bag-gift/)
 - [Personalized leather backpack gift ideas (graduation, new job, anniversary, for him or her)](${site.siteUrl}/leather-backpack-gift/)
