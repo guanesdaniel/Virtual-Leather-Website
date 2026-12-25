@@ -959,7 +959,10 @@ console.log(`built feed/bing.xml (${feedItems.length} products)`);
 const chatgptItems = await Promise.all(feedProducts.flatMap(feedVariants).map(async (v) => {
   const { p } = v;
   const photos = productPhotos(p).map(([n]) => imgUrl(n)).filter((u) => !v.photo || !u.includes(`/${v.photo}-`));
-  const mainJpeg = (await ogImage(v.photo || productPhotos(p)[0][0])).url; // JPEG: the most widely accepted feed image format
+  // JPEG: the most widely accepted feed image format. A product can list its own photos for ChatGPT, main one first
+  // ("chatgptPhotos" in products.json): the first should show the whole product on its own.
+  const own = p.chatgptPhotos && !v.photo ? await Promise.all(p.chatgptPhotos.map(async (n) => (await ogImage(n)).url)) : null;
+  const mainJpeg = own ? own[0] : (await ogImage(v.photo || productPhotos(p)[0][0])).url;
   const about = (galleryData[p.gallery] || {}).about || p.description || p.summary;
   return JSON.stringify({
     item_id: v.id,
@@ -971,7 +974,7 @@ const chatgptItems = await Promise.all(feedProducts.flatMap(feedVariants).map(as
     brand: site.siteName,
     seller_name: site.siteName,
     image_url: mainJpeg,
-    additional_image_urls: photos.slice(1, 11),
+    additional_image_urls: own ? own.slice(1) : photos.slice(1, 11),
     availability: 'in_stock',
     price: `${Number(p.price).toFixed(2)} ${site.currency}`,
     shipping_price: `0.00 ${site.currency}`,
