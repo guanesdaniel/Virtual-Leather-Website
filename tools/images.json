@@ -1644,5 +1644,19 @@
    240,
    1080
   ]
+ },
+ "du-initials-side": {
+  "ratio": 1.334,
+  "widths": [
+   480,
+   715
+  ]
+ },
+ "du-initials-shoulder": {
+  "ratio": 0.8006,
+  "widths": [
+   480,
+   1080
+  ]
  }
 }
