@@ -1,0 +1,16 @@
+{
+  "_comment": "Written by tools/site-reviews.mjs from the order Worker. Do not edit by hand: approve or reject reviews from the owner's page instead.",
+  "reviews": [
+    {
+      "id": "a7c05f1b2fd138ee",
+      "productId": "619492031",
+      "product": "Personalized Leather Knife Case for Chefs and Butchers",
+      "rating": 5,
+      "text": "Perfectly fine, start to finish. Great product and experience!",
+      "name": "Patrick C.",
+      "country": "US",
+      "photo": "",
+      "date": "2026-12-20"
+    }
+  ]
+}
