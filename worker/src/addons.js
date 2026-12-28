@@ -1,12 +1,13 @@
-// Extras bought on their own (bottle opener, wings, grease), after an apron: MarketCenter's "extras de una compra
-// aparte" (brief of 10 Dec 2026). They're added to that buyer's most recent apron order that went in through
+// Extras bought on their own (bottle opener, wings, grease), after an order: MarketCenter's "extras de una compra
+// aparte" (brief of 10 Dec 2026; since 28 Dec any product: apron, duffle, backpack, knife roll). They're added to that
+// buyer's most recent order that went in through
 // pedido-web, with POST /api/distribuidor/extras/<MarketCenter's id for that order>.
 //
 // - The buyer: the Etsy buyer's id, or for the website a hash of the checkout email (the email itself isn't kept here).
-// - Each apron order sent live through pedido-web is remembered as that buyer's latest ("buyer:<key>", 120 days), so a
-//   later apron order replaces it and extras always go to the newest one.
-// - MarketCenter takes them until the apron order is finished (photo taken, being packed). When they can't be added
-//   (no earlier apron order of ours, already finished or shipped, cancelled…), the owner gets an email to add them by hand.
+// - Each order sent live through pedido-web is remembered as that buyer's latest ("buyer:<key>", 120 days), so a
+//   later order replaces it and extras always go to the newest one.
+// - MarketCenter takes them until that order is finished (photo taken, being packed). When they can't be added
+//   (no earlier order of ours, already finished or shipped, cancelled…), the owner gets an email to add them by hand.
 // - EXTRAS_LIVE = "0" only has MarketCenter check them (dryRun), and nothing is emailed; otherwise they're added for real.
 // - Until MarketCenter publishes the route it answers 404 without its "pedido" error: retried every 15 minutes for
 //   about 5 hours, then the owner is emailed, so nothing waits unseen.
@@ -21,13 +22,13 @@ export async function webBuyer(email) {
   return 'web:' + [...new Uint8Array(b)].slice(0, 16).map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 
-// After an apron order went in live: it's now this buyer's latest.
-export async function rememberApronOrder(env, order, orderId) {
+// After an order went in live: it's now this buyer's latest.
+export async function rememberOrder(env, order, orderId) {
   if (!order.buyer) return;
   await env.DESIGNS.put('buyer:' + order.buyer, JSON.stringify({ orderId, at: new Date().toISOString() }), { expirationTtl: 120 * DAY });
 }
 
-// MarketCenter's ids in a pedido-web answer: v1 gives one per apron in pedidos[]; otherwise the order's own id.
+// MarketCenter's ids in a pedido-web answer: one per piece in pedidos[] (v1: per apron); otherwise the order's own id.
 export function mcIds(reply) {
   if (!reply || typeof reply !== 'object') return [];
   const out = [];
@@ -40,13 +41,13 @@ export function mcIds(reply) {
 
 // Why extras couldn't be added, for the owner's email.
 const WHY = {
-  none: 'this buyer has no earlier apron order that went to the portal automatically (it may have been entered by hand)',
-  terminado: 'their apron order is already finished and being packed',
-  despachado: 'their apron order has already been shipped',
-  retirado: 'their apron order was withdrawn', rechazado: 'their apron order was rejected', cancelado: 'their apron order was cancelled',
-  ref: 'this purchase was already added to a different order', tope: 'their apron order already has 20 add-ons',
-  pedido: 'the portal can\'t find their apron order', producto: 'their latest order in the portal isn\'t an apron order',
-  noid: 'the portal\'s id for their apron order wasn\'t kept', busy: 'the portal stayed busy for several hours'
+  none: 'this buyer has no earlier order that went to the portal automatically (it may have been entered by hand)',
+  terminado: 'their earlier order is already finished and being packed',
+  despachado: 'their earlier order has already been shipped',
+  retirado: 'their earlier order was withdrawn', rechazado: 'their earlier order was rejected', cancelado: 'their earlier order was cancelled',
+  ref: 'this purchase was already added to a different order', tope: 'their earlier order already has 20 add-ons',
+  pedido: 'the portal can\'t find their earlier order', producto: 'the portal wouldn\'t take extras on their earlier order',
+  noid: 'the portal\'s id for their earlier order wasn\'t kept', busy: 'the portal stayed busy for several hours'
 };
 const words = (x) => (x.qty > 1 ? x.qty + ' x ' : '') + ({ opener: 'bottle opener', wings: 'leather wings', grease: 'leather grease' }[x.kind] || x.kind) +
   (x.color ? ' (' + ({ tan: 'light brown', brown: 'dark brown' }[x.color] || x.color) + ')' : '');
@@ -81,7 +82,7 @@ export async function sendExtras(env, orderId, order, extras, opts, deps) {
 
   const base = String(env.MC_URL || '').replace(/pedido-web\/?$/, 'extras/');
   let retry = false;
-  // In v1 each apron has its own id: try them in turn (the first one normally takes it).
+  // An order can have several ids (v1: one per apron): try them in turn (the first one normally takes it).
   for (const id of ids.slice(0, 4)) {
     const body = { ref: String(order.orderId || orderId).slice(0, 60), shop, extras: lines, dryRun: !live };
     let res;
@@ -103,7 +104,7 @@ export async function sendExtras(env, orderId, order, extras, opts, deps) {
       await log(env, live ? 'extras-added' : 'extras-check', out);
       return out;
     }
-    if (res.status === 409 && err === 'producto') continue;            // that id isn't an apron: try the next
+    if (res.status === 409 && err === 'producto') continue;            // that id won't take extras: try the next
     // Busy, or a 404 that isn't MarketCenter's own "pedido" answer (its extras route not published yet): try again later.
     if (RETRY.includes(res.status) || (res.status === 409 && err === 'cambio') || (res.status === 404 && err !== 'pedido')) { retry = true; break; }
     return fail(err || String(res.status));
@@ -125,8 +126,8 @@ async function tellOwner(env, sendMail, order, lines, why, log) {
   const where = order.shop === 'etsy' ? 'Etsy order ' + order.orderId : 'website order ' + order.orderId;
   const what = lines.map(words).join(', ');
   const text = `Please add this by hand in Juan Miguel's portal: ${what}, from ${where}.\n\n` +
-    `It couldn't be added to the buyer's apron order automatically because ${why}.\n`;
-  const html = '<p>Please add this by hand in Juan Miguel\'s portal: <b>' + esc(what) + '</b>, from ' + esc(where) + '.</p><p>It couldn\'t be added to the buyer\'s apron order automatically because ' + esc(why) + '.</p>';
+    `It couldn't be added to the buyer's earlier order automatically because ${why}.\n`;
+  const html = '<p>Please add this by hand in Juan Miguel\'s portal: <b>' + esc(what) + '</b>, from ' + esc(where) + '.</p><p>It couldn\'t be added to the buyer\'s earlier order automatically because ' + esc(why) + '.</p>';
   const res = await sendMail(env, env.OWNER_EMAIL, 'Add by hand: ' + what + ' (' + where + ')', text, html);
   if (!res.ok) await log(env, 'error', { where: 'extras email', orderId: order.orderId, error: res.error });
 }

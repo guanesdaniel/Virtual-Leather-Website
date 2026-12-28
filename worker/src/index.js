@@ -44,7 +44,7 @@ import { etsyConnect, etsyCallback, pollEtsy, etsyAdmin } from './etsy.js';
 import { shipmentEndpoint } from './shipment.js';
 import { createCheckout, checkoutStatus, stripeWebhook, stripeAdmin, sendDueDeclines } from './stripe.js';
 import { paypalCheckout, paypalCapture, sendDuePaypal, paypalAdmin } from './paypal.js';
-import { sendExtras, rememberApronOrder, webBuyer } from './addons.js';
+import { sendExtras, rememberOrder, webBuyer } from './addons.js';
 export { Stats };
 
 const DAY = 86400;
@@ -520,7 +520,7 @@ async function sendOrder(env, orderId, opts) {
     if (ok) {
       await env.DESIGNS.put('sent:' + orderId, JSON.stringify({ at: new Date().toISOString(), results: out.results }), { expirationTtl: 400 * DAY });
       await env.DESIGNS.delete('pending:' + orderId);
-      if (plan.aprons) await rememberApronOrder(env, order, orderId);
+      if (plan.aprons || plan.items) await rememberOrder(env, order, orderId);
     } else if (retry) {
       const p = (await env.DESIGNS.get('pending:' + orderId, 'json')) || { tries: 0 };
       p.tries += 1;

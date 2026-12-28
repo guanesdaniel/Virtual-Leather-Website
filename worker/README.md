@@ -24,7 +24,7 @@ How it works:
    this device's key for that ref, quantity, height and weight, plus the apron extras in the cart (bottle opener,
    wings, grease: Ecwid ids in `EXTRA_IDS`) with colour and quantity. Only designs made on the same device are kept.
    Extras that came with a designed apron are already in that apron; the rest go as loose `extras`. An order of
-   extras only is an add-on to an earlier apron order: see "Extras bought later" below.
+   extras only is an add-on to the buyer's earlier order: see "Extras bought later" below.
    A paid order (Ecwid says **ACCEPTED** or **PAID**) goes to MarketCenter at once (4 aprons per call; a 5th goes as `<order>-2`); any other is kept
    and shows as "held" on the owner's page, to send from there. Knife rolls, bags and loose extras go too (format v2,
    one order with the aprons) once `V2_LIVE = "1"`; until then they're entered by hand, and each paid order that has
@@ -81,14 +81,14 @@ Later: WhatsApp orders from a private page (`shop: "manual"`).
 
 ## Extras bought later (`src/addons.js`)
 
-Buyers often buy the apron first and an opener, wings or grease in a second purchase. Such an extras-only order
-(website or Etsy) is added to that buyer's **most recent** apron order that went in through `pedido-web`, with
+Buyers often buy the apron (or a bag or knife roll) first and an opener, wings or grease in a second purchase. Such an extras-only order
+(website or Etsy) is added to that buyer's **most recent** order of any product (apron, duffle, backpack, knife roll: MarketCenter, 28 Dec 2026) that went in through `pedido-web`, with
 MarketCenter's `POST /api/distribuidor/extras/<id>` (brief of 10 Dec 2026; `<id>` is MarketCenter's id from the
 `pedido-web` answer, kept with the sent order).
 
-- The buyer is the Etsy buyer id, or for the website a hash of the checkout email. Each apron order sent live becomes
-  that buyer's latest (`buyer:<key>`, 120 days), so extras always go to the newest apron order.
-- MarketCenter takes them until the apron order is finished. When they can't be added (no apron order of ours,
+- The buyer is the Etsy buyer id, or for the website a hash of the checkout email. Each order sent live becomes
+  that buyer's latest (`buyer:<key>`, 120 days), so extras always go to the newest order.
+- MarketCenter takes them until that order is finished. When they can't be added (no earlier order of ours,
   already finished or shipped, cancelled…) the owner gets an email to add them by hand. Busy answers are retried.
 - `EXTRAS_LIVE = "1"` adds them for real; `"0"` has MarketCenter only check them (dryRun, "extras-check" in the log).
   A 404 without MarketCenter's `pedido` error (route not published yet) is retried for about 5 hours, then emailed.
