@@ -46,6 +46,8 @@ const IMAGES = {
   'du-bull-skull': [null, 'duffle-tan-bull-skull.jpg', [480, 800]],
   'du-black-wings': [null, 'duffle-black-wings-logo.jpg', [480, 800]],
   'du-tan-name': [null, 'duffle-tan-name.jpg', [480, 800]],
+  'du-initials-side': [null, 'duffle-tan-initials-side.jpg', [480, 715]],
+  'du-initials-shoulder': [null, 'duffle-tan-initials-shoulder.jpg', [480, 1080]],
   'bp-signature': [null, 'backpack-tan-signature.jpg', [480, 800]],
   'bp-bear': [null, 'backpack-tan-bear.jpg', [480, 800]],
   'bp-portrait-name': [null, 'backpack-tan-portrait-name.jpg', [480, 800]],
